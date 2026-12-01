@@ -364,11 +364,12 @@ function refuDescriptionModele(m) {
 }
 
 // v0.59.0 (D4) — Années proposées à la création d'un référentiel interne :
-// l'année scolaire en cours (bascule en août) et la suivante.
+// l'année scolaire en cours (bascule en août) et la suivante ; v0.61.2 (H1) :
+// et la suivante encore (« 3e — 2028-2029 — Principal » créé en décembre 2026).
 function refuAnneesProposees(maintenant) {
   const d = maintenant || new Date();
   const y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
-  return [`${y}-${y + 1}`, `${y + 1}-${y + 2}`];
+  return [`${y}-${y + 1}`, `${y + 1}-${y + 2}`, `${y + 2}-${y + 3}`];
 }
 
 function refuRemplirAnnees() {

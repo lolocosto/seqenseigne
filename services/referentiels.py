@@ -234,17 +234,20 @@ def normaliser_annee_choisie(annee, maintenant: datetime.date | None = None) -> 
     if not m or (m.group(2) and int(m.group(2)) != int(m.group(1)) + 1):
         raise ValueError(f"Année scolaire invalide : {annee!r} (attendu 2027 ou 2027-2028).")
     courante = int(calculer_annee_scolaire(maintenant))
-    if not courante <= int(m.group(1)) <= courante + 1:
+    # v0.61.2 (H1) — jusqu'à deux ans d'avance : « 3e — 2028-2029 — Principal »
+    # se crée en décembre 2026 (nouveau programme de 3e à la rentrée 2028).
+    if not courante <= int(m.group(1)) <= courante + 2:
         raise ValueError(f"Année scolaire {m.group(1)}-{int(m.group(1)) + 1} : choisir l'année "
-                         f"en cours ({courante}-{courante + 1}) ou la suivante "
-                         f"({courante + 1}-{courante + 2}).")
+                         f"en cours ({courante}-{courante + 1}) ou l'une des deux suivantes "
+                         f"(jusqu'à {courante + 2}-{courante + 3}).")
     return m.group(1)
 
 
 def annees_proposees(maintenant: datetime.date | None = None) -> list[str]:
-    """v0.59.0 (D4) — Années proposées à la création : en cours, puis suivante."""
+    """v0.59.0 (D4) — Années proposées à la création : en cours, puis suivante ;
+    v0.61.2 (H1) : et la suivante encore (3e du nouveau programme en 2028-2029)."""
     y = int(calculer_annee_scolaire(maintenant))
-    return [f"{y}-{y + 1}", f"{y + 1}-{y + 2}"]
+    return [f"{y}-{y + 1}", f"{y + 1}-{y + 2}", f"{y + 2}-{y + 3}"]
 
 
 def calculer_nom_auto(conn: sqlite3.Connection, niveau: str,

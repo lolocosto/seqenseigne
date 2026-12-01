@@ -118,7 +118,7 @@ def api_creer_coquille():
     Crée une coquille de référentiel à l'état `en_cours`.
     Body JSON : { niveau: str, description?: str, type_ref?: str,
                   gabarit?: 'cycle4' | 'sixieme' (v0.52.1),
-                  annee?: '2027' | '2027-2028' (v0.59.0 : année en cours ou suivante),
+                  annee?: '2027' | '2027-2028' (v0.59.0 : année en cours ou suivante ; v0.61.2 : ou la suivante encore),
                   cartes_automatisme?: bool (v0.59.0 : option du modèle Fiches) }
     Retour : 201 + { ref: {id, niveau, version, etat, ...} }
              400 si niveau manquant.

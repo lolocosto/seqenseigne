@@ -5,9 +5,9 @@
 
 ## Version déployée
 
-**v0.61.1** (dernière livrée, delta par rapport à 42d8eee « v0.61 » ; ce commit ne contenait que trois fichiers de documentation posés à la racine, **sans le code de la v0.61.0** : le zip v0.61.1 contient donc aussi les fichiers de la v0.61.0, et `MANIFEST_SUPPRESSIONS.md` retire les doublons de la racine). Paquet inchangé : `seqenseigne-style6e` v0.16, `seqenseigne-data` v1.2. Historique complet : `doc/redemarrage_v0_*.md`.
+**v0.61.2** (dernière livrée, delta par rapport à 9b34956 « v0.61.1 », déployée et poussée par Laurent) : import des lots de 3e (`import_lot6e.py --niveau N12`), archivage de N12 vérifié, référentiel « 3e — 2028-2029 — Principal » créable (année jusqu'à deux ans d'avance). Base et format d'échange inchangés. Paquet inchangé : `seqenseigne-style6e` v0.16, `seqenseigne-data` v1.2. Historique complet : `doc/redemarrage_v0_*.md`.
 
-**Ordre décidé (25 novembre)** : v0.61.1 (restes rapides) → référentiel de 3e → suivi de classe (progressions).
+**Ordre décidé (25 novembre)** : v0.61.1 (restes rapides) → référentiel de 3e (v0.61.2 : appli prête ; lots de 3e à importer après ceux de 6e, 5e et 4e) → suivi de classe (progressions ; 3e : 28 semaines par défaut).
 
 ## Chantier en cours : référentiel de 6e (v0.52)
 
@@ -430,6 +430,17 @@ remplacé par 10 séquences groupées en 6 thèmes (A à F).
   réimport des lots qui ont reçu des sujets C et des cartes réactivées (essai à blanc,
   repasser en cours ce qu'il liste — dont les copies de cartes remplacées —, `--apply`,
   revalider).
+- v0.61.2 livrée (1er décembre) : **lots de 3e** — `outils/import_lot6e.py --niveau N12`
+  (`outils/objectifs_3e.json`, `..\reference\lot3e`), avec tout ce que la 5e et la 4e
+  savent faire (cartes N12, cartes réactivées N09 à N11, tests courts QCM, sujets A/B/C,
+  encarts `apres`, séances, variables, figures d'origine) ; **archivage de N12** vérifié sur
+  deux copies (12 séquences, instantanés intacts) ; **année d'un référentiel interne jusqu'à
+  deux ans d'avance** (« 3e — 2028-2029 — Principal », 2028_N12, créé et vérifié : Fiches,
+  cartes, mise en route « cartes d'automatisme », PDF nommés en 3e). Détails :
+  `doc/redemarrage_v0_61_2.md`.
+- **À faire par Laurent (v0.61.2)** : supprimer 2025_N12 (Atelier › Référentiels ›
+  « 3e — 2025-2026 — Principal » › Supprimer) ; archiver N12 (essai à blanc puis `--apply`) ;
+  créer 2028_N12 ; importer les lots de 3e après ceux de 6e, 5e et 4e.
 - **À faire par Laurent (4e)** : ranger les activités de découverte sous « Cours »
   (`outils/migrer_ae_cours.py`, séquences repassées en cours).
 - **À faire par Laurent** : la création des référentiels 2027 en codes A1 (6e :

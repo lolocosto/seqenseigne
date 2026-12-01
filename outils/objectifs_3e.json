@@ -1,0 +1,540 @@
+{
+ "source": "col4/3e/ref3e_v1.md du 1er décembre 2026 (codes A1), transcrit par col4/3e/scripts/gen_ref3e_0112.py ; objectif « Cours » : intitulé et critères de objectifs_6e.json ; critère E commun « Utilise ce savoir-faire pour résoudre un problème. », sauf A4-03 et B2-13. Pas de séquence A1 en 3e. Thèmes et séquences du cycle 4 : en base (migration v0.58) ; l'import ne les écrit jamais, il vérifie seulement qu'ils existent.",
+ "niveau": "N12",
+ "cycle": "C04",
+ "themes": [
+  {
+   "code": "A",
+   "nom": "Nombres et calculs",
+   "ordre": 1
+  },
+  {
+   "code": "B",
+   "nom": "Espace et géométrie",
+   "ordre": 2
+  },
+  {
+   "code": "C",
+   "nom": "Organisation et gestion de données et probabilités",
+   "ordre": 3
+  },
+  {
+   "code": "D",
+   "nom": "Proportionnalité, fonctions",
+   "ordre": 4
+  },
+  {
+   "code": "E",
+   "nom": "La pensée informatique",
+   "ordre": 5
+  }
+ ],
+ "sequences": [
+  {
+   "code": "A2",
+   "numero": 12,
+   "nom": "Nombres rationnels et arithmétique",
+   "theme": "A",
+   "titre_court": "Nombres rationnels et arithmétique"
+  },
+  {
+   "code": "A3",
+   "numero": 13,
+   "nom": "Représentations d'un nombre",
+   "theme": "A",
+   "titre_court": "Puissances, notation scientifique et racine carrée"
+  },
+  {
+   "code": "A4",
+   "numero": 14,
+   "nom": "Calcul littéral",
+   "theme": "A",
+   "titre_court": "Calcul littéral, équations et inéquations"
+  },
+  {
+   "code": "B1",
+   "numero": 21,
+   "nom": "Transformations géométriques",
+   "theme": "B",
+   "titre_court": "Translations et vecteurs"
+  },
+  {
+   "code": "B2",
+   "numero": 22,
+   "nom": "Géométrie plane",
+   "theme": "B",
+   "titre_court": "Thalès et trigonométrie"
+  },
+  {
+   "code": "B3",
+   "numero": 23,
+   "nom": "Représentation en trois dimensions",
+   "theme": "B",
+   "titre_court": "Sphère, boule et sections"
+  },
+  {
+   "code": "C1",
+   "numero": 31,
+   "nom": "Traitement, représentation et interprétation des données",
+   "theme": "C",
+   "titre_court": "Statistiques"
+  },
+  {
+   "code": "C2",
+   "numero": 32,
+   "nom": "Probabilités",
+   "theme": "C",
+   "titre_court": "Probabilités"
+  },
+  {
+   "code": "D1",
+   "numero": 41,
+   "nom": "Fonctions",
+   "theme": "D",
+   "titre_court": "Fonctions"
+  },
+  {
+   "code": "D2",
+   "numero": 42,
+   "nom": "Proportionnalité",
+   "theme": "D",
+   "titre_court": "Pourcentages et fonctions linéaires"
+  },
+  {
+   "code": "E1",
+   "numero": 51,
+   "nom": "Algorithmique et programmation",
+   "theme": "E",
+   "titre_court": "Algorithmique et programmation"
+  }
+ ],
+ "objectif_cours": {
+  "nom": "Connaître le cours",
+  "critere_F": "A noté la trace écrite en classe",
+  "critere_A": "A complété les fiches de résumé.",
+  "critere_E": "Sait résumer le cours à l'oral."
+ },
+ "parties": {
+  "A2": [
+   {
+    "numero": 1,
+    "libelle": "Facteurs premiers, fractions irréductibles et problèmes",
+    "objectifs": [
+     {
+      "code": "02",
+      "nom": "Décomposer un entier en produit de facteurs premiers",
+      "critere_F": "Dit si un entier inférieur à 100 est premier et décompose un entier inférieur à 100 en produit de facteurs premiers par divisions successives (60 = 2² × 3 × 5).",
+      "critere_A": "Décompose un entier plus grand en s'aidant des critères de divisibilité, et utilise les décompositions de deux entiers pour trouver leurs diviseurs communs.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "03",
+      "nom": "Rendre une fraction irréductible",
+      "critere_F": "Rend une fraction irréductible par simplifications successives.",
+      "critere_A": "Rend une fraction irréductible en décomposant ses deux termes en produits de facteurs premiers.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "04",
+      "nom": "Résoudre des problèmes avec des fractions",
+      "critere_F": "Résout un problème à une étape qui demande de prendre une fraction d'une quantité.",
+      "critere_A": "Résout un problème à plusieurs étapes (fraction d'un reste), en s'aidant d'un schéma en barres.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     }
+    ]
+   }
+  ],
+  "A3": [
+   {
+    "numero": 1,
+    "libelle": "Puissances, notation scientifique, racine carrée",
+    "objectifs": [
+     {
+      "code": "02",
+      "nom": "Calculer avec des puissances d'exposant entier relatif",
+      "critere_F": "Écrit 10⁻³ ou 2⁻¹ sous forme d'un décimal ou d'une fraction et calcule aᵐ × aⁿ avec des exposants relatifs simples.",
+      "critere_A": "Justifie a⁰ = 1 et a⁻ⁿ = 1/aⁿ par des divisions successives et simplifie une expression qui mêle produits et quotients de puissances.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "03",
+      "nom": "Utiliser la notation scientifique",
+      "critere_F": "Écrit un nombre décimal en notation scientifique et calcule un produit ou un quotient de nombres en notation scientifique.",
+      "critere_A": "Résout un problème issu d'une autre discipline (astronomie, chimie) et compare des ordres de grandeur.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "04",
+      "nom": "Résoudre des problèmes avec la racine carrée",
+      "critere_F": "Calcule une longueur qui s'exprime par une racine carrée et en donne la valeur exacte et un arrondi.",
+      "critere_A": "Résout un problème géométrique (côté d'un carré d'aire donnée, longueur obtenue avec le théorème de Pythagore) et choisit entre valeur exacte et arrondi.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     }
+    ]
+   }
+  ],
+  "A4": [
+   {
+    "numero": 1,
+    "libelle": "Développer et factoriser",
+    "objectifs": [
+     {
+      "code": "02",
+      "nom": "Développer avec la double distributivité",
+      "critere_F": "Développe et réduit (a + b)(c + d) avec des nombres positifs.",
+      "critere_A": "Développe une expression avec des signes − et factorise une expression dont le facteur commun est apparent, par exemple (x + 1)(2x − 3) − (x + 1)(x + 4).",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "03",
+      "nom": "Utiliser les identités remarquables",
+      "critere_F": "Développe (a + b)², (a − b)² et (a + b)(a − b).",
+      "critere_A": "Factorise a² + 2ab + b², a² − 2ab + b² et a² − b², y compris (x + 3)² − 16.",
+      "critere_E": "Utilise une identité remarquable pour calculer mentalement ou démontrer une propriété (99², nombres impairs)."
+     },
+     {
+      "code": "04",
+      "nom": "Simplifier un produit ou un rapport à facteurs communs",
+      "critere_F": "Simplifie un produit ou un quotient de monômes, par exemple 12ab/(4a).",
+      "critere_A": "Simplifie un rapport d'expressions qui ont un facteur commun, par exemple 3(x + 2)/(6(x + 2)).",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     }
+    ]
+   },
+   {
+    "numero": 2,
+    "libelle": "Équations et inéquations",
+    "objectifs": [
+     {
+      "code": "12",
+      "nom": "Résoudre une équation produit nul",
+      "critere_F": "Résout une équation de la forme (x − 2)(x + 5) = 0.",
+      "critere_A": "Factorise puis résout une équation qui se ramène à un produit nul, par exemple x² = 3x ou (2x + 1)² − 9 = 0.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "13",
+      "nom": "Résoudre une équation x² = a",
+      "critere_F": "Résout x² = 25, x² = 7 et x² = −4 (deux solutions, une ou aucune).",
+      "critere_A": "Résout x² = a en factorisant x² − a par l'identité a² − b² et relie le nombre de solutions au signe de a.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "14",
+      "nom": "Résoudre une inéquation ax ⩾ b",
+      "critere_F": "Résout ax ⩾ b avec a positif et représente les solutions sur une droite graduée.",
+      "critere_A": "Résout ax ⩾ b avec a négatif (changement de sens de l'inégalité) et contrôle par un graphique.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "15",
+      "nom": "Raisonner par analyse-synthèse pour résoudre une équation",
+      "critere_F": "Vérifie que les valeurs trouvées sont bien solutions (synthèse) après les avoir cherchées (analyse).",
+      "critere_A": "Rédige une résolution complète par analyse-synthèse et explique pourquoi la vérification est nécessaire.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     }
+    ]
+   }
+  ],
+  "B1": [
+   {
+    "numero": 1,
+    "libelle": "Translations et vecteurs",
+    "objectifs": [
+     {
+      "code": "02",
+      "nom": "Définir la translation à l'aide d'un parallélogramme",
+      "critere_F": "Construit l'image d'un point par la translation qui transforme A en B en traçant un parallélogramme.",
+      "critere_A": "Justifie qu'un quadrilatère est un parallélogramme à l'aide d'une translation, et inversement.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "03",
+      "nom": "Utiliser les vecteurs égaux, le vecteur nul et le vecteur opposé",
+      "critere_F": "Reconnaît des vecteurs égaux sur un quadrillage et nomme un vecteur nul ou un vecteur opposé.",
+      "critere_A": "Traduit une égalité de vecteurs par un parallélogramme, et inversement.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "04",
+      "nom": "Construire la somme de deux vecteurs",
+      "critere_F": "Construit la somme de deux vecteurs en enchaînant deux translations.",
+      "critere_A": "Construit la somme de deux vecteurs de même origine avec un parallélogramme.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "05",
+      "nom": "Utiliser la relation de Chasles",
+      "critere_F": "Simplifie une somme de vecteurs comme AB + BC.",
+      "critere_A": "Décompose un vecteur avec la relation de Chasles pour démontrer une égalité de vecteurs.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     }
+    ]
+   }
+  ],
+  "B2": [
+   {
+    "numero": 1,
+    "libelle": "Théorème de Thalès",
+    "objectifs": [
+     {
+      "code": "02",
+      "nom": "Calculer une longueur avec le théorème de Thalès",
+      "critere_F": "Calcule une longueur dans la configuration des triangles emboîtés.",
+      "critere_A": "Calcule une longueur dans la configuration du papillon et justifie les alignements et le parallélisme utilisés.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "03",
+      "nom": "Démontrer que deux droites sont parallèles ou non",
+      "critere_F": "Prouve que deux droites sont parallèles avec la réciproque du théorème de Thalès.",
+      "critere_A": "Prouve que deux droites ne sont pas parallèles avec la contraposée et choisit entre réciproque et contraposée.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "04",
+      "nom": "Choisir la propriété adaptée pour démontrer dans un triangle",
+      "critere_F": "Cite la propriété utilisée (droite des milieux, cercle circonscrit, Thalès) pour justifier une étape.",
+      "critere_A": "Enchaîne deux propriétés dans une démonstration, par exemple la droite des milieux puis Pythagore.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     }
+    ]
+   },
+   {
+    "numero": 2,
+    "libelle": "Trigonométrie",
+    "objectifs": [
+     {
+      "code": "12",
+      "nom": "Calculer une longueur avec le cosinus, le sinus ou la tangente",
+      "critere_F": "Écrit le cosinus, le sinus et la tangente d'un angle aigu d'un triangle rectangle et calcule une longueur.",
+      "critere_A": "Choisit la ligne trigonométrique adaptée aux données et calcule une longueur dans un problème à deux triangles.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "13",
+      "nom": "Calculer la mesure d'un angle avec la trigonométrie",
+      "critere_F": "Calcule à la calculatrice la mesure d'un angle aigu à partir de deux longueurs.",
+      "critere_A": "Calcule un angle dans un problème (pente, rampe, échelle) et arrondit selon le contexte.",
+      "critere_E": "Conjecture puis démontre une relation entre cosinus, sinus et tangente (tan = sin/cos, cos² + sin² = 1)."
+     }
+    ]
+   }
+  ],
+  "B3": [
+   {
+    "numero": 1,
+    "libelle": "Sphère, boule, sections",
+    "objectifs": [
+     {
+      "code": "02",
+      "nom": "Définir la sphère, la boule et les grands cercles",
+      "critere_F": "Distingue sphère et boule et nomme centre, rayon et diamètre.",
+      "critere_A": "Reconnaît un grand cercle d'une sphère et en donne le rayon.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "03",
+      "nom": "Représenter des sections de solides",
+      "critere_F": "Nomme la nature de la section d'un pavé, d'un cylindre ou d'une boule par un plan donné.",
+      "critere_A": "Construit en vraie grandeur une section de pavé ou de cylindre, et calcule le rayon d'une section de boule avec Pythagore.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "04",
+      "nom": "Calculer le volume d'une boule",
+      "critere_F": "Calcule le volume d'une boule de rayon donné.",
+      "critere_A": "Compare des volumes (boule dans un cylindre, demi-boule) et les convertit en litres.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     }
+    ]
+   }
+  ],
+  "C1": [
+   {
+    "numero": 1,
+    "libelle": "Quartiles et boîtes à moustaches",
+    "objectifs": [
+     {
+      "code": "02",
+      "nom": "Calculer des effectifs cumulés croissants",
+      "critere_F": "Complète la ligne des effectifs cumulés croissants d'un tableau d'effectifs.",
+      "critere_A": "Utilise les effectifs cumulés pour répondre à une question du type « combien au plus ? ».",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "03",
+      "nom": "Déterminer la médiane et les quartiles",
+      "critere_F": "Détermine la médiane et les premier et troisième quartiles d'une série donnée par un tableau d'effectifs.",
+      "critere_A": "Détermine les quartiles à partir d'un diagramme en barres ou des effectifs cumulés et les interprète.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "04",
+      "nom": "Construire et utiliser une boîte à moustaches",
+      "critere_F": "Construit la boîte à moustaches d'une série à partir de ses indicateurs.",
+      "critere_A": "Compare deux séries à l'aide de leurs boîtes à moustaches.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "05",
+      "nom": "Interpréter des données statistiques avec le tableur",
+      "critere_F": "Calcule moyenne, médiane et étendue d'une série avec un tableur.",
+      "critere_A": "Interprète et compare des séries à l'aide de leurs indicateurs et repère une présentation trompeuse.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     }
+    ]
+   }
+  ],
+  "C2": [
+   {
+    "numero": 1,
+    "libelle": "Réunion, simulation, stabilisation des fréquences",
+    "objectifs": [
+     {
+      "code": "02",
+      "nom": "Calculer la probabilité d'une réunion d'évènements",
+      "critere_F": "Calcule P(A ∪ B) à partir de P(A), P(B) et P(A ∩ B) dans une expérience à une épreuve.",
+      "critere_A": "Utilise la relation pour calculer une probabilité manquante, avec un tableau à double entrée ou un diagramme.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "03",
+      "nom": "Simuler des expériences aléatoires indépendantes",
+      "critere_F": "Simule une expérience répétée avec la fonction de nombre aléatoire du tableur ou un programme donné.",
+      "critere_A": "Écrit ou modifie un programme qui simule n répétitions indépendantes et compte les succès.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "04",
+      "nom": "Relier fréquence et probabilité",
+      "critere_F": "Constate sur une simulation que la fréquence se stabilise quand le nombre de répétitions augmente.",
+      "critere_A": "Estime une probabilité inconnue par une fréquence et discute du nombre de répétitions nécessaire.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     }
+    ]
+   }
+  ],
+  "D1": [
+   {
+    "numero": 1,
+    "libelle": "Notion de fonction",
+    "objectifs": [
+     {
+      "code": "02",
+      "nom": "Déterminer une image et un antécédent",
+      "critere_F": "Détermine une image à partir d'une formule, d'un tableau de valeurs ou d'un graphique.",
+      "critere_A": "Détermine un ou des antécédents à partir d'un graphique, d'un tableau ou d'une formule qui mène au premier degré.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "03",
+      "nom": "Passer d'une représentation d'une fonction à une autre",
+      "critere_F": "Dresse un tableau de valeurs à partir d'une formule et place les points correspondants dans un repère.",
+      "critere_A": "Associe formule, tableau de valeurs, courbe et programme de calcul d'une même fonction.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "04",
+      "nom": "Représenter la fonction carré",
+      "critere_F": "Dresse un tableau de valeurs de x ↦ x² et trace sa courbe.",
+      "critere_A": "Lit graphiquement les antécédents d'un nombre par la fonction carré et relie la lecture à l'équation x² = a.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     }
+    ]
+   },
+   {
+    "numero": 2,
+    "libelle": "Fonctions affines",
+    "objectifs": [
+     {
+      "code": "12",
+      "nom": "Définir et représenter une fonction affine",
+      "critere_F": "Reconnaît une fonction affine à sa formule et trace sa représentation graphique.",
+      "critere_A": "Distingue fonctions linéaires, affines et constantes par leur formule ou par leur droite.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "13",
+      "nom": "Déterminer graphiquement les coefficients d'une fonction affine",
+      "critere_F": "Lit l'ordonnée à l'origine et le coefficient directeur d'une droite tracée dans un repère.",
+      "critere_A": "Détermine la fonction affine dont la droite passe par deux points donnés.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "14",
+      "nom": "Résoudre graphiquement des équations et des inéquations",
+      "critere_F": "Résout graphiquement f(x) = k et f(x) ⩾ k pour une fonction linéaire ou affine.",
+      "critere_A": "Résout graphiquement f(x) = g(x) ou f(x) ⩽ g(x) (deux tarifs, deux trajets) et interprète la solution.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     }
+    ]
+   }
+  ],
+  "D2": [
+   {
+    "numero": 1,
+    "libelle": "Évolutions et fonctions linéaires",
+    "objectifs": [
+     {
+      "code": "02",
+      "nom": "Traduire une évolution en pourcentage par un coefficient multiplicateur",
+      "critere_F": "Calcule le coefficient multiplicateur associé à une hausse ou à une baisse de t %.",
+      "critere_A": "Retrouve un pourcentage d'évolution ou une valeur initiale à partir de deux valeurs, et enchaîne deux évolutions.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "03",
+      "nom": "Modéliser une situation de proportionnalité par une fonction linéaire",
+      "critere_F": "Écrit la fonction linéaire x ↦ ax associée à une situation de proportionnalité et calcule des images.",
+      "critere_A": "Détermine le coefficient d'une fonction linéaire à partir d'un nombre et de son image, ou de sa représentation graphique.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "04",
+      "nom": "Relier le graphique d'une situation de proportionnalité au théorème de Thalès",
+      "critere_F": "Justifie avec le théorème de Thalès que les points d'une situation de proportionnalité sont alignés avec l'origine.",
+      "critere_A": "Explique avec le théorème de Thalès pourquoi y/x est constant pour les points d'une droite passant par l'origine.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     }
+    ]
+   }
+  ],
+  "E1": [
+   {
+    "numero": 1,
+    "libelle": "Variables, conditions, boucles et sous-programmes",
+    "objectifs": [
+     {
+      "code": "02",
+      "nom": "Utiliser plusieurs variables et des conditions composées",
+      "critere_F": "Fait évoluer une variable (compteur, accumulateur) et écrit une condition avec « et », « ou », « non ».",
+      "critere_A": "Utilise plusieurs variables (échange, maximum) et corrige une condition composée en la testant sur des cas limites.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "03",
+      "nom": "Utiliser une boucle conditionnelle",
+      "critere_F": "Utilise « répéter jusqu'à » pour arrêter un programme quand une condition devient vraie.",
+      "critere_A": "Choisit entre une boucle « répéter n fois » et une boucle conditionnelle et prévoit le nombre de passages.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "04",
+      "nom": "Structurer un programme en sous-programmes",
+      "critere_F": "Utilise un sous-programme (bloc personnalisé) donné, avec ou sans paramètre.",
+      "critere_A": "Décompose un problème et écrit un sous-programme avec paramètre.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     },
+     {
+      "code": "05",
+      "nom": "Écrire un programme pour résoudre un problème",
+      "critere_F": "Écrit un programme qui répond à un cahier des charges simple (calcul, géométrie).",
+      "critere_A": "Écrit et met au point un programme complet (jeu, simulation) qui utilise variables, conditions, boucles et sous-programmes.",
+      "critere_E": "Utilise ce savoir-faire pour résoudre un problème."
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -363,9 +363,10 @@ def test_annee_choisie_a_la_creation_donne_le_referentiel_2027_2028(base4e):
     from services import referentiels as svc
     from services.referentiel_principal_externe import nom_calcule
     nov = datetime.date(2026, 11, 16)
-    assert svc.annees_proposees(nov) == ["2026-2027", "2027-2028"]
+    # v0.61.2 (H1) : jusqu'à deux ans d'avance (2028-2029 accepté en novembre 2026).
+    assert svc.annees_proposees(nov) == ["2026-2027", "2027-2028", "2028-2029"]
     assert svc.normaliser_annee_choisie("2027-2028", nov) == "2027"
-    for refus in ("2025-2026", "2028", "2027-2029", "deux mille"):
+    for refus in ("2025-2026", "2029", "2027-2029", "deux mille"):
         with pytest.raises(ValueError):
             svc.normaliser_annee_choisie(refus, nov)
     c = sqlite3.connect(base4e)

@@ -21,6 +21,14 @@ Versionnement : [Semantic Versioning](https://semver.org/lang/fr/)
 
 ---
 
+## Appli v0.61.2 — 2026-12-01 : import des lots de 3e ; référentiel de 3e de 2028-2029 (paquet inchangé)
+
+- Aucun changement du paquet LaTeX.
+- Appli : `outils/import_lot6e.py --niveau N12` (lots de 3e, `outils/objectifs_3e.json`,
+  `..\reference\lot3e`) ; aide de `--niveau` de l'archivage ; année d'un référentiel
+  interne choisie jusqu'à deux ans d'avance (« 3e — 2028-2029 — Principal ») ; lot d'essai
+  de 3e et tests. Base et format d'échange inchangés.
+
 ## Appli v0.61.1 — 2026-11-25 : sujet C de rattrapage ; restes de la v0.60 ; cartes réactivées (paquet inchangé)
 
 - Aucun changement du paquet LaTeX.

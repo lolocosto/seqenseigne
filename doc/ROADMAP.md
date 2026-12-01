@@ -9,7 +9,13 @@ les notes `redemarrage_vX.md` (qui documentent chaque livraison faite).
    rattrapage, durée sur chaque sujet, planches par partie, tests courts hors du document
    « Évaluations », mode de mise en route dans l'éditeur externe, encarts dans la Recherche
    et le rendu par lot, cartes réactivées (`cartes_reactivees`).
-2. **Référentiel de 3e** (nouveau programme, même méthode que la 4e et la 5e).
+2. **Référentiel de 3e** (nouveau programme, même méthode que la 4e et la 5e) — v0.61.2
+   (`doc/redemarrage_v0_61_2.md`) : import des lots de 3e (`import_lot6e.py --niveau
+   N12`), archivage de N12 vérifié, « 3e — 2028-2029 — Principal » créable (année jusqu'à
+   deux ans d'avance). **Ordre d'import : lots de 6e, 5e et 4e d'abord (importés et
+   validés), puis ceux de 3e** : les lots de 3e réactivent 99 cartes de 6e, 5e et 4e, qui
+   doivent exister en base (sinon anomalie, entrée ignorée) et être validées pour entrer
+   dans les rituels.
 3. **Suivi de classe (progressions)** : voir « Progressions : rituels et séances
    d'évaluation » plus bas.
 
@@ -478,7 +484,12 @@ du **suivi de classe**. Retiré de l'interface en v0.60.2 ; à reconstruire côt
   lieu de Leitner, « n cartes, 6 séances pour les connaître, puis évaluation » : choix
   Leitner / écrit et rappels intégrés ou non quand on cale la progression (décision 17) ;
 - l'ordre des parties viendra de la progression ordonnée par semaines de la classe, pas
-  d'une saisie dans l'atelier ; cartes de la partie au début de séance (rappel Leitner).
+  d'une saisie dans l'atelier ; cartes de la partie au début de séance (rappel Leitner) ;
+- **3e : 28 semaines par défaut** (décision 15 du 1er décembre ; stage d'observation,
+  épreuves communes et révisions), 30 pour les autres niveaux : à la création des
+  paramètres d'une progression, `semaines_annee` vaut 28 pour N12 (évolution G2 de
+  `col4/3e/besoins_appli_3e.md`, 0,25 j ; aujourd'hui `PARAMETRES_DEFAUT` = 30 pour tous) ;
+  semaines banalisées de 3e : `decalage_progression` suffit.
 
 Gardé pour ce chantier : `services/progression_rituels.py` (calendrier, document .tex,
 séance d'évaluation), routes `/api/progression-rituels/…`, producteur `rituels_progression`
@@ -487,8 +498,9 @@ cartes du document, tests courts placés ou non, délai). Ancienne interface : f
 `atelRefRituels*` de `static/atelier_referentiel.js` en v0.60.1 (0abb41f).
 
   - archivage de la structure de 2025 de N10 et N12 (même outil) au moment des
-    référentiels de 5e et de 3e : outil essayé sur N10 en v0.60.0 (copie de la base) ;
-    `outils/objectifs_5e.json` viendra avec le référentiel de 5e.
+    référentiels de 5e et de 3e : outil essayé sur N10 en v0.60.0, sur N12 en v0.61.2
+    (copies de la base, 2025_N12 supprimé) ; `outils/objectifs_5e.json` (v0.60.0) et
+    `outils/objectifs_3e.json` (v0.61.2) sont livrés.
 
 ## Thèmes communs et codes A1 (cycles 3 et 4) — migration en deux livraisons (15 nov. 2026)
 

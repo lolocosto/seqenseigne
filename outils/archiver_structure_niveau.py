@@ -553,7 +553,7 @@ def essai_a_blanc(db: Path, niveau: str):
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Archivage de la structure de 2025 d'un niveau "
                                              "du cycle 4 (v0.59.0)")
-    ap.add_argument("--niveau", required=True, help="N11 (4e), plus tard N10, N12")
+    ap.add_argument("--niveau", required=True, help="N10 (5e), N11 (4e) ou N12 (3e)")
     ap.add_argument("--apply", action="store_true", help="applique (sinon essai à blanc)")
     ap.add_argument("--annuler", nargs="?", const="", default=None, metavar="JOURNAL",
                     help="retour arrière (dernier journal du niveau par défaut)")

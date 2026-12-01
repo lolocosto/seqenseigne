@@ -37,10 +37,11 @@ describe('année du référentiel interne', () => {
       + '; return refuAnneesProposees;')();
   });
 
-  it('propose l\'année en cours puis la suivante (bascule en août)', () => {
-    expect(annees(new Date(2026, 10, 16))).toEqual(['2026-2027', '2027-2028']);
-    expect(annees(new Date(2027, 1, 15))).toEqual(['2026-2027', '2027-2028']);
-    expect(annees(new Date(2027, 7, 1))).toEqual(['2027-2028', '2028-2029']);
+  // v0.61.2 (H1) : plus l'année d'après (3e de 2028-2029 créée en décembre 2026).
+  it('propose l\'année en cours puis les deux suivantes (bascule en août)', () => {
+    expect(annees(new Date(2026, 10, 16))).toEqual(['2026-2027', '2027-2028', '2028-2029']);
+    expect(annees(new Date(2027, 1, 15))).toEqual(['2026-2027', '2027-2028', '2028-2029']);
+    expect(annees(new Date(2027, 7, 1))).toEqual(['2027-2028', '2028-2029', '2029-2030']);
   });
 
   it('la liste existe dans le formulaire et l\'année part avec la création', () => {

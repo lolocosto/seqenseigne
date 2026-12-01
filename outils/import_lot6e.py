@@ -194,6 +194,17 @@ Ce que fait l'outil (cadrage v0.52.0, `doc/redemarrage_v0_52_0.md`) :
        (validée) ; test court d'une partie : avertissement si le nombre de
        questions diffère du nombre de cartes rattachées (réactivées comprises).
 
+ 18. **v0.61.2 — lots de 3e** (`doc/redemarrage_v0_61_2.md`, évolution G1) :
+     `--niveau N12` importe les lots de 3e (`..\reference\lot3e\A2\A2.json`…)
+     d'après `outils/objectifs_3e.json` (copie de `col4/3e/objectifs_3e.json`,
+     cycle C04), avec tout ce que N10 et N11 savent faire (cartes et
+     `cartes_reactivees` vers des cartes N09, N10, N11, tests courts QCM, sujets
+     A, B, C, encarts et `apres`, séances, variables, figures déjà présentes dans
+     `images\`). Structure de 2025 de N12 archivée d'abord
+     (`outils/archiver_structure_niveau.py --niveau N12 --apply`). Les cartes
+     réactivées doivent exister en base : importer les lots de 6e, 5e et 4e
+     avant ceux de 3e.
+
 Idempotence : objectifs repérés par (niveau, séquence, code), exercices et
 documents par (niveau, séquence, série, num), fiches par leur objectif,
 évaluations par (niveau, titre). Une deuxième exécution ne crée rien ; un
@@ -205,9 +216,11 @@ Usage (Windows, depuis `appli\`) :
     ..\outils\python\python.exe .\outils\import_lot6e.py --apply         # applique (confirmation)
     ..\outils\python\python.exe .\outils\import_lot6e.py --apply --yes   # sans confirmation
     ..\outils\python\python.exe .\outils\import_lot6e.py --niveau N11    # 4e (v0.59.0)
+    ..\outils\python\python.exe .\outils\import_lot6e.py --niveau N12    # 3e (v0.61.2)
 Options : --db CHEMIN (base), --lots DOSSIER (défaut ..\reference\lot6e ;
-..\reference\lot4e pour N11, ..\reference\lot5e pour N10), --niveau N09 | N10 | N11
-(défaut N09 ; N10 depuis la v0.60.0).
+..\reference\lot5e pour N10, ..\reference\lot4e pour N11, ..\reference\lot3e pour
+N12), --niveau N09 | N10 | N11 | N12 (défaut N09 ; N10 depuis la v0.60.0, N12 depuis la
+v0.61.2).
 v0.52.2 : --sortie et --documents-seulement retirés (les documents vont en
 base ; décision O1, doc/redemarrage_v0_52_2.md).
 
@@ -264,6 +277,10 @@ NIVEAUX_LOTS = {
             "lots": RACINE_APPLI.parent / "reference" / "lot5e"},
     "N11": {"cycle": "C04", "referentiel": Path(__file__).resolve().parent / "objectifs_4e.json",
             "lots": RACINE_APPLI.parent / "reference" / "lot4e"},
+    # v0.61.2 (G1) — 3e : référentiel transcrit de col4/3e/ref3e_v1.md (11 séquences,
+    # pas de A1 : l'arithmétique est en A2) ; mêmes règles que N10 et N11.
+    "N12": {"cycle": "C04", "referentiel": Path(__file__).resolve().parent / "objectifs_3e.json",
+            "lots": RACINE_APPLI.parent / "reference" / "lot3e"},
 }
 COMMANDE_ARCHIVAGE = ("..\\outils\\python\\python.exe .\\outils\\archiver_structure_niveau.py "
                       "--niveau {niveau} --apply")
@@ -3551,14 +3568,16 @@ def essai_a_blanc(db: Path, lots, ref, images: Path) -> Rapport:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Import des lots au modèle Fiches dans l'atelier "
-                                             "(6e ; 4e depuis v0.59.0)")
+                                             "(6e ; 4e depuis v0.59.0, 5e v0.60.0, 3e v0.61.2)")
     ap.add_argument("--apply", action="store_true", help="applique (sinon essai à blanc)")
     ap.add_argument("--yes", action="store_true", help="sans confirmation")
     ap.add_argument("--db", help="chemin de la base (défaut : base du profil atelier)")
     ap.add_argument("--lots", default=None, help="dossier des lots (défaut : ..\\reference\\"
-                                                 "lot6e, lot5e pour N10, lot4e pour N11)")
+                                                 "lot6e, lot5e pour N10, lot4e pour N11, "
+                                                 "lot3e pour N12)")
     ap.add_argument("--niveau", default="N09",
-                    help="N09 (6e, défaut), N10 (5e, v0.60.0) ou N11 (4e)")
+                    help="N09 (6e, défaut), N10 (5e, v0.60.0), N11 (4e) "
+                         "ou N12 (3e, v0.61.2)")
     args = ap.parse_args(argv)
     for flux in (sys.stdout, sys.stderr):
         try:

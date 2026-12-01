@@ -1,0 +1,260 @@
+{
+ "sequence": "A3",
+ "titre": "Représentations d'un nombre",
+ "theme": "A",
+ "notes": "Lot d'essai de la v0.61.2 (tests de l'import N12) : une séquence de 3e, une partie, trois objectifs ; une carte nouvelle (N12), une carte recopiée de l'atelier (origine d'archive), une carte de 4e réactivée (N11/A3/CA5), un test court QCM, des sujets A, B et C, un encart placé par `apres`, des séances, des variables et une figure d'origine déjà présente dans images. Ce n'est pas le vrai lot A3 de 3e.",
+ "seances_cours": {
+  "1": 0
+ },
+ "objectifs": [
+  {
+   "code": "A3-02",
+   "intitule": "Calculer avec des puissances d'exposant entier relatif",
+   "partie": 1,
+   "seances": 3,
+   "fiche_resume": {
+    "titre": "Puissances d'exposant relatif",
+    "latex": "\\seqSectionFicheSix{1. Exposant négatif}\nPour $a\\neq0$ : $a^{-n}=\\dfrac{1}{a^n}$ et $a^0=1$.\\par\\smallskip\n\\textbf{Exemple :} $10^{-3}=0{,}001$."
+   },
+   "exercices": [
+    {
+     "serie": "F",
+     "num": 1,
+     "titre": "Puissances de dix",
+     "enonce": "Écris sous forme décimale : $10^{\\xinteval{N12A3F01_n}}$ et $10^{-2}$.\\par\\includegraphics[width=3cm]{N12S01F03_enonce.png}",
+     "corrige": "$10^{\\xinteval{N12A3F01_n}}$ s'écrit avec un 1 suivi de zéros ; $10^{-2}=0{,}01$. Les deux nombres sont écrits.",
+     "variables": "\\xintdefiivar N12A3F01_n := 3;",
+     "origine": "N12/X01/F03 (copié et adapté)"
+    },
+    {
+     "serie": "F",
+     "num": 2,
+     "titre": "Exposants négatifs",
+     "enonce": "Calcule $2^{-1}$ et $5^{-2}$.",
+     "corrige": "$2^{-1}=\\dfrac12$ et $5^{-2}=\\dfrac1{25}$. Les deux puissances sont calculées.",
+     "origine": "création"
+    },
+    {
+     "serie": "A",
+     "num": 1,
+     "titre": "Produits de puissances",
+     "enonce": "Simplifie $A=\\dfrac{10^{3}\\times10^{-5}}{10^{-4}}$.",
+     "corrige": "$A=10^{3-5+4}=10^{2}$. L'expression est simplifiée.",
+     "origine": "création"
+    },
+    {
+     "serie": "E",
+     "num": 1,
+     "titre": "Le grain de sable",
+     "enonce": "Un grain de sable pèse environ $10^{-5}$ kg. Combien de grains dans 1 kg ?",
+     "corrige": "$1\\div10^{-5}=10^5$ : il y a environ $100\\,000$ grains dans 1 kg.",
+     "origine": "création"
+    }
+   ],
+   "cartes_automatisme": [
+    {
+     "num": 1,
+     "titre": "Puissance d'exposant négatif",
+     "type_pedago": "procedure",
+     "type_tech": "fixe",
+     "recto": "Que vaut $a^{-n}$ ?",
+     "verso": "$a^{-n}=\\dfrac1{a^n}$ (pour $a\\neq0$).",
+     "niveau_creation": "N12",
+     "origine": "création"
+    }
+   ],
+   "encarts": [
+    {
+     "type": "savoir",
+     "titre": "Les préfixes",
+     "apres": "F01",
+     "texte": "milli = $10^{-3}$, micro = $10^{-6}$.",
+     "source": "création"
+    }
+   ]
+  },
+  {
+   "code": "A3-03",
+   "intitule": "Utiliser la notation scientifique",
+   "partie": 1,
+   "seances": 3,
+   "fiche_resume": {
+    "titre": "Notation scientifique",
+    "latex": "\\seqSectionFicheSix{1. Définition}\nUn nombre s'écrit $a\\times10^n$ avec $1\\leqslant a<10$."
+   },
+   "exercices": [
+    {
+     "serie": "F",
+     "num": 3,
+     "titre": "Écrire en notation scientifique",
+     "enonce": "Écris $45\\,000$ et $0{,}003$ en notation scientifique.",
+     "corrige": "$45\\,000=4{,}5\\times10^4$ et $0{,}003=3\\times10^{-3}$. Les deux nombres sont écrits.",
+     "origine": "création"
+    }
+   ],
+   "cartes_automatisme": [
+    {
+     "num": 2,
+     "titre": "Notation scientifique",
+     "type_pedago": "definition",
+     "type_tech": "fixe",
+     "recto": "Qu'est-ce que la notation scientifique ?",
+     "verso": "$a\\times10^n$ avec $1\\leqslant a<10$ et $n$ entier relatif.",
+     "niveau_creation": "N12",
+     "origine": "N12/X01/CA1 (recopiée)"
+    }
+   ]
+  },
+  {
+   "code": "A3-04",
+   "intitule": "Résoudre des problèmes avec la racine carrée",
+   "partie": 1,
+   "seances": 3,
+   "fiche_resume": {
+    "titre": "Racine carrée",
+    "latex": "\\seqSectionFicheSix{1. Rappel de 4e}\nLe côté d'un carré d'aire $A$ est $\\sqrt{A}$."
+   },
+   "exercices": [
+    {
+     "serie": "F",
+     "num": 4,
+     "titre": "Côté d'un carré",
+     "enonce": "Un carré a une aire de $49$ cm². Quel est son côté ?",
+     "corrige": "$\\sqrt{49}=7$ : le côté mesure $7$ cm.",
+     "origine": "création"
+    }
+   ],
+   "cartes_reactivees": [
+    {
+     "carte": "N11/A3/CA5",
+     "titre": "Aire et côté d'un carré",
+     "objectif_4e": "A3-05"
+    }
+   ]
+  }
+ ],
+ "evaluations": [
+  {
+   "titre": "Évaluation --- Puissances et racine carrée",
+   "sujet": "A",
+   "partie": 1,
+   "calculatrice": "autorisee",
+   "latex": "\\seqTitreEvalSix{Évaluation --- Puissances et racine carrée}{Séquence A3 --- Sujet A --- 30 min}\n\\seqExoEval{Exercice 1}{4 pts --- A3-02}\nCalcule $10^{-2}$ (A).\n\\seqExoEval{Exercice 2}{3 pts --- A3-03}\nÉcris $45\\,000$ en notation scientifique (A).\n\\seqExoEval{Exercice 3}{3 pts --- A3-04}\nUn carré a une aire de $20$ cm². Donne la valeur exacte de son côté (A).\n\\seqExoEval{Bonus}{1 pt --- A3-04}\nArrondis ce côté au millimètre (A).\n",
+   "bareme": [
+    [
+     "A3-02",
+     4
+    ],
+    [
+     "A3-03",
+     3
+    ],
+    [
+     "A3-04",
+     3
+    ],
+    [
+     "Bonus",
+     1
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "titre": "Évaluation --- Puissances et racine carrée",
+   "sujet": "B",
+   "partie": 1,
+   "calculatrice": "autorisee",
+   "latex": "\\seqTitreEvalSix{Évaluation --- Puissances et racine carrée}{Séquence A3 --- Sujet B --- 30 min}\n\\seqExoEval{Exercice 1}{4 pts --- A3-02}\nCalcule $10^{-2}$ (B).\n\\seqExoEval{Exercice 2}{3 pts --- A3-03}\nÉcris $45\\,000$ en notation scientifique (B).\n\\seqExoEval{Exercice 3}{3 pts --- A3-04}\nUn carré a une aire de $20$ cm². Donne la valeur exacte de son côté (B).\n\\seqExoEval{Bonus}{1 pt --- A3-04}\nArrondis ce côté au millimètre (B).\n",
+   "bareme": [
+    [
+     "A3-02",
+     4
+    ],
+    [
+     "A3-03",
+     3
+    ],
+    [
+     "A3-04",
+     3
+    ],
+    [
+     "Bonus",
+     1
+    ]
+   ],
+   "total": 10
+  },
+  {
+   "titre": "Évaluation --- Puissances et racine carrée",
+   "sujet": "C",
+   "partie": 1,
+   "calculatrice": "autorisee",
+   "latex": "\\seqTitreEvalSix{Évaluation --- Puissances et racine carrée}{Séquence A3 --- Sujet C --- rattrapage --- 30 min}\n\\seqExoEval{Exercice 1}{4 pts --- A3-02}\nCalcule $10^{-2}$ (C).\n\\seqExoEval{Exercice 2}{3 pts --- A3-03}\nÉcris $45\\,000$ en notation scientifique (C).\n\\seqExoEval{Exercice 3}{3 pts --- A3-04}\nUn carré a une aire de $20$ cm². Donne la valeur exacte de son côté (C).\n\\seqExoEval{Bonus}{1 pt --- A3-04}\nArrondis ce côté au millimètre (C).\n",
+   "bareme": [
+    [
+     "A3-02",
+     4
+    ],
+    [
+     "A3-03",
+     3
+    ],
+    [
+     "A3-04",
+     3
+    ],
+    [
+     "Bonus",
+     1
+    ]
+   ],
+   "total": 10
+  }
+ ],
+ "tests_courts": [
+  {
+   "titre": "Test court --- Puissances et racine carrée",
+   "sujet": "A",
+   "partie": 1,
+   "latex": "\\seqExoEval{Puissances}{1 pt --- A3-02}\n\\begin{seqQcm}[nbReps=2,explication=non]\n\\midrule \\seqQcmQuestion{Q1} & \\seqCaseCocher[x]{a} & \\seqCaseCocher{b} \\\\\n\\bottomrule\n\\end{seqQcm}\n\\seqExoEval{Notation scientifique}{1 pt --- A3-03}\n\\begin{seqQcm}[nbReps=2,explication=non]\n\\midrule \\seqQcmQuestion{Q1} & \\seqCaseCocher[x]{a} & \\seqCaseCocher{b} \\\\\n\\bottomrule\n\\end{seqQcm}\n\\seqExoEval{Racine carrée}{1 pt --- A3-04}\n\\begin{seqQcm}[nbReps=2,explication=non]\n\\midrule \\seqQcmQuestion{Q1} & \\seqCaseCocher[x]{a} & \\seqCaseCocher{b} \\\\\n\\bottomrule\n\\end{seqQcm}\n",
+   "bareme": [
+    [
+     "A3-02",
+     1
+    ],
+    [
+     "A3-03",
+     1
+    ],
+    [
+     "A3-04",
+     1
+    ]
+   ],
+   "total": 3
+  },
+  {
+   "titre": "Test court --- Puissances et racine carrée",
+   "sujet": "B",
+   "partie": 1,
+   "latex": "\\seqExoEval{Puissances}{1 pt --- A3-02}\n\\begin{seqQcm}[nbReps=2,explication=non]\n\\midrule \\seqQcmQuestion{Q1} & \\seqCaseCocher[x]{a} & \\seqCaseCocher{b} \\\\\n\\bottomrule\n\\end{seqQcm}\n\\seqExoEval{Notation scientifique}{1 pt --- A3-03}\n\\begin{seqQcm}[nbReps=2,explication=non]\n\\midrule \\seqQcmQuestion{Q1} & \\seqCaseCocher[x]{a} & \\seqCaseCocher{b} \\\\\n\\bottomrule\n\\end{seqQcm}\n\\seqExoEval{Racine carrée}{1 pt --- A3-04}\n\\begin{seqQcm}[nbReps=2,explication=non]\n\\midrule \\seqQcmQuestion{Q1} & \\seqCaseCocher[x]{a} & \\seqCaseCocher{b} \\\\\n\\bottomrule\n\\end{seqQcm}\n",
+   "bareme": [
+    [
+     "A3-02",
+     1
+    ],
+    [
+     "A3-03",
+     1
+    ],
+    [
+     "A3-04",
+     1
+    ]
+   ],
+   "total": 3
+  }
+ ]
+}
