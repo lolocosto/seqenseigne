@@ -536,6 +536,14 @@ class AtelierEvaluation extends AtelierAssemblage {
       elDuree.value = (v === null || v === undefined) ? '' : String(v);
       elDuree.placeholder = (ev && ev.duree_auto) ? String(ev.duree_auto) : '';
     }
+    // v0.61.1 (C5) — état du sujet C (rattrapage) : rédigé pour n exercices
+    // sur m ; avertissement sinon (modèle Fiches, évaluation hors test court).
+    const elC = document.getElementById('atl-eval-sujet-c');
+    if (elC) {
+      const t = AtelierEvaluation.texteSujetC(ev, est6e);
+      elC.textContent = t;
+      elC.style.display = t ? '' : 'none';
+    }
     const indicDuree = document.getElementById('atl-eval-duree-indic');
     if (indicDuree) {
       indicDuree.textContent = (ev && ev.duree_auto)
@@ -1340,7 +1348,11 @@ class AtelierEvaluation extends AtelierAssemblage {
       if (idx !== -1) this.liste[idx] = this.itemActif;
       this._rendreSidebar();
       this._majToolbar();
-      this._toast(etat === 'valide' ? 'Évaluation dévalidée.' : 'Évaluation validée.');
+      // v0.61.1 (C5) — avertissements d'une validation réussie (sujet C
+      // absent ou incomplet) : jamais un refus.
+      const avert = (data.avertissements || []).join(' ');
+      this._toast(etat === 'valide' ? 'Évaluation dévalidée.'
+        : (avert ? `Évaluation validée. ${avert}` : 'Évaluation validée.'), !!avert && etat !== 'valide');
     } catch (e) {
       // ATTENTION : ne PAS écraser itemActif en cas d'erreur de validation
       // (bug v0.13.5.2.4 : l'écran restait zombi). On garde l'éval active
@@ -1437,7 +1449,10 @@ class AtelierEvaluation extends AtelierAssemblage {
       sel.addEventListener('change', () => this.verifierCacheEtAfficher());
       return sel;
     };
-    const sujet = mk('atl-eval-rendu-sujet', 'Sujet', [['A', 'Sujet A'], ['B', 'Sujet B']]);
+    // v0.61.1 (C3, C4) — sujet C (rattrapage) : évaluations seulement (option
+    // masquée pour un test court, cf. _majSelecteursRendu6e).
+    const sujet = mk('atl-eval-rendu-sujet', 'Sujet',
+                     [['A', 'Sujet A'], ['B', 'Sujet B'], ['C', 'Sujet C (rattrapage)']]);
     const version = mk('atl-eval-rendu-version', 'Version',
                        [['eleve', 'Élève'], ['corrigee', 'Corrigée']]);
     const status = conteneur.querySelector('[id$="-rendu-status"]');
@@ -1458,6 +1473,14 @@ class AtelierEvaluation extends AtelierAssemblage {
     document.querySelectorAll('[data-rendu6e]').forEach(el => {
       el.style.display = this._estEval6e() ? '' : 'none';
     });
+    // v0.61.1 (C4) — pas de sujet C pour un test court.
+    const s = document.getElementById('atl-eval-rendu-sujet');
+    if (s) {
+      const testCourt = AtelierEvaluation.estTestCourt(this.itemActif);
+      const optC = s.querySelector('option[value="C"]');
+      if (optC) optC.hidden = optC.disabled = testCourt;
+      if (testCourt && s.value === 'C') s.value = 'A';
+    }
   }
 
   parametresRendu() {
@@ -1497,6 +1520,18 @@ class AtelierEvaluation extends AtelierAssemblage {
     }
   }
 }
+
+// v0.61.1 (C4, C5) — Sujet C (rattrapage) : fonctions pures (testées par vitest).
+AtelierEvaluation.estTestCourt = function (ev) {
+  return !!ev && ev.type_evaluation === 'test_court';
+};
+AtelierEvaluation.texteSujetC = function (ev, est6e) {
+  const e = ev && ev.sujet_c;
+  if (!est6e || !e || !e.applicable || !e.exercices) return '';
+  if (e.complet) return `Sujet C (rattrapage) : rédigé pour les ${e.exercices} exercice(s).`;
+  return ev.sujet_c_avertissement
+    || `Sujet C (rattrapage) : ${e.rediges} exercice(s) rédigé(s) sur ${e.exercices}.`;
+};
 
 
 // ─────────────────────────────────────────────────────────────────────────

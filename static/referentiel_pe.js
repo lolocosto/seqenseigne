@@ -102,6 +102,7 @@ function _rpeRef(r) {
         ? 'En conception : les codes de séquence suivent leur rang (recalculés au déplacement et à la suppression).'
         : 'Référentiel utilisé ou publié : les codes de séquence ne changent plus.'}</div>
       ${r.cree_depuis ? `<div class="rx-petit">Créé à partir de : ${_rpeE(r.cree_depuis)}</div>` : ''}
+      ${_rpeMiseEnRoute(r)}
       ${(r.doublons || []).length ? `<div class="rx-alertes rpe-doublon" role="status">⚠ Contenu identique à
         ${r.doublons.map(d => _rpeE(d.nom)).join(', ')} (structure et documents). Un nouveau référentiel
         ne se justifie que si quelque chose change : pour reconduire, basez la progression sur le
@@ -117,6 +118,44 @@ function _rpeRef(r) {
     </div>` : ''}
   </div>`;
 }
+
+// v0.61.1 (M1) — Mode de mise en route d'un référentiel principal externe,
+// saisissable dans l'éditeur (avant : seulement à la création et dans la barre
+// du référentiel choisi). Même route que la barre (PUT …/mise-en-route) ;
+// lecture seule quand le référentiel est figé (utilisé) ou annulé.
+function _rpeMiseEnRoute(r) {
+  const m = r.mise_en_route;
+  if (!m || m.type_ref !== 'principal') return '';
+  const modes = [['', 'non renseigné'], ['aucune', 'aucune MER'],
+                 ['cartes', "cartes d'automatisme"], ['progression', 'progression de MER']];
+  const dis = m.modifiable ? '' : ' disabled';
+  const id = _rpeE(r.id);
+  const optM = modes.map(([v, l]) => `<option value="${v}"${v === (m.mode || '') ? ' selected' : ''}>${_rpeE(l)}</option>`).join('');
+  const optR = (m.mers || []).map(x => `<option value="${_rpeE(x.id)}"${x.id === m.mer ? ' selected' : ''}>${_rpeE(x.id)}</option>`).join('');
+  return `<div class="rpe-mer rx-petit" data-rpe-mer="${id}">
+    <strong>Mise en route :</strong>
+    <select class="rpe-mer-mode"${dis} onchange="this.parentElement.querySelector('.rpe-mer-ref').style.display = this.value === 'progression' ? '' : 'none'">${optM}</select>
+    <select class="rpe-mer-ref"${dis} style="${m.mode === 'progression' ? '' : 'display:none'}">${optR || '<option value="">aucun référentiel de MER</option>'}</select>
+    ${m.modifiable ? `<button type="button" class="btn-sm" onclick="rpeMerEnregistrer('${id}', this)">Enregistrer</button>`
+                   : '<span>(référentiel figé : lecture seule)</span>'}
+  </div>`;
+}
+
+async function rpeMerEnregistrer(rid, bouton) {
+  const z = bouton && bouton.closest('[data-rpe-mer]');
+  if (!z) return;
+  const mode = (z.querySelector('.rpe-mer-mode') || {}).value || '';
+  const mer = (z.querySelector('.rpe-mer-ref') || {}).value || '';
+  try {
+    const d = await _rpeApi(`/api/referentiels/${encodeURIComponent(rid)}/mise-en-route`, {
+      method: 'PUT', body: JSON.stringify({ mode, mer: mode === 'progression' ? mer : '' }) });
+    _rpeStatus(`Mise en route enregistrée : ${d.libelle}.`);
+  } catch (e) { _rpeStatus(e.message, true); }
+  // La barre du référentiel choisi montre le même réglage.
+  if (typeof refuMerCharger === 'function') refuMerCharger(rid);
+  await rpeCharger();
+}
+window.rpeMerEnregistrer = rpeMerEnregistrer;
 
 // v0.48.3 — Un fichier par ligne, avec son type à côté.
 function _rpeFichiers(r, seqCode, partie, fichiers) {

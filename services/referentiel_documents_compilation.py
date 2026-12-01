@@ -325,7 +325,10 @@ def lister_cibles_document(conn: sqlite3.Connection, doc_id: str,
                          'plans_travail_6e', 'cartes_mentales_6e'):
         return _cibles_6e(conn, doc_id, niveau, type_document)
     if type_document == 'evaluation_6e':
-        return _cibles_evaluations_6e(conn, niveau)
+        return _filtrer_tests_courts(conn, doc_id, ref_id,
+                                     _cibles_evaluations_6e(conn, niveau))
+    if type_document == 'planches_parties_6e':                   # v0.61.1 (P1)
+        return _cibles_planches_parties(conn, niveau)
     if type_document == 'tests_courts_6e':                       # v0.60.1 (D17a)
         from services.documents_evaluation_v2 import cibles_tests_courts
         return cibles_tests_courts(conn, niveau)
@@ -435,6 +438,27 @@ def _cibles_cartes_fiches(niveau: str, type_document: str, sequences: list[str])
     return cibles
 
 
+def _cibles_planches_parties(conn: sqlite3.Connection, niveau: str) -> list[dict]:
+    """v0.61.1 (P1) — Une cible par partie d'une séquence du principal qui a
+    des cartes validées rattachées à ses objectifs : « N11/A1/p2 » ; `sequence`
+    et `partie` rattachent le document (côté classe : documents de la partie)."""
+    from services.livret_cartes_planches import parties_avec_cartes
+    nf = niveau_fichier(conn, niveau)
+    cibles = []
+    for seq in _sequences_cartes_fiches(conn, niveau):
+        for n in parties_avec_cartes(conn, niveau, seq):
+            cibles.append({
+                'cible_id':  f"{niveau}/{seq}/p{n}",
+                'libelle':   f"Planches {niveau}/{seq} partie {n}",
+                **noms_cible('planches_parties_6e', nf, f"__{niveau}__{seq}__p{n}"),
+                'niveau':    niveau,
+                'sequence':  seq,
+                'partie':    n,
+                'perimetre': 'objectifs',
+            })
+    return cibles
+
+
 def _cibles_6e(conn: sqlite3.Connection, doc_id: str, niveau: str,
                type_document: str) -> list[dict]:
     """v0.52.1 — Cibles des documents du gabarit « sixieme ».
@@ -533,6 +557,55 @@ def _cibles_evaluations_6e(conn: sqlite3.Connection, niveau: str) -> list[dict]:
             c['sequence'] = seq
         cibles.append(c)
     return cibles
+
+
+def tests_courts_publies(conn: sqlite3.Connection, ref_id: str) -> bool:
+    """v0.61.1 (T1) — Le référentiel publie-t-il le document « Tests courts »
+    (`tests_courts_6e`, catalogue Fiches avec l'option cartes) ? Oui s'il a ce
+    document, coché (`actif`) et offert par son catalogue."""
+    import json as _json
+    from services.gabarits_documents import types_du_referentiel
+    try:
+        if 'tests_courts_6e' not in set(types_du_referentiel(conn, ref_id)):
+            return False
+        rows = conn.execute("SELECT options FROM referentiel_documents WHERE "
+                            "referentiel_id = ? AND type_document = 'tests_courts_6e'",
+                            (ref_id,)).fetchall()
+    except sqlite3.Error:
+        return False
+    for r in rows:
+        try:
+            if _json.loads(r[0] or '{}').get('actif'):
+                return True
+        except (TypeError, ValueError):
+            continue
+    return False
+
+
+def _filtrer_tests_courts(conn: sqlite3.Connection, doc_id: str, ref_id: str,
+                          cibles: list[dict]) -> list[dict]:
+    """v0.61.1 — Cibles du document « Évaluations » sans les tests courts :
+      - T1 : quand le document « Tests courts » est publié pour ce
+        référentiel (ils n'y figurent plus en double) ;
+      - C4 : quand l'option « Sujet » du document vaut C (pas de sujet de
+        rattrapage pour un test court).
+    Sinon : inchangé. Un référentiel figé (verrouillé, utilisé) garde ses
+    documents tels qu'ils ont été figés : T1 ne s'y applique pas."""
+    import json as _json
+    sujet = ''
+    try:
+        r = conn.execute("SELECT options FROM referentiel_documents WHERE id = ?",
+                         (doc_id,)).fetchone()
+        sujet = (_json.loads(r[0] or '{}') if r else {}).get('sujet') or ''
+    except (sqlite3.Error, TypeError, ValueError):
+        sujet = ''
+    r = conn.execute("SELECT etat FROM referentiel_niveaux WHERE id = ?", (ref_id,)).fetchone()
+    fige = bool(r) and r[0] in ('verrouille', 'utilise')
+    if sujet != 'C' and (fige or not tests_courts_publies(conn, ref_id)):
+        return cibles
+    from services import evaluations_v2 as ev2
+    return [c for c in cibles
+            if ev2.type_evaluation(conn, c['eval_id']) != 'test_court']
 
 
 def _cibles_documents_6e(conn: sqlite3.Connection, niveau: str,
@@ -1085,6 +1158,95 @@ def chemin_artefact(store, ref_id: str, doc_id: str, cible_key: str,
     """
     return (_dossier_du_referentiel(store, ref_id) / '_artefacts' / doc_id
             / f"{cible_key}.{extension}")
+
+
+# ── v0.61.0 — Version du PDF montrée (compilée ou figée au verrouillage) ────
+#
+# Signalement de Laurent (19 novembre) : avec la v0.60.3 et le paquet à jour,
+# le livret N09 A1 compilé dans l'atelier a des filets noirs, celui affiché
+# depuis le référentiel de 6e non. Le .tex est le même : la différence vient
+# du PDF montré. Un référentiel a deux jeux de PDF : ceux de la dernière
+# compilation (`referentiels/<ref>/<nom>.pdf`, « Tester ») et, s'il est
+# verrouillé ou utilisé, la copie figée au verrouillage
+# (`referentiels/<ref>/_verrouille/pdfs/`, celle de la publication et du bloc
+# « Données verrouillées ») ; la liste « Documents à publier » montrait le
+# premier sans dire de quand il datait, et n'offrait pas « Tester » pour un
+# référentiel verrouillé (le serveur l'accepte pourtant). Décisions P1–P4
+# (doc/redemarrage_v0_61_0.md).
+
+ETATS_FIGES_PDF = ("verrouille", "utilise")
+
+
+def dossier_pdfs_figes(store_ou_data_dir, ref_id: str) -> Path:
+    base = getattr(store_ou_data_dir, "data_dir", store_ou_data_dir)
+    return Path(base) / "referentiels" / ref_id / "_verrouille" / "pdfs"
+
+
+def date_verrouillage(data_dir, ref_id: str) -> str | None:
+    """Date (ISO, UTC) de la copie figée : `date_figeage` de la trace
+    `_verrouille/trace.json`, sinon date du plus récent PDF figé ; None sans
+    copie figée."""
+    d = Path(data_dir) / "referentiels" / ref_id / "_verrouille"
+    t = d / "trace.json"
+    if t.is_file():
+        try:
+            v = json.loads(t.read_text(encoding="utf-8")).get("date_figeage")
+            if v:
+                return str(v)
+        except (OSError, ValueError):
+            pass
+    pdfs = sorted((d / "pdfs").glob("*.pdf"), key=lambda p: p.stat().st_mtime) \
+        if (d / "pdfs").is_dir() else []
+    if pdfs:
+        from datetime import datetime, timezone
+        return datetime.fromtimestamp(pdfs[-1].stat().st_mtime, timezone.utc) \
+            .strftime("%Y-%m-%dT%H:%M:%SZ")
+    return None
+
+
+def versions_pdf(conn: sqlite3.Connection, doc: dict, data_dir, cibles: list) -> dict:
+    """P2 — Versions du PDF d'un document : {compilee: {presente, date},
+    figee: {presente, date} | None (référentiel modifiable), montree :
+    'compilee' | 'figee' | None (lien par défaut), recompilable : bool
+    (« Tester » possible : référentiel modifiable, ou figé dont la structure
+    n'est pas archivée — la recompilation ne touche pas la copie figée)}."""
+    ref_id = doc.get("referentiel_id")
+    r = conn.execute("SELECT niveau, etat FROM referentiel_niveaux WHERE id = ?",
+                     (ref_id,)).fetchone() if ref_id else None
+    etat = r[1] if r else ""
+    dossier = Path(data_dir) / "referentiels" / (ref_id or "_")
+    compilee = bool(cibles) and any(trouver_pdf(dossier, c) for c in cibles)
+    fige = etat in ETATS_FIGES_PDF
+    figee = None
+    if fige:
+        df = dossier / "_verrouille" / "pdfs"
+        figee = {"presente": bool(cibles) and df.is_dir()
+                 and any(trouver_pdf(df, c) for c in cibles),
+                 "date": date_verrouillage(data_dir, ref_id)}
+    recompilable = True
+    if fige:
+        from services.fiches_cycle4 import archivage
+        recompilable = archivage(conn, r[0]) is None
+    montree = "compilee" if compilee else ("figee" if figee and figee["presente"] else None)
+    return {"compilee": {"presente": compilee,
+                         "date": doc.get("compile_date") if doc.get("compile_ok") else None},
+            "figee": figee, "montree": montree, "etat_referentiel": etat,
+            "recompilable": recompilable}
+
+
+def chemin_pdf_version(store, ref_id: str, cible: dict, version: str = "") -> tuple:
+    """P3 — (chemin, version servie) du PDF d'une cible : `compilee` (dernière
+    compilation, ancien nom en secours), `figee` (copie du verrouillage), ou
+    '' (défaut : la compilée, sinon la figée d'un référentiel figé)."""
+    dossier = _dossier_du_referentiel(store, ref_id)
+    if version in ("", "compilee"):
+        p = trouver_pdf(dossier, cible)
+        if p is not None:
+            return p, "compilee"
+        if version == "compilee":
+            return None, "compilee"
+    p = trouver_pdf(dossier_pdfs_figes(store, ref_id), cible)
+    return (p, "figee") if p is not None else (None, version or "compilee")
 
 
 # ── État effectif ───────────────────────────────────────────────────────────

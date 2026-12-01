@@ -273,7 +273,8 @@ describe('v0.56.3 — 4. lien direct, Recherche, lien depuis l\'atelier Séquenc
   it('lien direct ?atelier=carte_mentale (comme les 5 autres ateliers) et ouverture depuis un résultat', () => {
     const app = lire('static/app.js');
     const dl = app.slice(app.indexOf('function _appliquerDeeplink'), app.indexOf('async function chargerAnnees'));
-    expect(dl).toMatch(/'carte_automatisme', 'carte_mentale'\]/);
+    // v0.61.0 : l'atelier Encarts s'ajoute à la liste (« 'encart' » après la carte mentale).
+    expect(dl).toMatch(/'carte_automatisme', 'carte_mentale'(, 'encart')?\]/);
     expect(dl).toMatch(/'carte_mentale':\s+'ATELIER_CARTE_MENTALE'/);
     expect(app).toMatch(/carte_mentale: \{sw: 'carte_mentale', oo: 'ATELIER_CARTE_MENTALE'\}/);
   });
@@ -291,7 +292,8 @@ describe('v0.56.3 — 4. lien direct, Recherche, lien depuis l\'atelier Séquenc
 
   it('Recherche : groupe « Cartes mentales » et type dans le filtre', () => {
     const app = lire('static/app.js');
-    expect(app).toMatch(/const _RECH_ORDRE_TYPES = \['notion', 'methode', 'exercice', 'fiche', 'carte',\s*'carte_mentale'\]/);
+    // v0.61.1 (R1) — les encarts suivent les cartes mentales (groupe ajouté après).
+    expect(app).toMatch(/const _RECH_ORDRE_TYPES = \['notion', 'methode', 'exercice', 'fiche', 'carte',\s*'carte_mentale'(, 'encart')?\]/);
     expect(app).toMatch(/carte_mentale: 'Cartes mentales'/);
     const html = lire('templates/index.html');
     const filtre = html.slice(html.indexOf('<select id="rech-filtre-type"'));

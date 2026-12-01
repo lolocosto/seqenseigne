@@ -278,17 +278,18 @@ def api_cartes_mentales(niveau: str, sequence: str):
 
 @bp.route('/api/v2/livret-sequence/<niveau>/<sequence>/encarts', methods=['GET'])
 def api_encarts(niveau: str, sequence: str):
-    """v0.59.2 — Encarts de la séquence (« Le saviez-vous ? »…), en lecture
-    seule : ils viennent des lots (clé `encarts`, import_lot6e) ; l'onglet
-    « Rendu PDF » les liste, le livret les place."""
+    """v0.59.2 — Encarts de la séquence (« Le saviez-vous ? »…), en lecture.
+    v0.61.0 : l'onglet « Rendu PDF » de l'assemblage ne les liste plus (atelier
+    Encarts, routes/encarts.py) ; la route reste (lecture, compatibilité) et
+    donne aussi l'identifiant, l'ancre et l'état de chaque encart."""
     from services import encarts as enc
     erreur = _valider_niveau_sequence(niveau, sequence)
     if erreur:
         return erreur
     with current_app.json_store._conn() as conn:
         lignes = enc.encarts_de_sequence(conn, niveau, sequence)
-    champs = ("partie_numero", "objectif_code", "position", "exercice", "type", "titre",
-              "texte", "solution", "largeur", "source", "ordre")
+    champs = ("id", "partie_numero", "objectif_code", "position", "exercice", "type", "titre",
+              "texte", "solution", "largeur", "source", "ordre", "ancre", "etat_code")
     return jsonify({'encarts': [{k: e.get(k) for k in champs} for e in lignes],
                     'types': enc.TYPES, 'positions': enc.LIBELLES_POSITIONS})
 

@@ -72,6 +72,7 @@ def test_preview_sans_filtre(client, store):
     assert d['par_type'] == {
         'notion': 2, 'methode': 0, 'exercice': 1, 'fiche': 0, 'carte': 0,
         'carte_mentale': 0,                     # v0.60.1 (C11) : cartes mentales
+        'encart': 0,                            # v0.61.1 (R2) : encarts
     }
     # La config courante est retournée.
     assert 'config' in d

@@ -21,6 +21,30 @@ Versionnement : [Semantic Versioning](https://semver.org/lang/fr/)
 
 ---
 
+## Appli v0.61.1 — 2026-11-25 : sujet C de rattrapage ; restes de la v0.60 ; cartes réactivées (paquet inchangé)
+
+- Aucun changement du paquet LaTeX.
+- Appli : sujet C (rattrapage) des évaluations (stockage dans les exercices EV, migration
+  sans perte, ateliers Exercice et Évaluation, documents, séance, tout-compiler, import,
+  avertissement s'il manque) ; durée sur chaque sujet ; planches de cartes par partie ;
+  tests courts hors du document « Évaluations » quand « Tests courts » est publié ; mode
+  de mise en route dans l'éditeur d'un référentiel externe ; encarts dans la Recherche et
+  le rendu par lot ; clé `cartes_reactivees` des lots de 4e et rattachement d'une carte
+  d'un autre niveau depuis l'atelier Carte. Le zip contient aussi le code de la v0.61.0
+  (absent du commit « v0.61 »).
+
+## Appli v0.61.0 — 2026-11-19 : atelier Encarts ; PDF servis à jour (paquet inchangé)
+
+- Aucun changement du paquet LaTeX (le corrigé d'un encart de tout type utilise
+  `\seqSolutionDefiSix`, version corrigée seulement).
+- Appli : les encarts du livret sont des atomes (état d'édition, validation, atelier
+  « Encart » avec filtres, sélection multiple, validation groupée, Rendu PDF) placés « après
+  tel élément » du livret désigné par son identifiant ; migration sans changement de sortie
+  (`outils/migrer_encarts_atomes.py`) ; import des lots : clé `apres` ; ligne « Encarts du
+  livret » retirée de l'assemblage. « Documents à publier » : version du PDF montrée et datée
+  (compilée / figée au verrouillage), « Tester » pour un référentiel verrouillé (version
+  active), `Cache-Control: no-cache` sur tous les PDF. Détails : `doc/redemarrage_v0_61_0.md`.
+
 ## Appli v0.60.3 — 2026-11-19 : filets des tableaux ; noms des documents par niveau
 
 - **seqenseigne-style6e v0.16** — page de garde « Suivi par objectif » : la couleur gris

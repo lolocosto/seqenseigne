@@ -245,10 +245,11 @@ def _types_cartes_manquants(conn, referentiel_id: str, types_gabarit, rows) -> b
     planches de cartes (modèle Fiches + option cartes) sans ligne en base, et
     que le référentiel est encore modifiable (« en_cours », « valide ») : un
     référentiel figé garde sa liste."""
-    from services.gabarits_documents import TYPES_CARTES, ETATS_MODIFIABLES
+    from services.gabarits_documents import TYPES_AJOUTES_OPTION_CARTES, ETATS_MODIFIABLES
     from services.fiches_cycle4 import perimetre_cartes_objectifs
     presents = {r['type_document'] for r in rows}
-    if not any(t in types_gabarit and t not in presents for t in TYPES_CARTES):
+    # v0.61.1 (P1) — aussi les tests courts (v0.60.1) et les planches par partie.
+    if not any(t in types_gabarit and t not in presents for t in TYPES_AJOUTES_OPTION_CARTES):
         return False
     if not perimetre_cartes_objectifs(conn, referentiel_id):
         return False                    # cycle 4 : liste historique, inchangée

@@ -116,5 +116,7 @@ def test_recherche_sans_table_des_cartes_mentales_et_rendu_par_lot_inchange(tmp_
     assert r["carte_mentale"] == [] and r["total"] == 0
     # v0.60.1 (C11) : le rendu par lot compile aussi les cartes mentales, au
     # même rang que la Recherche (qui les avait depuis la v0.56.3).
-    assert ORDRE_TYPES == ("notion", "methode", "exercice", "fiche", "carte", "carte_mentale")
+    # v0.61.1 (R1, R2) : + encarts, au même rang dans les deux outils.
+    assert ORDRE_TYPES == ("notion", "methode", "exercice", "fiche", "carte", "carte_mentale",
+                           "encart")
     assert TYPES_RECHERCHE == ORDRE_TYPES

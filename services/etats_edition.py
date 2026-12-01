@@ -45,7 +45,13 @@ TABLES_ATOMES = {
     "exercice":     "exercices",
     "fiche_resume": "fiches_resume",  # v0.10.5
     "carte":        "cartes_automatisme",  # v0.13.6.8.2
+    "encart":       "encarts",             # v0.61.0 — encarts du livret (atelier Encarts)
 }
+
+# v0.61.0 — Modules qui enregistrent leurs hooks à leur chargement : importés à
+# la demande par changer_etat_atome (la route d'état ne dépend pas de l'ordre
+# d'import des blueprints).
+MODULES_HOOKS = {"encart": "services.encarts"}
 
 
 # Registre des hooks de validation pédagogique au passage → 'valide'.
@@ -53,6 +59,25 @@ TABLES_ATOMES = {
 # Signature : hook(conn, atome_id) -> None  (lève ValidationPedagogiqueErreur
 # en cas d'échec).
 HOOKS_VALIDATION_PEDAGOGIQUE: dict[str, Callable] = {}
+
+# v0.61.0 — Avertissements (non bloquants) du passage → 'valide' : hook(conn,
+# atome_id) -> list[str], appelé après le changement d'état ; la route les
+# renvoie dans `avertissements` (l'atelier les affiche, unitaire ou groupé).
+HOOKS_AVERTISSEMENTS_VALIDATION: dict[str, Callable] = {}
+
+
+def enregistrer_avertissements_validation(type_atome: str, hook: Callable) -> None:
+    """v0.61.0 — Enregistre le calcul des avertissements de validation d'un type."""
+    if type_atome not in TABLES_ATOMES:
+        raise TypeAtomeInvalide(type_atome)
+    HOOKS_AVERTISSEMENTS_VALIDATION[type_atome] = hook
+
+
+def _charger_hooks(type_atome: str) -> None:
+    mod = MODULES_HOOKS.get(type_atome)
+    if mod:
+        import importlib
+        importlib.import_module(mod)
 
 
 def enregistrer_hook_validation(type_atome: str, hook: Callable) -> None:
@@ -248,6 +273,7 @@ def changer_etat_atome(
 
     # Hook de validation pédagogique au passage → 'valide'
     if nouvel_etat_code == 'valide':
+        _charger_hooks(type_atome)                       # v0.61.0
         hook = HOOKS_VALIDATION_PEDAGOGIQUE.get(type_atome)
         if hook is not None:
             # Le hook lève ValidationPedagogiqueErreur en cas d'échec.
@@ -260,11 +286,20 @@ def changer_etat_atome(
         f"mtime = CURRENT_TIMESTAMP WHERE id = ?",
         (nouvel_etat_code, atome_id),
     )
-    return {
+    rep = {
         "type_atome": type_atome,
         "atome_id":   atome_id,
         "etat_code":  nouvel_etat_code,
     }
+    # v0.61.0 — avertissements non bloquants (encart : élément d'ancrage absent
+    # du livret, défi sans corrigé…), seulement s'il y en a.
+    if nouvel_etat_code == 'valide':
+        avert_hook = HOOKS_AVERTISSEMENTS_VALIDATION.get(type_atome)
+        if avert_hook is not None:
+            avert = avert_hook(conn, atome_id)
+            if avert:
+                rep["avertissements"] = list(avert)
+    return rep
 
 
 def compter_atomes_par_etat(conn) -> dict:

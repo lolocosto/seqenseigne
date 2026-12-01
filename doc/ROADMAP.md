@@ -3,6 +3,16 @@
 Ce fichier suit les chantiers ouverts, mis en pause ou planifiés. Il complète
 les notes `redemarrage_vX.md` (qui documentent chaque livraison faite).
 
+## Chantiers planifiés — ordre décidé (25 novembre 2026)
+
+1. **v0.61.1 (restes rapides)** — livrée (`doc/redemarrage_v0_61_1.md`) : sujet C de
+   rattrapage, durée sur chaque sujet, planches par partie, tests courts hors du document
+   « Évaluations », mode de mise en route dans l'éditeur externe, encarts dans la Recherche
+   et le rendu par lot, cartes réactivées (`cartes_reactivees`).
+2. **Référentiel de 3e** (nouveau programme, même méthode que la 4e et la 5e).
+3. **Suivi de classe (progressions)** : voir « Progressions : rituels et séances
+   d'évaluation » plus bas.
+
 ## En pause — à reprendre
 
 ### Import des données historiques (classe par classe)
@@ -360,11 +370,19 @@ But : outil « classe » sans distribution LaTeX (préalable à la mise en ligne
 
 ## Ateliers atomiques — petits manques repérés (inventaire v0.56.3, 13 nov. 2026)
 
+- v0.61.0 — **Encarts** devenus des atomes (atelier « Encart ») ; v0.61.1 : dans la
+  Recherche et dans le rendu par lot (fait).
+- Sujet C (rattrapage) : il se rédige dans l'atelier Exercice (série EV, à côté du sujet B) ;
+  l'atelier Évaluation n'en montre que l'état (n exercices rédigés sur m). Une édition des
+  trois sujets côte à côte dans l'atelier Évaluation reste possible plus tard.
+- Publication : le document « Évaluations » publie le sujet choisi dans son option (A, B
+  ou C) ; publier les trois sujets ensemble demanderait des cibles par sujet (format
+  d'échange à monter) — à décider avec le chantier du suivi de classe.
+
 Voir `inventaire_ateliers.md` de la livraison v0.56.3.
 - Atelier **Exercice**, mode « toutes les séquences » : la liste n'indique pas la
   séquence de chaque exercice (les autres ateliers l'affichent).
-- **Rendu par lot** : n'inclut pas les cartes mentales (ni option « sans cache »,
-  cf. v0.56.2).
+- **Rendu par lot** : cartes mentales et « sans cache » (v0.60.1), encarts (v0.61.1) : fait.
 - Atelier **Exercice** : règle CSS du mode côte-à-côte visant un identifiant
   disparu (`#atl-exo-form`) — sans effet visible, à nettoyer.
 
@@ -432,11 +450,15 @@ Voir `inventaire_ateliers.md` de la livraison v0.56.3.
     reste possible : renommer les clés internes des types (`livret_sequence_6e`…, jamais
     affichées) — migration de `referentiel_documents` et des références `type|cible` côté
     classe, sans gain visible aujourd'hui ;
-  - restent : durée affichée sur chaque sujet (aujourd'hui : en-tête de la séance
-    d'évaluation et module Évaluations) ; planches de cartes par partie ; tests courts
-    retirés du document « Évaluations » quand le document « Tests courts » est publié (à
-    trancher) ; saisie du mode de mise en route dans l'éditeur d'un référentiel externe
-    (aujourd'hui : création et barre du référentiel choisi) ;
+  - **v0.61.0 livrée (19 novembre)** : atelier Encarts (encarts devenus des atomes),
+    version et date des PDF des « Documents à publier » ;
+  - **v0.61.1 livrée (25 novembre)** (`doc/redemarrage_v0_61_1.md`) — les restes de la
+    v0.60 sont faits : durée affichée sur chaque sujet (A, B, C ; sans doublon) ; planches
+    de cartes par partie (document « Planches de cartes par partie ») ; tests courts
+    retirés du document « Évaluations » quand « Tests courts » est publié (référentiel
+    modifiable) ; mode de mise en route dans l'éditeur d'un référentiel externe. En plus :
+    sujet C de rattrapage (décision du 25 novembre) et cartes réactivées des lots de 4e ;
+  - restent : rien de la v0.60 ;
   - plus tard, avec le chantier des progressions côté classe : voir ci-dessous.
 
 ### Progressions : rituels et séances d'évaluation (décision du 18 novembre, 22 h 39)

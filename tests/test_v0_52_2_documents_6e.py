@@ -252,8 +252,9 @@ def test_evaluation_6e_bareme_par_competence_somme_des_points_par_objectif(app_6
     assert r"\seqExoEval{Grands nombres}{3 pts --- S01-03}" in tex
     assert r"\seqExoEval{Bonus : Qui suis-je ?}{2 pts --- bonus}" in tex
     assert "Le bonus s'ajoute dans la limite de 8." in tex
+    # v0.61.1 (D1) — durée de l'évaluation en fin du sous-titre (2 objectifs : 20 min).
     assert r"\seqTitreEvalSix{Évaluation --- Nombres}{Séquence 1 --- Sujet A --- " \
-           r"calculatrice interdite}" in tex
+           r"calculatrice interdite --- 20 min}" in tex
     assert r"\seqIdentEleve" in tex and r"\seqVersionCorrigee" not in tex
     assert "Sujet A1" in tex and "Sujet B1" not in tex
 
@@ -285,7 +286,7 @@ def test_evaluation_6e_une_seule_geometrie_celle_du_module_6e(app_6e):
 def test_evaluation_6e_option_invalide_refusee(app_6e):
     from services.render_evaluation import Evaluation6eErreur
     with pytest.raises(Evaluation6eErreur):
-        _eval6e(app_6e, sujet="C")
+        _eval6e(app_6e, sujet="D")    # v0.61.1 : « C » (rattrapage) est désormais valide
 
 
 def test_route_module_evaluations_n09_au_gabarit_6e(app_6e):

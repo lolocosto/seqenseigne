@@ -310,8 +310,9 @@ function _appliquerDeeplink() {
   // v0.18.2 — carte_automatisme ajouté (le chip carte de seqniv génère déjà
   // cette URL depuis v0.13.6.3 ; elle était rejetée ici, deeplink cassé).
   // v0.56.3 — carte_mentale (atome = numéro de la partie dans la séquence).
+  // v0.61.0 — encart (atome = identifiant de l'encart).
   const types_supportes = ['exercice', 'notion', 'methode', 'fiche',
-                           'carte_automatisme', 'carte_mentale'];
+                           'carte_automatisme', 'carte_mentale', 'encart'];
   if (!types_supportes.includes(atelier)) {
     console.warn('[deeplink] atelier inconnu :', atelier);
     return;
@@ -360,6 +361,7 @@ function _appliquerDeeplink() {
     'fiche':             'ATELIER_FICHE',
     'carte_automatisme': 'ATELIER_CARTE',
     'carte_mentale':     'ATELIER_CARTE_MENTALE',   // v0.56.3
+    'encart':            'ATELIER_ENCART',          // v0.61.0
   };
   setTimeout(() => {
     if (typeof atelSwitch === 'function') {
@@ -1697,6 +1699,7 @@ function prefSplitAppliquer(actif) {
       'ATELIER_EXERCICE', 'ATELIER_NOTION', 'ATELIER_METHODE',
       'ATELIER_FICHE', 'ATELIER_CARTE',
       'ATELIER_CARTE_MENTALE',                     // v0.56.3
+      'ATELIER_ENCART',                            // v0.61.0
     ];
     for (const nom of instances) {
       const atelier = window[nom];
@@ -2193,6 +2196,7 @@ document.addEventListener('keydown', (ev) => {
     'fiche':             'ATELIER_FICHE',
     'carte_automatisme': 'ATELIER_CARTE',
     'carte_mentale':     'ATELIER_CARTE_MENTALE',   // v0.56.1
+    'encart':            'ATELIER_ENCART',          // v0.61.0
     'evaluation':        'ATELIER_EVALUATION',
   };
   const panel = (typeof atelTrouverPanelVisible === 'function')
@@ -2694,6 +2698,8 @@ function initAtelierSplitters() {
     // v0.56.2 — Atelier Carte mentale (demande de Laurent du 13 novembre) :
     // même poignée que les autres ateliers, largeur mémorisée de la même façon.
     { shell: '#atl-carte_mentale .atl-shell', cle: 'split:atl-cm:aside' },
+    // v0.61.0 — Atelier Encarts : même poignée que les autres ateliers d'atomes.
+    { shell: '#atl-encart .atl-shell', cle: 'split:atl-encart:aside' },
     // v0.59.3 — Atelier Référentiel (portée Niveau, demande de Laurent du
     // 17 novembre, 22 h 15) : la poignée annoncée en v0.13.5.1 n'avait jamais
     // été posée. Même mécanisme, largeur mémorisée de la même façon.
@@ -2726,6 +2732,16 @@ function initAtelierSplitters() {
       ratioMaxPct: 75,
     });
   }
+  // v0.61.0 — Atelier Encarts : même poignée édition ↔ rendu (côte-à-côte).
+  const encMain = $('#atl-encart .atl-main');
+  if (encMain && typeof atelierInstallerSplitterGrid === 'function') {
+    atelierInstallerSplitterGrid({
+      conteneur:   encMain,
+      cleStockage: 'split:atl-encart:formrendu',
+      ratioMinPct: 25,
+      ratioMaxPct: 75,
+    });
+  }
 }
 
 // Appel après init() — les ateliers sont déjà dans le DOM (pas de fetch).
@@ -2754,6 +2770,7 @@ const ATL_PORTEES = {
   sequence: {
     label: 'Séquence',
     ateliers: ['exercice', 'notion', 'methode', 'fiche', 'carte_automatisme', 'carte_mentale',
+               'encart',                                                 // v0.61.0
                'livret'],                                                // v0.55.0
     selecteurs: ['niveau', 'sequence'],
   },
@@ -3332,6 +3349,7 @@ const ATL_INITS = {
   fiche:             'atelFicheInit',  // v0.10.5
   carte_automatisme: 'atelCarteCharger',    // v0.13.6.1
   carte_mentale:     'atelCarteMentaleInit', // v0.55.0
+  encart:            'atelEncartInit',       // v0.61.0
   // v0.13.6.17 — notion/methode/exercice ont besoin de se recharger à
   // la bascule pour refléter le filtre niveau/sequence courant (depuis
   // que le hook atelier_filtres_hook ne recharge plus tous les ateliers
@@ -5223,11 +5241,12 @@ const _RECH_LABEL_TYPE = {
   fiche:    'Fiches de résumé',
   carte:    "Cartes d'automatisme",
   carte_mentale: 'Cartes mentales',   // v0.56.3
+  encart:   'Encarts',                // v0.61.1 (R1)
 };
 // Ordre d'affichage des groupes (aligné sur le rendu par lot : cours → fiches
 // → cartes).
 const _RECH_ORDRE_TYPES = ['notion', 'methode', 'exercice', 'fiche', 'carte',
-                           'carte_mentale'];   // v0.56.3
+                           'carte_mentale', 'encart'];   // v0.56.3, v0.61.1 (R1)
 
 // Init : injecte les séquences dans le filtre (une seule fois ; lues en base
 // depuis v0.57.0, atelCodesSequencesPrincipales).
@@ -5428,6 +5447,7 @@ async function compilBatchPreview() {
       <div class="card" style="padding:8px"><div style="color:var(--text-secondary)">Fiches</div><div style="font-size:18px;font-weight:600">${d.par_type.fiche || 0}</div></div>
       <div class="card" style="padding:8px"><div style="color:var(--text-secondary)">Cartes</div><div style="font-size:18px;font-weight:600">${d.par_type.carte || 0}</div></div>
       <div class="card" style="padding:8px"><div style="color:var(--text-secondary)">Cartes mentales</div><div style="font-size:18px;font-weight:600">${d.par_type.carte_mentale || 0}</div></div>
+      <div class="card" style="padding:8px"><div style="color:var(--text-secondary)">Encarts</div><div style="font-size:18px;font-weight:600">${d.par_type.encart || 0}</div></div>
     `;
 
     if (d.total === 0) {
@@ -5790,6 +5810,7 @@ const _OUVRIR_ATELIER_MAPPING = {
   fiche:    {sw: 'fiche',             oo: 'ATELIER_FICHE'},
   carte:    {sw: 'carte_automatisme', oo: 'ATELIER_CARTE'},
   carte_mentale: {sw: 'carte_mentale', oo: 'ATELIER_CARTE_MENTALE'},   // v0.56.3
+  encart:        {sw: 'encart',        oo: 'ATELIER_ENCART'},          // v0.61.0
 };
 
 function compilBatchOuvrirAtelier(type, id, niveau, sequence) {

@@ -597,6 +597,21 @@ def _produire_livret_cartes_planches(conn, cible, options, tikz, tblr):
     )
 
 
+@enregistrer_producteur('planches_parties_6e')
+def _produire_planches_parties_6e(conn, cible, options, tikz, tblr):
+    """v0.61.1 (P1) — Planches de cartes d'une partie (modèle Fiches avec
+    l'option cartes) : même générateur que les planches de la séquence."""
+    from services.livret_cartes_planches import generer_livret_cartes_planches
+    niveau, sequence, partie = cible.get('niveau'), cible.get('sequence'), cible.get('partie')
+    if not niveau or not sequence or not partie:
+        raise ProducteurErreur(
+            f"planches_parties_6e requiert niveau, sequence et partie : reçu {cible!r}",
+            code='cible_invalide')
+    return generer_livret_cartes_planches(
+        conn, niveau, options=options, sequence=sequence, tikz_libraries=tikz,
+        tblr_libraries=tblr, perimetre='objectifs', partie=int(partie))
+
+
 # Note v0.13.6.5.2 : `_TYPES_A_VENIR` était une liste de types
 # précédemment stubbed (livret_fiches, livret_corriges, livret_cartes_recap,
 # livret_cartes_planches). Tous sont désormais implémentés par les

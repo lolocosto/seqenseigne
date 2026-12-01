@@ -250,6 +250,8 @@ async function refuMerEnregistrer() {
       body: JSON.stringify({ mode, mer: mode === 'progression' ? mer : '' }) });
     const d = await r.json().catch(() => ({}));
     if (res) res.textContent = r.ok ? `Enregistré : ${d.libelle}.` : (d.error || `Erreur ${r.status}`);
+    // v0.61.1 (M1) — l'éditeur d'un référentiel externe montre le même réglage.
+    if (r.ok && REFU.sel[0] === 'E' && typeof rpeCharger === 'function') await rpeCharger();
   } catch (e) { if (res) res.textContent = 'Erreur réseau.'; }
 }
 
@@ -449,6 +451,8 @@ function refuApercuCreationHtml(a) {
     ${a.annee ? `<p><strong>Année :</strong> ${_refuE(a.annee)}.</p>` : ''}
     ${a.cartes_automatisme ? `<p><strong>Cartes d'automatisme :</strong> ${a.nb_cartes} rattachée(s) aux
       objectifs, dont ${a.cartes_non_valides} non validée(s) (comptées dans la validation).</p>` : ''}
+    ${a.nb_encarts ? `<p><strong>Encarts du livret :</strong> ${a.nb_encarts}, dont
+      ${a.encarts_non_valides} non validé(s) (comptés dans la validation).</p>` : ''}
     <p><strong>Préparation :</strong> ${a.nb_sequences_validees} / ${a.nb_sequences} séquence(s) validée(s) ;
       ${a.atomes_non_valides} atome(s) non validé(s) sur ${a.atomes_total} ;
       ${a.evaluations_non_valides} évaluation(s) ou test(s) court(s) non validé(s) sur ${a.nb_evaluations}.</p>

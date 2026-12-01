@@ -3279,7 +3279,11 @@ def avertissements_validation(conn, sn_id: str) -> list[str]:
     # v0.60.1 (F4b) — objectif sans carte d'automatisme (principal Fiches avec
     # l'option cartes ; propriété `objectifs.sans_carte` lue dans les lots).
     from services.cartes_partie import avertissements_validation as _avert_cartes
-    return out + _avert_cartes(conn, sn_id, row[0])
+    out += _avert_cartes(conn, sn_id, row[0])
+    # v0.61.0 (A2) — encart dont l'élément d'ancrage n'est plus dans le livret
+    # (imprimé en fin d'objectif ou de partie).
+    from services.encarts import avertissements_sequence
+    return out + avertissements_sequence(conn, row[0], row[1])
 
 
 def devalider_sequence_niveau(conn, sn_id: str) -> dict:

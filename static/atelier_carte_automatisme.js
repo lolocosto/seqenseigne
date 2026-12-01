@@ -212,6 +212,58 @@ class AtelierCarte extends AtelierEditeur {
     // visible si la carte a exactement 1 lien obj avec un nom non vide
     // (mécanisme du chantier B, hérité d'AtelierEditeur).
     this._injecterBoutonReprendreTitre('atl-carte-titre');
+    // v0.61.1 (R5) — objectifs rattachés, tous niveaux.
+    this.chargerObjectifsCarte();
+  }
+
+  // ── v0.61.1 (R5) — Rattachements aux objectifs, tous niveaux ────────────
+  // Routes /api/cartes/<id>/objectifs (GET, POST) et …/objectifs/<objectif>
+  // (DELETE) : permis sur une carte validée, refusés sur une séquence validée.
+
+  async chargerObjectifsCarte() {
+    const z = document.getElementById('atl-carte-objectifs-liste');
+    if (!z || !this.itemActif || !this.itemActif.id) return;
+    try {
+      const r = await fetch(`/api/cartes/${encodeURIComponent(this.itemActif.id)}/objectifs`);
+      const d = await r.json();
+      z.innerHTML = AtelierCarte.htmlObjectifs(d.objectifs || [], this.itemActif.niveau);
+    } catch (e) { z.textContent = 'Objectifs indisponibles.'; }
+  }
+
+  async chargerObjectifsDisponibles(niveau) {
+    const sel = document.getElementById('atl-carte-obj-objectif');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">— objectif —</option>';
+    if (!niveau) return;
+    try {
+      const r = await fetch(`/api/cartes/objectifs-disponibles?niveau=${encodeURIComponent(niveau)}`);
+      const d = await r.json();
+      sel.innerHTML += (d.objectifs || []).map(o =>
+        `<option value="${escapeHtml(o.id)}"${o.sequence_validee ? ' disabled' : ''}>`
+        + `${escapeHtml(o.etiquette)} ${escapeHtml(o.nom)}${o.sequence_validee ? ' (séquence validée)' : ''}</option>`).join('');
+    } catch (e) { /* liste vide */ }
+  }
+
+  async rattacherObjectif() {
+    const sel = document.getElementById('atl-carte-obj-objectif');
+    if (!sel || !sel.value || !this.itemActif) return;
+    const r = await fetch(`/api/cartes/${encodeURIComponent(this.itemActif.id)}/objectifs`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ objectif_id: sel.value }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { this.toast(d.error || 'Rattachement refusé', 'erreur'); return; }
+    this.toast(d.cree ? 'Carte rattachée.' : 'Déjà rattachée.');
+    this.chargerObjectifsCarte();
+  }
+
+  async detacherObjectif(objectifId) {
+    if (!this.itemActif) return;
+    const r = await fetch(`/api/cartes/${encodeURIComponent(this.itemActif.id)}/objectifs/`
+      + encodeURIComponent(objectifId), { method: 'DELETE' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { this.toast(d.error || 'Retrait refusé', 'erreur'); return; }
+    this.toast('Rattachement retiré.');
+    this.chargerObjectifsCarte();
   }
 
   /**
@@ -283,6 +335,27 @@ class AtelierCarte extends AtelierEditeur {
 // (v0.13.6.6.1 : sortis de la déclaration `class` pour rester compatibles
 // ES2015. À l'intérieur de la classe ce serait `static FOO = {...}` qui
 // est ES2022, donc plus restrictif côté support navigateur.)
+
+// v0.61.1 (R5) — Liste des objectifs rattachés (fonction pure, testée) : un
+// objectif d'un autre niveau que la carte est marqué « réactivation ».
+AtelierCarte.htmlObjectifs = function (objectifs, niveauCarte) {
+  if (!objectifs || !objectifs.length) {
+    return '<span style="color:var(--text-muted)">Aucun objectif rattaché.</span>';
+  }
+  const esc = (typeof escapeHtml === 'function') ? escapeHtml
+    : (x) => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  return objectifs.map(o => {
+    const autre = niveauCarte && o.niveau !== niveauCarte;
+    const id = esc(o.id).replace(/'/g, '&#39;');
+    return `<div class="atl-carte-obj" style="display:flex;gap:6px;align-items:center;padding:2px 0">`
+      + `<code>${esc(o.etiquette)}</code> <span>${esc(o.nom || '')}</span>`
+      + (autre ? ' <span class="atl-badge" title="Carte créée à un autre niveau, réutilisée par cet objectif">réactivation</span>' : '')
+      + (o.sequence_validee ? ' <span style="color:var(--text-muted)">(séquence validée)</span>'
+        : ` <button type="button" class="btn-lien" data-verrou-exempt title="Retirer ce rattachement" `
+          + `onclick="ATELIER_CARTE.detacherObjectif('${id}')">✕</button>`)
+      + '</div>';
+  }).join('');
+};
 
 AtelierCarte.TYPES_PEDAGO_ICONE = {
   definition:     '📖',

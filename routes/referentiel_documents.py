@@ -56,12 +56,18 @@ def api_lister(ref_id: str):
         # sache s'il est multi-cible (et générer un lien PDF par cible).
         from services.referentiel_documents_compilation import (
             lister_cibles_document)
+        from services.referentiel_documents_compilation import versions_pdf
         for doc in documents:
             try:
                 doc["cibles"] = lister_cibles_document(
                     conn, doc["id"], ref_id, doc.get("type_document", ""))
             except Exception:
                 doc["cibles"] = []
+            # v0.61.0 (P2) — quelle version du PDF est montrée, et de quand.
+            try:
+                doc["versions_pdf"] = versions_pdf(conn, doc, store.data_dir, doc["cibles"])
+            except Exception:
+                doc["versions_pdf"] = None
     return jsonify({"documents": documents})
 
 

@@ -97,6 +97,7 @@ def test_modele_fiches_liste_livret_fiches_plan_evaluations_tp_ac_at_avec_noms_c
         "S01_plan_de_travail.pdf",
         "S01_eval1_A_eleve.pdf", "S01_eval1_A_corrige.pdf",
         "S01_eval1_B_eleve.pdf", "S01_eval1_B_corrige.pdf",
+        "S01_eval1_C_eleve.pdf", "S01_eval1_C_corrige.pdf",          # v0.61.1 : rattrapage
         "S01_TP01_eleve.pdf", "S01_TP01_corrige.pdf",
         "S01_AC02_eleve.pdf", "S01_AC02_corrige.pdf",
         "S01_AT01_eleve.pdf", "S01_AT01_corrige.pdf"]
@@ -209,17 +210,18 @@ def test_un_document_en_echec_n_arrete_pas_les_autres_et_le_rapport_le_dit(app_6
         app_6e.json_store._conn, "N09", "S01", "sixieme",
         compiler=_faux_compilateur(echec="Séance."), tblr_libraries=TBLR,
         dossier_echecs=tmp_path / "e", dossier_archives=tmp_path / "a"))
-    assert evs[0]["kind"] == "debut" and evs[0]["total"] == 14
+    # v0.61.1 — 16 documents : + sujet C (rattrapage) élève et corrigé de l'évaluation.
+    assert evs[0]["kind"] == "debut" and evs[0]["total"] == 16
     docs = [e for e in evs if e["kind"] == "document"]
     echecs = [e["nom"] for e in docs if e["statut"] == "echec"]
-    assert len(docs) == 14 and echecs == ["S01_AT01_eleve.pdf", "S01_AT01_corrige.pdf"]
+    assert len(docs) == 16 and echecs == ["S01_AT01_eleve.pdf", "S01_AT01_corrige.pdf"]
     assert all("duree_ms" in e for e in docs)
     assert (tmp_path / "e" / "S01_AT01_eleve.log").read_text() == "LOG KO"
     fin = evs[-1]
-    assert fin["kind"] == "fin" and fin["ok"] == 12 and fin["echecs"] == 2
+    assert fin["kind"] == "fin" and fin["ok"] == 14 and fin["echecs"] == 2
     assert fin["archive"].startswith("S01_sequence_documents_")
     with zipfile.ZipFile(tmp_path / "a" / fin["archive"]) as z:
-        assert len(z.namelist()) == 12 and "S01_eval1_B_corrige.pdf" in z.namelist()
+        assert len(z.namelist()) == 14 and "S01_eval1_B_corrige.pdf" in z.namelist()
     assert _dump(app_6e) == avant                      # aucune écriture en base
 
 
@@ -231,7 +233,7 @@ def test_route_sse_d_une_snn_puis_archive_et_mise_en_route_renvoyee_a_sa_route(a
     assert r.status_code == 200 and r.mimetype == "text/event-stream"
     evs = [json.loads(l[6:]) for l in r.get_data(as_text=True).splitlines() if l.startswith("data: ")]
     fin = evs[-1]
-    assert fin["kind"] == "fin" and fin["ok"] == 14 and fin["echecs"] == 0
+    assert fin["kind"] == "fin" and fin["ok"] == 16 and fin["echecs"] == 0   # v0.61.1 : + C
     z = c.get(fin["url"])
     assert z.status_code == 200
     assert "S01_TP01_corrige.pdf" in zipfile.ZipFile(io.BytesIO(z.data)).namelist()

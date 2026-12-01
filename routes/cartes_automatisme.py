@@ -360,3 +360,55 @@ def api_methodes_disponibles(niveau, sequence):
 # UNIQUEMENT aux routes rendu ont été supprimés en même temps. Si une
 # route CRUD ajoutée plus tard a besoin de la config ou du cache, il
 # faudra les ré-instancier (ils sont triviaux : voir routes/rendu_atome.py).
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# v0.61.1 (R5) — Rattachements d'une carte aux objectifs, tous niveaux
+# (services/cartes_rattachements.py) : permis sur une carte validée (la carte
+# ne change pas), refusés sur une séquence validée.
+# ═════════════════════════════════════════════════════════════════════════════
+
+@bp.route("/api/cartes/objectifs-disponibles", methods=["GET"])
+def api_objectifs_disponibles():
+    from services import cartes_rattachements as cr
+    niveau = (request.args.get("niveau") or "").strip()
+    if not niveau:
+        return jsonify({"error": "Paramètre 'niveau' requis.", "code": "params_manquants"}), 400
+    with _store()._conn() as conn:
+        return jsonify({"objectifs": cr.objectifs_disponibles(conn, niveau)})
+
+
+@bp.route("/api/cartes/<carte_id>/objectifs", methods=["GET", "POST"])
+def api_objectifs_carte(carte_id):
+    from services import cartes_rattachements as cr
+    with _store()._conn() as conn:
+        try:
+            cree = None
+            if request.method == "POST":
+                oid = ((request.get_json(silent=True) or {}).get("objectif_id") or "").strip()
+                if not oid:
+                    return jsonify({"error": "objectif_id requis",
+                                    "code": "params_manquants"}), 400
+                cree = cr.rattacher(conn, carte_id, oid)
+                conn.commit()
+            elif conn.execute("SELECT 1 FROM cartes_automatisme WHERE id = ?",
+                              (carte_id,)).fetchone() is None:
+                return jsonify({"error": "carte introuvable", "code": "carte_introuvable"}), 404
+        except cr.RattachementErreur as e:
+            return jsonify({"error": str(e), "code": e.code}), e.statut
+        d = {"objectifs": cr.objectifs_de_carte(conn, carte_id)}
+    if cree is not None:
+        d["cree"] = cree
+    return jsonify(d)
+
+
+@bp.route("/api/cartes/<carte_id>/objectifs/<objectif_id>", methods=["DELETE"])
+def api_detacher_objectif(carte_id, objectif_id):
+    from services import cartes_rattachements as cr
+    with _store()._conn() as conn:
+        try:
+            retire = cr.detacher(conn, carte_id, objectif_id)
+            conn.commit()
+        except cr.RattachementErreur as e:
+            return jsonify({"error": str(e), "code": e.code}), e.statut
+        return jsonify({"retire": retire, "objectifs": cr.objectifs_de_carte(conn, carte_id)})

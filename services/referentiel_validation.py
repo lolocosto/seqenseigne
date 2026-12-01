@@ -56,7 +56,8 @@ _ETATS_TERMINAUX = {'verrouille', 'utilise', 'annule'}
 # d'un référentiel d'un niveau. C'est l'ensemble des tables d'atomes
 # tagué par un `etat_code` et un `niveau`.
 _TABLES_ATOMES = ('notions', 'methodes', 'exercices', 'fiches_resume',
-                  'cartes_automatisme')
+                  'cartes_automatisme',
+                  'encarts')          # v0.61.0 — encarts du livret (modèle Fiches)
 
 
 def _niveau_du_referentiel(conn: sqlite3.Connection, ref_id: str) -> str | None:
@@ -71,6 +72,9 @@ def _niveau_du_referentiel(conn: sqlite3.Connection, ref_id: str) -> str | None:
 # v0.52.4 (M3) — Atomes que le modèle « Fiches de résumé par objectif »
 # (gabarit `sixieme`) ne publie pas : ils ne bloquent pas sa validation.
 _TABLES_HORS_MODELE_FICHES = ('notions', 'methodes', 'cartes_automatisme')
+# v0.61.0 — Atomes que seul le modèle « Fiches » publie (livret d'exercices) : ils
+# ne comptent ni au modèle « Notions et méthodes » ni pour une mise en route.
+_TABLES_MODELE_FICHES_SEUL = ('encarts',)
 
 
 def _filtre_perimetre_sql(type_ref: str) -> str:
@@ -107,6 +111,10 @@ def compter_atomes_perimetre(conn: sqlite3.Connection, niveau: str,
             total[t], non_valides[t] = c["total"], c["non_valides"]
             continue
         if fiches and t in _TABLES_HORS_MODELE_FICHES:
+            non_valides[t] = total[t] = 0
+            continue
+        if t in _TABLES_MODELE_FICHES_SEUL and (
+                not fiches or (type_ref or 'principal') != 'principal'):
             non_valides[t] = total[t] = 0
             continue
         try:
@@ -285,6 +293,7 @@ def evaluer_eligibilite_validation(conn: sqlite3.Connection,
                 'exercices': 'exercices',
                 'fiches_resume': 'fiches de résumé',
                 'cartes_automatisme': "cartes d'automatisme",
+                'encarts': 'encarts',                       # v0.61.0
             }.get(table, table)
             raisons.append(f"{n} {libelle} non validé(e)s")
     if evals > 0:

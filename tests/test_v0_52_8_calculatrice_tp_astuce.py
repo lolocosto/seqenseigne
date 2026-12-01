@@ -52,7 +52,10 @@ def _tex_e6(app, **opts):
 
 
 def _sous_titre(tex: str) -> str:
-    return re.search(r"\\seqTitreEvalSix\{[^}]*\}\{([^}]*)\}", tex).group(1)
+    # v0.61.1 (D1) — la durée ajoutée en fin du sous-titre (« --- 20 min ») est
+    # retirée : ces tests portent sur la mention de calculatrice.
+    st = re.search(r"\\seqTitreEvalSix\{[^}]*\}\{([^}]*)\}", tex).group(1)
+    return re.sub(r" --- \d+ min$", "", st)
 
 
 # ── C1 : la calculatrice du sujet suit le marquage ───────────────────────────

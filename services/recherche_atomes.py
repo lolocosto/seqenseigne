@@ -81,7 +81,9 @@ from services.compilation_batch import (
 # v0.56.3 — + 'carte_mentale' (une carte par partie de séquence) : la Recherche
 # est une fonctionnalité commune des ateliers atomiques ; ordre d'affichage
 # après les cartes d'automatisme. ORDRE_TYPES (rendu par lot) est inchangé.
-TYPES_RECHERCHE = ('notion', 'methode', 'exercice', 'fiche', 'carte', 'carte_mentale')
+# v0.61.1 (R1) — + 'encart' (atomes depuis la v0.61.0), après les cartes mentales.
+TYPES_RECHERCHE = ('notion', 'methode', 'exercice', 'fiche', 'carte', 'carte_mentale',
+                   'encart')
 
 # États acceptés pour le filtre. '' (ou 'tous') = pas de filtre.
 ETATS_RECHERCHE = ('en_cours', 'valide')
@@ -184,6 +186,45 @@ def _charger_cartes_mentales(conn, niveau, sequence, etat):
     return out
 
 
+def _charger_encarts(conn, niveau, sequence, etat):
+    """v0.61.1 (R1) — Encarts du livret (atomes depuis la v0.61.0) : titre,
+    texte, corrigé (solution) et source. `id` = identifiant de l'encart (celui
+    de l'atelier « Encarts », donc du lien « Ouvrir ») ; identifiant lisible
+    « N11/A1-02/Encart 1 » (objectif, ou « N11/A1/P1/… » pour un encart de
+    partie, et rang à cette place). Séquences d'archive et de mise en route
+    exclues, comme dans l'atelier. Sans table migrée : aucun."""
+    from services import encarts as enc
+    from services.mises_en_route_6e import hors_principal
+    if not enc.table_presente(conn) or not enc.est_atome(conn):
+        return []
+    conds, params = [], []
+    for col, val in (('s.niveau', niveau), ('s.sequence_code', sequence), ('e.etat_code', etat)):
+        if val:
+            conds.append(f"{col} = ?")
+            params.append(val)
+    sql = enc._SELECT_ATELIER + (" WHERE " + " AND ".join(conds) if conds else "")
+    out = []
+    for r in conn.execute(sql, params).fetchall():
+        e = dict(r)
+        e["niveau"], e["sequence"] = e.pop("niveau_sn"), e.pop("sequence_sn")
+        if hors_principal(e["sequence"]):
+            continue
+        rang = int(e.get("ordre") or 0)
+        out.append({
+            'id':          e['id'],
+            'type':        'encart',
+            'niveau':      e['niveau'] or '',
+            'sequence':    e['sequence'] or '',
+            'num':         rang,
+            'identifiant': f"{e['niveau']}/{enc.code_place(e)}/Encart {rang}",
+            'titre':       e.get('titre') or enc.TYPES.get(e.get('type') or '', ''),
+            'etat_code':   e.get('etat_code') or 'en_cours',
+            '_texte':      '\n'.join(x for x in (e.get('titre'), e.get('texte'),
+                                                  e.get('solution'), e.get('source')) if x),
+        })
+    return out
+
+
 def _charger_type(conn, type_atome, niveau, sequence, etat):
     """Charge les atomes d'un type avec leur texte agrégé, filtrés en SQL.
 
@@ -197,6 +238,8 @@ def _charger_type(conn, type_atome, niveau, sequence, etat):
     """
     if type_atome == 'carte_mentale':                 # v0.56.3
         return _charger_cartes_mentales(conn, niveau, sequence, etat)
+    if type_atome == 'encart':                        # v0.61.1 (R1)
+        return _charger_encarts(conn, niveau, sequence, etat)
     conds = []
     params = []
     if niveau:
@@ -226,8 +269,10 @@ def _charger_type(conn, type_atome, niveau, sequence, etat):
                     FROM methodes{where}"""
         col_num = 'num_methode'
     elif type_atome == 'exercice':
+        # v0.61.1 (C1) — le sujet C (rattrapage) est cherché comme le sujet B.
+        from services.sujet_c import sql_colonnes as _sql_c
         sql = f"""SELECT id, titre, enonce, corrige, variables,
-                         remed_enonce, remed_corrige,
+                         remed_enonce, remed_corrige{_sql_c(conn)},
                          niveau, sequence, num, serie_code, etat_code
                     FROM exercices{where}"""
         col_num = 'num'
@@ -275,7 +320,8 @@ def _charger_type(conn, type_atome, niveau, sequence, etat):
         # Texte agrégé = titre + colonnes texte directes + sections.
         morceaux = [d.get('titre') or '']
         for col in ('corps', 'enonce', 'corrige', 'variables',
-                    'remed_enonce', 'remed_corrige', 'recto', 'verso'):
+                    'remed_enonce', 'remed_corrige', 'sujet_c_enonce', 'sujet_c_corrige',
+                    'recto', 'verso'):
             if col in d and d[col]:
                 morceaux.append(d[col])
         morceaux.extend(sections.get(d['id'], []))
@@ -349,7 +395,7 @@ def rechercher(store, *, type='', niveau='', sequence='', etat='',
 
     Paramètres (tous optionnels) :
       - type      : '' (tous) | 'notion' | 'methode' | 'exercice' | 'fiche' | 'carte'
-                    | 'carte_mentale' (v0.56.3)
+                    | 'carte_mentale' (v0.56.3) | 'encart' (v0.61.1)
       - niveau    : '' (tous) | 'N09' | 'N10' | 'N11' | 'N12' | …
       - sequence  : '' (toutes) | 'S01' | … | 'S14'
       - etat      : '' / 'tous' (tous) | 'en_cours' | 'valide'

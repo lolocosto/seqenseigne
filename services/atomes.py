@@ -29,7 +29,7 @@ SERIES_DOCUMENTS = {
 }
 SERIES_HORS_LIVRET = frozenset(SERIES_DOCUMENTS)
 LIBELLES_SERIES_DOCUMENTS = {
-    "EV": "Évaluations (sujets A et B)",
+    "EV": "Évaluations (sujets A, B et C)",           # v0.61.1 : C = rattrapage
     "TP": "Travaux personnels",
     "AC": "Activités complémentaires",
     "AT": "Séances d'atelier",
@@ -314,7 +314,9 @@ def modifier_exercice(liste: list, exo_id: str,
     # l'auto-discipline.
     ancienne_serie = liste[idx].get("serie")
     for champ in ("serie", "titre", "enonce", "corrige", "variables",
-                  "remed_enonce", "remed_corrige"):
+                  "remed_enonce", "remed_corrige",
+                  # v0.61.1 (C1) — sujet C (rattrapage) d'un exercice EV.
+                  "sujet_c_enonce", "sujet_c_corrige"):
         if champ in data:
             liste[idx][champ] = data[champ]
     # v0.13.6.16.2 — Si la série a changé, recalculer serie_code et num

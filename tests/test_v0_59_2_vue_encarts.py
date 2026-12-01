@@ -158,7 +158,8 @@ def test_vue_ensemble_en_tete_de_tous_les_catalogues_le_reste_inchange(gabarit, 
     if type_ref == "mer" and gabarit == "sixieme":
         reste = gd._CATALOGUE_MER_FICHES
     elif cartes:
-        reste = gd._CATALOGUE_SIXIEME + gd._types_cartes() + (gd.TYPE_TESTS_COURTS,)  # v0.60.1
+        reste = (gd._CATALOGUE_SIXIEME + gd._types_cartes() + (gd.TYPE_TESTS_COURTS,)  # v0.60.1
+                 + (gd.TYPE_PLANCHES_PARTIES,))                                      # v0.61.1
     else:
         reste = gd._catalogue_cycle4() if gabarit == "cycle4" else gd._CATALOGUE_SIXIEME
     assert tuple(t.cle for t in cat[1:]) == tuple(t.cle for t in reste)
@@ -332,21 +333,28 @@ def test_controle_refuse_ce_qui_ne_peut_pas_s_imprimer_et_avertit_sans_bloquer()
             ({"type": "savoir", "texte": ""}, "texte vide"),
             ({"type": "savoir", "texte": "x", "position": "fin_partie"}, "position"),
             ({"type": "savoir", "texte": "x", "position": "apres_exercice"}, "exercice"),
-            ({"type": "savoir", "texte": "x", "solution": "y"}, "solution réservée"),
+            # v0.61.0 (A3) : un corrigé est permis pour tous les types d'encart
+            # (« solution réservée au type defi » n'est plus une erreur).
             ({"type": "savoir", "texte": "\\begin{seqEncartSix}"}, "environnement"),
             ({"type": "savoir", "texte": "\\seqInventee{x}"}, "macro(s) inconnue(s)"),
             ({"type": "savoir", "texte": "x", "largeur": "tiers"}, "largeur")):
         _, err, _ = enc.controler(src, True)
         assert any(attendu in e for e in err), (src, err)
+    _, err, _ = enc.controler({"type": "savoir", "texte": "x", "solution": "y"}, True)
+    assert not err                                                    # v0.61.0 (A3)
     _, err, av = enc.controler({"type": "defi", "texte": "x" * 600}, True)
     assert not err and any("sans solution" in a for a in av) and any("long" in a for a in av)
     assert enc.normaliser_exercice("f3") == "F03" and enc.normaliser_exercice("Z1") == ""
 
 
 def _encarts_base(db) -> list:
+    # v0.61.0 : la lecture suit l'ordre du livret par ancre (partie, objectif,
+    # ordre), plus la position du lot ; on compare dans l'ordre de la v0.59.2.
     c = _conn(db)
-    return [(r["partie_numero"], r["objectif_code"], r["position"], r["exercice"], r["type"],
-             r["titre"]) for r in enc.encarts_de_sequence(c, "N11", "A1")]
+    rang = {"apres_activite": 0, "apres_exercice": 1, "fin_objectif": 2, "fin_partie": 3}
+    lignes = [(r["partie_numero"], r["objectif_code"], r["position"], r["exercice"], r["type"],
+               r["titre"]) for r in enc.encarts_de_sequence(c, "N11", "A1")]
+    return sorted(lignes, key=lambda x: (x[0], x[1] or "zz", rang.get(x[2], 9)))
 
 
 def test_import_encarts_le_lot_fait_foi_idempotent_sans_cle_rien_ne_bouge(base4e_imp,

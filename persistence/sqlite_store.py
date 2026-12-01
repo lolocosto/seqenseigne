@@ -1587,6 +1587,16 @@ class SqliteStore:
         except Exception as _e:                       # pragma: no cover
             print(f"  [series_fiches] migration impossible : {_e}")
 
+        # ── v0.61.1 (C2) — Sujet C (rattrapage) des évaluations : colonnes
+        #    `exercices.sujet_c_enonce` / `sujet_c_corrige` (défaut '' : non
+        #    rédigé ; rien d'autre n'est touché) ────────────────────────────
+        try:
+            from services import sujet_c as _sc
+            if _sc.migrer(conn):
+                conn.commit()
+        except Exception as _e:                       # pragma: no cover
+            print(f"  [sujet_c] migration impossible : {_e}")
+
         # ── v0.53.1 (P1) — Libellé des parties de séquence-niveau : colonne
         #    `sequence_parties.libelle` (défaut '' : rien ne change pour les
         #    séquences existantes ; remplie par l'import des mises en route) ─
@@ -1629,7 +1639,7 @@ class SqliteStore:
         #    `encarts` (vide dans une base existante : rien ne change) ─
         try:
             from services import encarts as _enc
-            _enc.migrer(conn)
+            _enc.migrer(conn, atomes=False)       # v0.61.0 : atomes en fin de migration
             conn.commit()
         except Exception as _e:                       # pragma: no cover
             print(f"  [encarts] migration impossible : {_e}")
@@ -1656,6 +1666,21 @@ class SqliteStore:
             conn.commit()
         except Exception as _e:                       # pragma: no cover
             print(f"  [v0.60.1] migration impossible : {_e}")
+        # ── v0.61.0 (A4) — Encarts devenus des atomes : colonnes `etat_code`
+        #    et `ancre`, positions traduites en ancres (même place dans le
+        #    livret, état de la séquence, mtime inchangé). En dernier : la
+        #    traduction lit le livret, donc toutes les tables migrées. Idempotent
+        #    (rien à faire une fois les colonnes posées) ; même fonction que
+        #    l'outil outils/migrer_encarts_atomes.py (essai à blanc). ─
+        try:
+            from services import encarts as _enc
+            _plan = _enc.migrer_atomes(conn)
+            conn.commit()
+            if _plan:
+                print(f"  [encarts] {len(_plan)} encart(s) migré(s) en atomes (v0.61.0)")
+        except Exception as _e:                       # pragma: no cover
+            conn.rollback()
+            print(f"  [encarts v0.61.0] migration impossible : {_e}")
 
     # ── v0.13.0 — Peuplement initial param_niveaux depuis CSV ────────────────
 
@@ -2806,6 +2831,8 @@ class SqliteStore:
                 _mq.migrer(conn)
             from services import series_fiches as _sf      # v0.56.0
             _sf.migrer(conn)
+            from services import sujet_c as _sc            # v0.61.1 (C2)
+            _sc.migrer(conn)
             ids_cibles = {e["id"] for e in liste if e.get("id")}
             rows_en_base = conn.execute("SELECT id FROM exercices").fetchall()
             ids_en_base = {r["id"] for r in rows_en_base}
@@ -2869,7 +2896,10 @@ class SqliteStore:
                         "  ordinateur=COALESCE(?, ordinateur), "
                         "  calculatrice=COALESCE(?, calculatrice), "
                         # v0.56.0 — mention O/F : clé absente → gardée.
-                        "  mention=COALESCE(?, mention) "
+                        "  mention=COALESCE(?, mention), "
+                        # v0.61.1 (C1) — sujet C : clé absente → gardé.
+                        "  sujet_c_enonce=COALESCE(?, sujet_c_enonce), "
+                        "  sujet_c_corrige=COALESCE(?, sujet_c_corrige) "
                         "WHERE id=?",
                         (
                             e.get("serie", ""), e.get("titre", ""),
@@ -2890,6 +2920,8 @@ class SqliteStore:
                             (e.get("ordinateur") or "") if "ordinateur" in e else None,
                             (e.get("calculatrice") or "") if "calculatrice" in e else None,
                             (e.get("mention") or "O") if "mention" in e else None,
+                            (e.get("sujet_c_enonce") or "") if "sujet_c_enonce" in e else None,
+                            (e.get("sujet_c_corrige") or "") if "sujet_c_corrige" in e else None,
                             e["id"],
                         )
                     )
@@ -2907,8 +2939,9 @@ class SqliteStore:
                         " niveau, sequence, num, serie_code, fichier, etat_code, "
                         " remed_enonce, remed_corrige, "
                         " cadre_reponse_lignes_principal, cadre_reponse_lignes_remed, "
-                        " type_format, ordinateur, calculatrice, mention) "
-                        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        " type_format, ordinateur, calculatrice, mention, "
+                        " sujet_c_enonce, sujet_c_corrige) "
+                        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                         (
                             e["id"], e.get("serie", ""), e.get("titre", ""),
                             e.get("variables", ""), e.get("enonce", ""),
@@ -2928,6 +2961,8 @@ class SqliteStore:
                             e.get("ordinateur") or "",      # v0.52.7
                             e.get("calculatrice") or "",
                             e.get("mention") or "O",        # v0.56.0
+                            e.get("sujet_c_enonce") or "",  # v0.61.1 (C1)
+                            e.get("sujet_c_corrige") or "",
                         )
                     )
 

@@ -837,6 +837,8 @@
     <button class="vbtn atl-grp-sequence" id="atl-btn-fiche"    onclick="atelSwitch('fiche')">Fiche de résumé</button>
     <button class="vbtn atl-grp-sequence" id="atl-btn-carte_automatisme"    onclick="atelSwitch('carte_automatisme')">Carte d'automatisme</button>
     <button class="vbtn atl-grp-sequence" id="atl-btn-carte_mentale"    onclick="atelSwitch('carte_mentale')">Carte mentale</button>
+    <!-- v0.61.0 — Atelier Encarts (atomes : « Le saviez-vous ? », « Point histoire »…). -->
+    <button class="vbtn atl-grp-sequence" id="atl-btn-encart"           onclick="atelSwitch('encart')">Encart</button>
     <button class="vbtn atl-grp-sequence" id="atl-btn-livret"   onclick="atelSwitch('livret')">Séquence</button>
     <!-- Portée Niveau -->
     <!-- v0.15.1 — Récap cours, Récap exos et Plans de travail supprimés
@@ -1133,6 +1135,32 @@
               </div>
 
             </div><!-- /atl-exercice-remed-contenu -->
+          </div>
+
+          <!-- v0.61.1 (C1) — Série EV : sujet C (rattrapage) de l'évaluation,
+               à côté du sujet B (cadre ci-dessus). Facultatif : un sujet C
+               absent donne un avertissement à la validation de l'évaluation,
+               jamais un refus. -->
+          <div class="atl-cadre" id="atl-exercice-cadre-sujet-c" style="display:none">
+            <div class="atl-cadre-titre">Sujet C — rattrapage</div>
+            <div style="font-size:11px;color:var(--text-secondary);background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;margin-bottom:10px;line-height:1.5">
+              Le <strong>sujet C</strong> (rattrapage) de l'évaluation : même exercice, mêmes
+              points, même objectif que les sujets A et B, avec d'autres valeurs et d'autres
+              contextes. Une première ligne <code>% titre C : …</code> donne un titre propre au
+              sujet C. Les réponses s'écrivent dans l'énoncé (macros de réponse).
+            </div>
+            <div class="atl-field">
+              <label class="atl-label" for="atl-exercice-sujet-c-enonce">Énoncé du sujet C</label>
+              <textarea id="atl-exercice-sujet-c-enonce" class="latex-textarea" rows="6"
+                style="width:100%;font-family:monospace;font-size:12px;resize:vertical"
+                data-contexte-latex="exo-enonce"></textarea>
+            </div>
+            <div class="atl-field">
+              <label class="atl-label" for="atl-exercice-sujet-c-corrige">Corrigé du sujet C (facultatif : réponses dans l'énoncé)</label>
+              <textarea id="atl-exercice-sujet-c-corrige" class="latex-textarea" rows="4"
+                style="width:100%;font-family:monospace;font-size:12px;resize:vertical"
+                data-contexte-latex="exo-corrige"></textarea>
+            </div>
           </div>
 
           <!-- v0.13.7.6 — Légende des champs obligatoires -->
@@ -1821,6 +1849,7 @@
             <option value="fiche">Fiches</option>
             <option value="carte">Cartes</option>
             <option value="carte_mentale">Cartes mentales</option>
+            <option value="encart">Encarts</option>
           </select>
         </div>
         <div>
@@ -1959,6 +1988,7 @@
             <option value="fiche">Fiches</option>
             <option value="carte">Cartes</option>
             <option value="carte_mentale">Cartes mentales</option>
+            <option value="encart">Encarts</option>
           </select>
         </div>
         <div>
@@ -2210,6 +2240,12 @@
                       style="font-size:12px;color:var(--text-muted)"></span>
               </label>
             </div>
+            <!-- v0.61.1 (C5) — Sujet C (rattrapage) : rédigé pour n exercices
+                 sur m (avertissement, jamais un refus). Modèle Fiches, hors
+                 tests courts. Le sujet C se rédige dans l'atelier Exercice
+                 (série EV, cadre « Sujet C — rattrapage »). -->
+            <div id="atl-eval-sujet-c"
+                 style="display:none;margin-top:6px;font-size:12px;color:var(--text-secondary)"></div>
             <div id="atl-eval-calculatrice-avert"
                  style="display:none;margin-top:6px;padding:6px 10px;
                         background:#fff7e6;border:1px solid #f0c36d;
@@ -2517,6 +2553,32 @@
             </div>
           </div>
 
+          <!-- v0.61.1 (R5) — Objectifs rattachés, tous niveaux : une carte créée
+               en 5e (ou en 6e) se rattache à l'objectif de 4e qui la réutilise
+               (réactivation, sans copie). Permis sur une carte validée (la carte
+               ne change pas) ; refusé quand la séquence de l'objectif est validée. -->
+          <div class="atl-cadre" id="atl-carte-cadre-objectifs" data-verrou-exempt
+               style="margin-bottom:14px">
+            <div class="atl-cadre-titre">Objectifs rattachés (tous niveaux)</div>
+            <div id="atl-carte-objectifs-liste" style="font-size:12px;margin:4px 0 8px"></div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px">
+              Rattacher à :
+              <select id="atl-carte-obj-niveau" data-verrou-exempt style="width:auto;font-size:12px"
+                      onchange="ATELIER_CARTE.chargerObjectifsDisponibles(this.value)">
+                <option value="">— niveau —</option>
+                <option value="N09">6e (N09)</option>
+                <option value="N10">5e (N10)</option>
+                <option value="N11">4e (N11)</option>
+                <option value="N12">3e (N12)</option>
+              </select>
+              <select id="atl-carte-obj-objectif" data-verrou-exempt style="width:auto;max-width:360px;font-size:12px">
+                <option value="">— objectif —</option>
+              </select>
+              <button type="button" class="btn-sm" data-verrou-exempt
+                      onclick="ATELIER_CARTE.rattacherObjectif()">Rattacher</button>
+            </div>
+          </div>
+
           <!-- Variables xint (visible seulement si type=parametree).
                Placé juste après Lien : si la carte est paramétrée, les
                variables guident l'écriture du recto et du verso. -->
@@ -2753,6 +2815,180 @@
       </div><!-- /atl-main -->
     </div><!-- /atl-shell -->
   </div><!-- /atl-carte_mentale -->
+
+  <!-- ── Atelier Encarts (portée Séquence, v0.61.0) ──────────────────────────
+       Demande de Laurent du 19 novembre 2026 : les encarts du livret (« Le saviez-
+       vous ? », « Point histoire », « Les maths dans la vraie vie », « Défi ») sont
+       des atomes, avec un atelier comme les autres (classe AtelierEncart ←
+       AtelierEditeur, static/atelier_encart.js) : liste et filtres à gauche (partie,
+       objectif, type, état ; niveau et séquence par la barre de portée, « toutes
+       séquences » compris), poignée, sélection multiple, onglets Édition / Rendu PDF.
+       Position dans le livret : « après tel élément » (ancre). -->
+  <div id="atl-encart" class="atl-panel" style="display:none">
+    <div class="atl-shell">
+
+      <aside class="atl-sidebar">
+        <div class="atl-sidebar-head">
+          <span class="atl-sidebar-title">Encarts</span>
+          <button class="btn-prim atl-sidebar-btn-creer" id="atl-encart-btn-creer"
+                  onclick="ATELIER_ENCART.nouvelItem()"
+                  title="Créer un encart dans la séquence choisie (partie et objectif des filtres)">+ Créer</button>
+        </div>
+        <!-- Filtres : partie, objectif, type (listes) puis état (boutons, comme les autres ateliers) -->
+        <div id="atl-encart-filtres" style="padding:4px 8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;
+                    border-bottom:1px solid var(--border);font-size:11px;color:var(--text-muted)">
+          <select id="atl-encart-f-partie" class="btn-sm" title="Partie"
+                  onchange="ATELIER_ENCART.filtrerPartie(this.value)"><option value="">Toutes les parties</option></select>
+          <select id="atl-encart-f-objectif" class="btn-sm" title="Objectif (ou encarts de partie)"
+                  onchange="ATELIER_ENCART.filtrerObjectif(this.value)"><option value="">Tous les objectifs</option></select>
+          <select id="atl-encart-f-type" class="btn-sm" title="Type d'encart"
+                  onchange="ATELIER_ENCART.filtrerType(this.value)"><option value="">Tous les types</option></select>
+        </div>
+        <div style="padding:4px 8px;display:flex;gap:4px;align-items:center;
+                    border-bottom:1px solid var(--border);font-size:11px;
+                    color:var(--text-muted)">
+          <span>État&nbsp;:</span>
+          <button class="exo-etat active" data-etat=""
+                  onclick="ATELIER_ENCART.filtrerEtat(this, '')">Tous</button>
+          <button class="exo-etat" data-etat="en_cours"
+                  onclick="ATELIER_ENCART.filtrerEtat(this, 'en_cours')">En cours</button>
+          <button class="exo-etat" data-etat="valide"
+                  onclick="ATELIER_ENCART.filtrerEtat(this, 'valide')">Validé</button>
+        </div>
+        <div id="atl-encart-list" class="atl-list"></div>
+      </aside>
+
+      <div class="atl-main">
+        <div class="atl-toolbar">
+          <span id="atl-encart-toolbar-title"
+                style="font-size:14px;font-weight:500;flex:1">Atelier Encarts</span>
+          <span id="atl-encart-badge-modifie" class="atl-badge-modifie" style="display:none">modifié</span>
+          <span id="atl-encart-etat-badge" class="atome-etat-badge" style="display:none"></span>
+          <button class="btn-sm" id="atl-encart-btn-valider"
+                  onclick="ATELIER_ENCART.basculerValidation()" style="display:none"></button>
+          <button class="btn-danger" id="atl-encart-btn-suppr"
+                  onclick="ATELIER_ENCART.supprimer()" style="display:none">Supprimer</button>
+          <button class="btn-prim" id="atl-encart-btn-save"
+                  onclick="ATELIER_ENCART.sauvegarder()" style="display:none">Enregistrer</button>
+        </div>
+
+        <div class="atl-tabs" id="atl-encart-tabs" style="display:none">
+          <button class="atl-tab active" id="atl-encart-tab-btn-edition"
+                  onclick="ATELIER_ENCART.basculerOnglet('edition')">Édition</button>
+          <button class="atl-tab" id="atl-encart-tab-btn-rendu"
+                  onclick="ATELIER_ENCART.basculerOnglet('rendu')">Rendu PDF</button>
+        </div>
+
+        <div id="atl-encart-empty" class="atl-empty">
+          <div style="font-size:32px;opacity:.3">💡</div>
+          <p>Sélectionner un encart</p>
+          <p style="font-size:11px;color:var(--text-muted);margin-top:6px">
+            Le saviez-vous ?, Point histoire, Les maths dans la vraie vie, Défi :
+            un encart seulement là où il a un sens, placé après un élément du livret.
+          </p>
+        </div>
+
+        <div id="atl-encart-form" style="display:none;padding:20px;overflow-y:auto;flex:1">
+          <div id="atl-encart-info" style="font-size:12px;color:var(--text-muted);margin-bottom:10px"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <div class="atl-field" style="flex:1;min-width:160px">
+              <label class="atl-label" for="atl-encart-type">Type<span class="atl-label-obligatoire">*</span></label>
+              <select id="atl-encart-type" style="width:100%"></select>
+            </div>
+            <div class="atl-field" style="flex:1;min-width:120px">
+              <label class="atl-label" for="atl-encart-largeur">Largeur</label>
+              <select id="atl-encart-largeur" style="width:100%"
+                      title="Deux encarts en demi-largeur qui se suivent sont côte à côte">
+                <option value="pleine">Pleine largeur</option>
+                <option value="demi">Demi-largeur</option>
+              </select>
+            </div>
+          </div>
+          <div class="atl-field">
+            <label class="atl-label" for="atl-encart-titre">Titre</label>
+            <input type="text" id="atl-encart-titre" style="width:100%" placeholder="ex : Le zéro">
+          </div>
+          <div class="atl-cadre atl-cadre--compact" style="margin-bottom:12px">
+            <div class="atl-cadre-titre">Place dans le livret</div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;padding:4px 0">
+              <div class="atl-field" style="flex:1;min-width:120px">
+                <label class="atl-label" for="atl-encart-partie">Partie</label>
+                <select id="atl-encart-partie" style="width:100%"
+                        onchange="ATELIER_ENCART.changerPlace('partie')"></select>
+              </div>
+              <div class="atl-field" style="flex:2;min-width:180px">
+                <label class="atl-label" for="atl-encart-objectif">Objectif</label>
+                <select id="atl-encart-objectif" style="width:100%"
+                        onchange="ATELIER_ENCART.changerPlace('objectif')"></select>
+              </div>
+            </div>
+            <div class="atl-field">
+              <label class="atl-label" for="atl-encart-ancre">Après</label>
+              <select id="atl-encart-ancre" style="width:100%"
+                      title="Élément du livret (numéro du livret) après lequel l'encart s'imprime ; il est désigné par l'élément lui-même et suit donc ses renumérotations"></select>
+              <div id="atl-encart-ancre-info" style="font-size:11px;color:var(--text-muted);margin-top:3px"></div>
+            </div>
+          </div>
+          <div class="atl-cadre" style="margin-bottom:14px">
+            <div class="atl-cadre-titre-row">
+              <div class="atl-cadre-titre">Texte (LaTeX)<span class="atl-label-obligatoire">*</span></div>
+              <button type="button" class="btn-ed-latex-manuel"
+                      onclick="EditeurLatex.ouvrir(document.getElementById('atl-encart-texte'))"
+                      title="Ouvrir l'éditeur LaTeX">✎ Éditer</button>
+            </div>
+            <textarea id="atl-encart-texte" rows="8" spellcheck="true" class="latex-textarea"
+                      style="width:100%;font-family:'Cascadia Code',monospace;font-size:12px"
+                      data-contexte-latex="fiche-section" data-ed-latex-attache="1"
+                      title="Une demi-douzaine de lignes au plus (repère : 520 caractères en pleine largeur, 240 en demi-largeur)"></textarea>
+          </div>
+          <div class="atl-cadre" style="margin-bottom:14px">
+            <div class="atl-cadre-titre-row">
+              <div class="atl-cadre-titre">Corrigé <span style="font-weight:400;color:var(--text-muted)">(imprimé dans la version corrigée seulement ; attendu pour un défi)</span></div>
+              <button type="button" class="btn-ed-latex-manuel"
+                      onclick="EditeurLatex.ouvrir(document.getElementById('atl-encart-solution'))"
+                      title="Ouvrir l'éditeur LaTeX">✎ Éditer</button>
+            </div>
+            <textarea id="atl-encart-solution" rows="3" spellcheck="true" class="latex-textarea"
+                      style="width:100%;font-family:'Cascadia Code',monospace;font-size:12px"
+                      data-contexte-latex="fiche-section" data-ed-latex-attache="1"></textarea>
+          </div>
+          <div class="atl-field">
+            <label class="atl-label" for="atl-encart-source">Sources <span style="font-weight:400;color:var(--text-muted)">(jamais imprimées : pour la relecture)</span></label>
+            <textarea id="atl-encart-source" rows="2" style="width:100%;font-size:12px"></textarea>
+          </div>
+          <div class="atl-legende-obligatoire">
+            Le texte ne contient pas l'environnement <code>seqEncartSix</code> (l'appli l'ajoute) ;
+            macros <code>\seq…</code> du module seulement. Valider exige un type et un texte ;
+            un élément d'ancrage absent du livret est signalé (l'encart passe en fin d'objectif).
+          </div>
+        </div><!-- /atl-encart-form -->
+
+        <div id="atl-encart-rendu" style="display:none;flex:1;flex-direction:column">
+          <div id="atl-encart-rendu-toolbar"
+               style="padding:8px 12px;border-bottom:1px solid var(--border-light);display:flex;gap:8px;align-items:center;background:var(--bg-secondary)"></div>
+          <iframe id="atl-encart-pdf-iframe" style="flex:1;width:100%;border:none;display:none"
+                  title="Aperçu PDF de l'encart"></iframe>
+          <div id="atl-encart-rendu-erreur"
+               style="display:none;padding:14px;font-size:12px;color:var(--err);background:var(--err-bg);
+                      border:1px solid var(--err);margin:8px;border-radius:4px"></div>
+          <div id="atl-encart-rendu-loading" class="rendu-loading" style="display:none;flex:1">
+            <div class="rendu-spinner"></div>
+            <p>Compilation en cours…</p>
+          </div>
+          <div id="atl-encart-rendu-placeholder"
+               style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+                      color:var(--text-muted);padding:30px;text-align:center">
+            <div style="font-size:32px;opacity:.3">📄</div>
+            <p style="margin-top:12px;font-size:13px">
+              Cliquez sur <strong>Compiler le rendu</strong> pour générer le PDF
+              (version élève ou corrigée, au format du livret).
+            </p>
+          </div>
+        </div>
+
+      </div><!-- /atl-main -->
+    </div><!-- /atl-shell -->
+  </div><!-- /atl-encart -->
 
 
   <!-- ── Atelier Référentiel (portée Niveau, v0.13.5.1) ── -->
@@ -4132,6 +4368,7 @@
 <script src="/static/atelier_seqniv_assemblage.js"></script>
 <script src="/static/atelier_carte_automatisme.js"></script>
 <script src="/static/atelier_carte_mentale.js"></script>
+<script src="/static/atelier_encart.js"></script>
 <script src="/static/atelier_notion.js"></script>
 <script src="/static/atelier_methode.js"></script>
 <script src="/static/atelier_fiche.js"></script>
@@ -4222,7 +4459,7 @@
         <!-- v0.52.2 — Séries « documents » de la 6e (I1 : N09 seulement). -->
         <button class="serie-btn active-document" data-serie-document-creation style="display:none"
                 onclick="ATELIER_EXERCICE._validerChoixSerie('évaluation')">
-          EV — Évaluation (sujets A et B)
+          EV — Évaluation (sujets A, B et C)
         </button>
         <button class="serie-btn active-document" data-serie-document-creation style="display:none"
                 onclick="ATELIER_EXERCICE._validerChoixSerie('travail personnel')">

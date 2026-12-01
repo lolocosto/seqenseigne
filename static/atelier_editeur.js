@@ -123,6 +123,23 @@ class AtelierEditeur extends Atelier {
     }
   }
 
+  /**
+   * v0.61.0 — Avertissements non bloquants d'une réponse de changement d'état
+   * (`{avertissements: [...]}` de PATCH /api/atomes/<type>/<id>/etat) ; [] sinon.
+   */
+  static avertissementsReponse(rep) {
+    return (rep && Array.isArray(rep.avertissements)) ? rep.avertissements.map(String) : [];
+  }
+
+  /** v0.61.0 — Corps JSON d'une réponse, {} s'il est absent ou illisible. */
+  static async jsonSur(resp) {
+    try {
+      return (resp && typeof resp.json === 'function') ? ((await resp.json()) || {}) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
   // ── État d'édition ──────────────────────────────────────────────────────
 
   /**
@@ -864,6 +881,11 @@ class AtelierEditeur extends Atelier {
         this.toast(`Erreur validation : ${msg}`, 'erreur');
         return;
       }
+      // v0.61.0 — avertissements non bloquants renvoyés par la route d'état
+      // (encart : élément d'ancrage absent du livret, défi sans corrigé…).
+      const rep = await AtelierEditeur.jsonSur(resp);
+      const avert = AtelierEditeur.avertissementsReponse(rep);
+      if (avert.length) this.toast('Validé. Attention : ' + avert.join(' ; '), 'erreur');
       this.itemActif.etat_code = cible;
       this.majToolbar();
       await this.chargerListe();
@@ -1205,6 +1227,7 @@ class AtelierEditeur extends Atelier {
     const echoues = [];
     let premiereErreur = '';    // v0.56.3 : motif du premier refus du serveur
     const motifs = [];          // v0.59.3 : « libellé : motif » de chaque refus
+    const avertissements = [];  // v0.61.0 : avertissements des éléments validés
     for (const id of aTraiter) {
       try {
         // v0.13.6.14.1 — Même endpoint que basculerValidation single
@@ -1219,6 +1242,9 @@ class AtelierEditeur extends Atelier {
         );
         if (resp.ok) {
           reussis.push(id);
+          // v0.61.0 — avertissements non bloquants (cités dans le résumé).
+          const rep = await AtelierEditeur.jsonSur(resp);
+          for (const av of AtelierEditeur.avertissementsReponse(rep)) avertissements.push(av);
           // Mettre à jour le cache local pour que le rendu reflète l'état
           const it = this.liste.find(x => x.id === id);
           if (it) it.etat_code = cible;
@@ -1255,10 +1281,14 @@ class AtelierEditeur extends Atelier {
       const detail = motifs.length ? motifs.join(' | ') : premiereErreur;
       parts.push(`${echoues.length} en échec` + (detail ? ` : ${detail}` : ''));
     }
+    if (avertissements.length > 0) {                  // v0.61.0
+      parts.push(`${avertissements.length} avertissement${avertissements.length > 1 ? 's' : ''} : `
+        + avertissements.join(' | '));
+    }
     const msg = parts.join(', ');
     // v0.56.3 — rien de fait parce que tout était exclu : signalé comme un refus.
     const toutExclu = reussis.length === 0 && dejaCible.length === 0 && ignores.size > 0;
-    if (echoues.length > 0 || toutExclu) {
+    if (echoues.length > 0 || toutExclu || avertissements.length > 0) {
       this.toast(msg, 'erreur');
     } else if (reussis.length > 0) {
       this.toast(msg);
@@ -2288,7 +2318,9 @@ window.AtelierEditeur = AtelierEditeur;
                   // v0.59.3 — liste des séquences de l'atelier Séquence (niveau).
                   'ATELIER_SEQNIV',
                   // v0.60.1 — module Évaluations (multisélection).
-                  'ATELIER_EVALUATION'];
+                  'ATELIER_EVALUATION',
+                  // v0.61.0 — atelier Encarts.
+                  'ATELIER_ENCART'];
     let aQuelqueChose = false;
     for (const n of noms) {
       const at = window[n];

@@ -46,6 +46,7 @@
     'fiche':             'ATELIER_FICHE',
     'carte_automatisme': 'ATELIER_CARTE',
     'carte_mentale':     'ATELIER_CARTE_MENTALE',     // v0.55.0
+    'encart':            'ATELIER_ENCART',            // v0.61.0
   };
 
   function _rechargerAtelierActif() {

@@ -14,7 +14,8 @@ Documents de la version 2 du modèle Fiches restés pour la v0.60.1
   - **D-SE « Séance d'évaluation »** — hors catalogue, comme le document de
     rituels dont il dépend : pour une semaine du calendrier
     (`progression_rituels.calendrier`), une page d'en-tête (jour, sujets et
-    durées, total) puis chaque sujet sur sa page (A ou B, élève ou corrigé).
+    durées, total) puis chaque sujet sur sa page (A ou B, élève ou corrigé ;
+    v0.61.1 : C = rattrapage, les tests courts y sont en sujet B).
     Refus au-delà de 50 min ou de 5 objectifs (paramètres de la séance), sauf
     pour une évaluation seule (déjà signalée par le calendrier). La durée
     figure dans l'en-tête de la séance ; les sujets isolés ne changent pas.
@@ -81,6 +82,8 @@ def generer_test_court(conn: sqlite3.Connection, evaluation_id: str,
     from services.livret_sequence_6e import document
     from services import render_evaluation as rev
     opts = rev.options_evaluation_6e(options)
+    if opts["sujet"] == "C":                                         # v0.61.1 (C4)
+        raise rev.Evaluation6eErreur("pas de sujet C pour un test court (sujets A et B)")
     if opts["calculatrice"] == "selon_evaluation":
         from services.marqueurs_exercices import calculatrice_evaluation
         opts["calculatrice"] = calculatrice_evaluation(conn, evaluation_id)["valeur"]
@@ -140,14 +143,19 @@ def generer_seance_evaluation(conn: sqlite3.Connection, ref_id: str, semaine: in
         raise DocumentEvaluationErreur("séance trop chargée : " + " ; ".join(motifs))
     opts = rev.options_evaluation_6e(options)
     corrigee = opts["version"] == "corrigee"
+    # v0.61.1 (C4) — séance en sujet C (rattrapage) : les évaluations en
+    # sujet C, les tests courts (qui n'ont pas de sujet C) en sujet B.
+    rattrapage = opts["sujet"] == "C"
     lignes = [rf"\item {texte_latex(e['titre'])} --- {e['duree']} min"
-              + (" (test court)" if e.get("test_court") else
+              + ((" (test court, sujet B)" if rattrapage else " (test court)")
+                 if e.get("test_court") else
                  f", {e['objectifs']} objectif{'s' if e['objectifs'] > 1 else ''}")
               for e in se["evaluations"]]
     m, o = se["limites"]
     corps = [r"\begin{center}{\Large\bfseries Séance d'évaluation --- semaine "
              + str(se["semaine"]) + r"}\\[4pt]"
-             + texte_latex(se["jour"]) + f" --- sujet {opts['sujet']}"
+             + texte_latex(se["jour"])
+             + (" --- sujet C (rattrapage)" if rattrapage else f" --- sujet {opts['sujet']}")
              + (" --- corrigé" if corrigee else "") + r"\end{center}",
              r"\begin{itemize}"] + lignes + [r"\end{itemize}",
              rf"\textbf{{Durée totale : {se['minutes']} min}} (séance de {m} min, "
@@ -155,6 +163,8 @@ def generer_seance_evaluation(conn: sqlite3.Connection, ref_id: str, semaine: in
                                             r"séance.}" if se["minutes"] > m else "")]
     for e in se["evaluations"]:
         o_ev = dict(opts)
+        if rattrapage and e.get("test_court"):
+            o_ev["sujet"] = "B"
         if o_ev["calculatrice"] == "selon_evaluation":
             from services.marqueurs_exercices import calculatrice_evaluation
             o_ev["calculatrice"] = calculatrice_evaluation(conn, e["id"])["valeur"]

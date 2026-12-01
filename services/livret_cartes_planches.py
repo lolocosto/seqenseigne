@@ -152,9 +152,42 @@ def _page_de_garde(niveau: str, cartes: list[dict],
     ]
 
 
-def ligne_sequence_fiches(conn, niveau: str, sequence: str) -> str:
+def cartes_de_la_partie(conn, niveau: str, sequence: str, partie: int) -> list[dict]:
+    """v0.61.1 (P1) — Cartes des planches d'une partie : cartes **validées**
+    rattachées aux objectifs de la partie (même règle que les planches de la
+    séquence, `fiches_cycle4.cartes_du_perimetre`, restreinte aux objectifs de
+    la partie ; même ordre, mêmes champs)."""
+    from services.fiches_cycle4 import cartes_du_perimetre
+    codes = {f"{sequence}-{r[0]}" for r in conn.execute(
+        "SELECT o.code FROM objectifs o JOIN sequence_parties p ON p.id = o.partie_id "
+        "JOIN sequences_par_niveau sn ON sn.id = p.sequence_par_niveau_id "
+        "WHERE sn.niveau = ? AND sn.sequence_code = ? AND p.numero = ?",
+        (niveau, sequence, int(partie)))}
+    # Une carte rattachée à des objectifs de plusieurs parties : `objectif`
+    # est le premier rencontré ; on relit donc tous ses liens.
+    ids_partie = {r[0] for r in conn.execute(
+        "SELECT oc.carte_id FROM objectif_cartes oc JOIN objectifs o ON o.id = oc.objectif_id "
+        "JOIN sequence_parties p ON p.id = o.partie_id JOIN sequences_par_niveau sn "
+        "ON sn.id = p.sequence_par_niveau_id WHERE sn.niveau = ? AND sn.sequence_code = ? "
+        "AND p.numero = ?", (niveau, sequence, int(partie)))} if codes else set()
+    return [c for c in cartes_du_perimetre(conn, niveau, sequence, valides=True)
+            if c["id"] in ids_partie]
+
+
+def parties_avec_cartes(conn, niveau: str, sequence: str) -> list[int]:
+    """v0.61.1 (P1) — Numéros des parties de la séquence qui ont au moins une
+    carte validée rattachée à leurs objectifs."""
+    return [n for (n,) in conn.execute(
+        "SELECT p.numero FROM sequence_parties p JOIN sequences_par_niveau sn "
+        "ON sn.id = p.sequence_par_niveau_id WHERE sn.niveau = ? AND sn.sequence_code = ? "
+        "ORDER BY p.numero", (niveau, sequence)).fetchall()
+            if cartes_de_la_partie(conn, niveau, sequence, n)]
+
+
+def ligne_sequence_fiches(conn, niveau: str, sequence: str, partie: int | None = None) -> str:
     """v0.59.1 — « Séquence A1 — <titre court> » (titre court de la
-    séquence-niveau, sinon nom du cycle ; échappé par `texte_latex`)."""
+    séquence-niveau, sinon nom du cycle ; échappé par `texte_latex`).
+    v0.61.1 (P1) — `partie` : « Séquence A1, partie 2 — <titre court> »."""
     from services.fiches_cycle4 import titre_court
     from services.latex_texte import texte_latex
     titre = titre_court(conn, niveau, sequence)
@@ -163,7 +196,7 @@ def ligne_sequence_fiches(conn, niveau: str, sequence: str) -> str:
                          "ON sdc.cycle_code = pn.cycle_code AND sdc.code = ? "
                          "WHERE pn.code = ?", (sequence, niveau)).fetchone()
         titre = (r[0] if r else "") or ""
-    return (rf'{{\Large Séquence {sequence}'
+    return (rf'{{\Large Séquence {sequence}' + (f', partie {partie}' if partie else '')
             + (r' \textemdash{} ' + texte_latex(titre) if titre else '') + r'}\\[2em]')
 
 
@@ -175,7 +208,8 @@ def generer_livret_cartes_planches(conn: sqlite3.Connection,
                                      sequence: str | None = None,
                                      tikz_libraries: list[str] | None = None,
                                      tblr_libraries: list[str] | None = None,
-                                     perimetre: str | None = None
+                                     perimetre: str | None = None,
+                                     partie: int | None = None
                                      ) -> str:
     """Génère le source .tex du livret de planches pour un niveau.
 
@@ -199,7 +233,9 @@ def generer_livret_cartes_planches(conn: sqlite3.Connection,
         Réservés pour cohérence d'API avec les autres générateurs de
         livrets. Ignorés ici.
     """
-    if perimetre == 'objectifs':                                     # v0.59.1
+    if perimetre == 'objectifs' and partie is not None and sequence is not None:
+        cartes = cartes_de_la_partie(conn, niveau, sequence, partie)  # v0.61.1 (P1)
+    elif perimetre == 'objectifs':                                   # v0.59.1
         from services.fiches_cycle4 import cartes_du_perimetre
         cartes = cartes_du_perimetre(conn, niveau, sequence, valides=True)
     else:
@@ -209,7 +245,9 @@ def generer_livret_cartes_planches(conn: sqlite3.Connection,
     L: list[str] = []
     L.append(rf"%% Planches de cartes d'automatisme — vue élève.")
     L.append(f'%% Niveau : {niveau}')
-    if sequence is not None:
+    if sequence is not None and partie is not None:
+        L.append(f'%% Séquence : {sequence}, partie {partie} (découpage par partie)')
+    elif sequence is not None:
         L.append(f'%% Séquence : {sequence} (découpage par séquence)')
     if perimetre == 'objectifs':
         L.append('%% Cartes validées rattachées aux objectifs (modèle Fiches, option cartes)')
@@ -226,7 +264,7 @@ def generer_livret_cartes_planches(conn: sqlite3.Connection,
     garde = _page_de_garde(niveau, cartes, sequence)
     if perimetre == 'objectifs' and sequence is not None:
         garde.insert(garde.index(rf'{{\large {len(cartes)} planches au total}}'),
-                     ligne_sequence_fiches(conn, niveau, sequence))
+                     ligne_sequence_fiches(conn, niveau, sequence, partie))
     L.extend(garde)
     L.append('')
 

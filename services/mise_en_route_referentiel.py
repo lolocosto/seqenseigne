@@ -17,8 +17,9 @@ MER), soit aucune.
     `progression` + ce référentiel (2026_N09 ↔ 2026_N09b) ; sinon non
     renseigné. Les instantanés (`referentiel_niveaux.instantane`, tables
     `referentiel_*`) et les publications figées ne sont jamais réécrits.
-  - **D18b Saisie** — à la création (principal) et dans l'onglet du
-    référentiel tant qu'il n'est pas figé (verrouillé, utilisé : lecture
+  - **D18b Saisie** — à la création (principal), dans l'onglet du
+    référentiel et (v0.61.1, M1) dans l'éditeur d'un référentiel externe,
+    tant qu'il n'est pas figé (verrouillé, utilisé : lecture
     seule ; annulé : refusé aussi). Une MER désignée doit être un référentiel
     de type « mer » du même niveau, non annulé.
   - **D18c Affichage** — vue d'ensemble (ligne « Mise en route ») et document
@@ -176,6 +177,21 @@ def pour_echange(conn, ref_id: str) -> dict | None:
     if not m["mode"]:
         return None
     return {"mode": m["mode"], **({"mer": m["mer"]} if m["mer"] else {})}
+
+
+def editeur(conn, ref_id: str) -> dict:
+    """v0.61.1 (M1) — Ce que l'éditeur d'un référentiel (externe compris)
+    affiche : `lire` + `modifiable` (principal ni figé ni annulé, même règle
+    que `poser` et la route GET …/mise-en-route) + `mers` (choix du
+    référentiel de MER du niveau)."""
+    migrer(conn)
+    r = conn.execute("SELECT niveau, etat, COALESCE(type_ref, 'principal') FROM "
+                     "referentiel_niveaux WHERE id = ?", (ref_id,)).fetchone()
+    if r is None:
+        return {**lire(conn, ref_id), "modifiable": False, "mers": [], "type_ref": ""}
+    return {**lire(conn, ref_id), "type_ref": r[2],
+            "modifiable": r[2] == "principal" and r[1] not in ETATS_FIGES and r[1] != "annule",
+            "mers": referentiels_mer(conn, r[0])}
 
 
 def referentiels_mer(conn, niveau: str) -> list[dict]:

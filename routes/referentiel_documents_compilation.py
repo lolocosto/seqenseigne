@@ -289,25 +289,44 @@ def api_pdf(ref_id: str, doc_id: str):
                 "cibles": [c['cible_id'] for c in cibles],
             }), 400
 
-    chemin = svc_cmp.chemin_pdf(store, ref_id, nom_fichier)
-    if not chemin.exists():
-        # v0.60.3 (N2) — PDF compilé avant le changement de nom (« …_6e… » d'un
-        # document de 4e) : servi sous son nouveau nom jusqu'à la recompilation.
-        ancien = svc_cmp.trouver_pdf(chemin.parent, cible or {})
-        if ancien is not None:
-            chemin = ancien
-    if not chemin.exists():
+    # v0.60.3 (N2) — PDF compilé avant le changement de nom (« …_6e… » d'un
+    # document de 4e) : servi sous son nouveau nom jusqu'à la recompilation.
+    # v0.61.0 (P3) — `?version=compilee|figee` : la dernière compilation ou la
+    # copie figée au verrouillage ; sans paramètre, la compilée, sinon la figée
+    # d'un référentiel figé (avant : 404). La version servie et sa date sont
+    # dans les en-têtes X-Seq-Version-Pdf / X-Seq-Pdf-Date ; Cache-Control :
+    # no-cache (app.py, tous les PDF).
+    version = request.args.get('version', '')
+    if version not in ('', 'compilee', 'figee'):
+        return jsonify({"error": "version_invalide",
+                        "message": "version attendue : compilee ou figee"}), 400
+    chemin, servie = svc_cmp.chemin_pdf_version(store, ref_id, cible or {
+        'nom_fichier': nom_fichier}, version)
+    if chemin is None:
         return jsonify({
             "error": "pdf_non_trouve",
             "message": (
-                f"Le PDF n'a pas encore été compilé ou est introuvable "
-                f"({nom_fichier})."
+                (f"Pas de copie figée au verrouillage pour ce document ({nom_fichier})."
+                 if servie == 'figee' else
+                 f"Le PDF n'a pas encore été compilé ou est introuvable "
+                 f"({nom_fichier}).")
             ),
         }), 404
 
-    return send_file(str(chemin), mimetype='application/pdf',
-                     as_attachment=False,
-                     download_name=nom_fichier)
+    rep = send_file(str(chemin), mimetype='application/pdf',
+                    as_attachment=False,
+                    download_name=nom_fichier)
+    rep.headers['X-Seq-Version-Pdf'] = servie
+    if servie == 'figee':
+        date = svc_cmp.date_verrouillage(store.data_dir, ref_id)
+    else:
+        with store._conn() as conn:
+            r = conn.execute("SELECT compile_date FROM referentiel_documents WHERE id = ?",
+                             (doc_id,)).fetchone()
+        date = r[0] if r else None
+    if date:
+        rep.headers['X-Seq-Pdf-Date'] = str(date)
+    return rep
 
 
 # ── v0.13.6.5.1.1 — Accès au .tex source et au log complet ─────────────────

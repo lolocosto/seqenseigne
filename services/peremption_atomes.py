@@ -69,6 +69,7 @@ ATOMES_PAR_TYPE_DOCUMENT: dict[str, list[str]] = {
     # v0.52.2
     'evaluation_6e':          ['exercices', 'evaluations'],
     'tests_courts_6e':        ['exercices', 'evaluations', 'cartes_automatisme'],   # v0.60.1
+    'planches_parties_6e':    ['cartes_automatisme'],                  # v0.61.1 (P1)
     'travaux_personnels_6e':  ['exercices'],
     'activites_complementaires_6e': ['exercices'],
     'seances_atelier_6e':     ['exercices'],

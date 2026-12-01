@@ -168,6 +168,32 @@ Ce que fait l'outil (cadrage v0.52.0, `doc/redemarrage_v0_52_0.md`) :
        repris) → signalée « déjà présente dans images (non fournie par le
        lot) », pas une anomalie ; introuvable partout : anomalie (inchangé).
 
+ 16. **v0.61.0 — encarts devenus des atomes** (`doc/redemarrage_v0_61_0.md`) :
+     clé `encarts` inchangée, plus la clé facultative `apres` d'un encart
+     (élément du lot après lequel il se place : code d'exercice « F03 »,
+     « activite:AE01 », « fiche », « carte_mentale » pour un encart de
+     partie, « debut », « fin »), prioritaire sur `position` ; l'encart est
+     rangé par l'identifiant de cet élément (ancre), donc résiste aux
+     renumérotations. Élément introuvable : anomalie, non importé. Un corrigé
+     (`solution`) est permis pour tous les types. Encart validé dans
+     l'atelier : jamais modifié ni retiré (anomalie) ; encarts créés « en
+     cours ». Réimport des mêmes lots : rien ne change.
+
+ 17. **v0.61.1 — sujet C et cartes réactivées** (`doc/redemarrage_v0_61_1.md`) :
+     - entrée `evaluations` de même `titre` avec `"sujet": "C"` (rattrapage,
+       `col4/FORMAT_SUJET_C.md`) : exercices mis en correspondance avec le
+       sujet A (nombre, points, objectif) et écrits dans
+       `exercices.sujet_c_enonce` (« % titre C : » si le titre diffère) ; non
+       conforme : anomalie, seul le sujet C n'est pas importé ; absent :
+       avertissement ; clé absente : sujet C en base gardé ; entrée C d'un
+       test court : ignorée, signalée ; A, B, C ne sont pas des doublons ;
+     - clé `cartes_reactivees` d'un objectif (`[{"carte": "N10/A3/CA5",
+       "remplace": "N11/A3/CA13 « … »"}]`) : carte existante d'un autre niveau
+       rattachée sans copie (même validée), alignée dans la séquence ; copie
+       `remplace` non citée détachée (en cours) ou listée à repasser en cours
+       (validée) ; test court d'une partie : avertissement si le nombre de
+       questions diffère du nombre de cartes rattachées (réactivées comprises).
+
 Idempotence : objectifs repérés par (niveau, séquence, code), exercices et
 documents par (niveau, séquence, série, num), fiches par leur objectif,
 évaluations par (niveau, titre). Une deuxième exécution ne crée rien ; un
@@ -523,7 +549,9 @@ class Rapport:
             L.append("  aucun lot ne porte de clé « encarts » : rien n'est touché")
         for seq, c in self.encarts.items():
             L.append(f"  {seq} : créés {c['crees']}, mis à jour {c['maj']}, inchangés "
-                     f"{c['inchanges']}, retirés {c['retires']}")
+                     f"{c['inchanges']}, retirés {c['retires']}"
+                     + (f", validés gardés {c['valides_gardes']}"           # v0.61.0
+                        if c.get("valides_gardes") else ""))
         return L
 
     def texte_a_repasser(self) -> list[str]:
@@ -549,6 +577,14 @@ class Rapport:
             L.append("    → Ateliers › portée Séquence › Exercice › série EV : sélection, "
                      "« ⟲ En cours » ; ou, dans Évaluation : « ✓ Valider » puis « ⟲ En cours » "
                      "sur l'évaluation.")
+        if a.get("cartes"):                                          # v0.61.1 (R3)
+            L.append(f"  Copies de cartes remplacées par une carte réactivée, validées "
+                     f"({len(a['cartes'])}) : leur lien à l'objectif n'est retiré qu'une fois "
+                     "repassées en cours (sinon le test court et les planches les comptent "
+                     "en double)")
+            L += [f"    {x}" for x in a["cartes"]]
+            L.append("    → Ateliers › portée Séquence › Carte d'automatisme : sélection, "
+                     "« ⟲ En cours » (ou supprimer la copie).")
         L += ["  Puis relancer l'essai à blanc, appliquer (--apply) et revalider (« ✓ Valider "
               "» des mêmes listes).", ""]
         return L
@@ -1158,6 +1194,14 @@ def _exercice(conn, seq: str, serie_code: str, num: int, src: dict,
         vals.update({c: (marques or {}).get(c, "") or "" for c in mq.CHAMPS})
     if mention is not None and sf.colonne_presente(conn):
         vals["mention"] = mention
+    if "sujet_c_enonce" in src:
+        # v0.61.1 (C1, I2) — sujet C d'un exercice EV : écrit quand le lot a un
+        # sujet C pour l'évaluation ; clé absente (lot sans sujet C) : valeur en
+        # base gardée (rédigée dans l'atelier).
+        from services import sujet_c as _sc
+        _sc.migrer(conn)
+        vals["sujet_c_enonce"] = src.get("sujet_c_enonce") or ""
+        vals["sujet_c_corrige"] = src.get("sujet_c_corrige") or ""
     rows = conn.execute("SELECT * FROM exercices WHERE niveau=? AND sequence=? AND "
                         "serie_code=? AND num=?", (NIVEAU, seq, serie_code, num)).fetchall()
     if len(rows) > 1:
@@ -1179,7 +1223,8 @@ def _exercice(conn, seq: str, serie_code: str, num: int, src: dict,
                      f"({', '.join('?' * len(champs))})", tuple(champs.values()))
         return eid, "créé"
     r = rows[0]
-    if all((r[k] or "") == v for k, v in vals.items()) and r["serie"] == SERIE_TEXTE[serie_code]:
+    if all((_val(r, k) or "") == v for k, v in vals.items()) \
+            and r["serie"] == SERIE_TEXTE[serie_code]:
         return r["id"], "inchangé"
     if "etat_code" in cols and r["etat_code"] == "valide":
         return r["id"], "validé, non modifié"
@@ -1299,6 +1344,7 @@ def importer_lot(conn, lot: dict, ref: dict, rapport: Rapport) -> set:
     vus: dict = {}
     cartes_vues: dict = {}                      # num de carte → objectif (v0.59.0)
     cartes_lot: dict = {}                       # id de carte → objectif du lot (v0.59.1)
+    reactivees: dict = {}                       # cartes réactivées (v0.61.1, R1)
     objectifs_ids: dict[str, str] = {}          # « S01-02 » → id (v0.52.2)
     codes_cours = {f"{seq}-{p['numero'] - 1}1": p["numero"] for p in parties_ref}
     for o in lot.get("objectifs", []):
@@ -1383,7 +1429,7 @@ def importer_lot(conn, lot: dict, ref: dict, rapport: Rapport) -> set:
             Rapport.compter(ro, "liens activité-objectif", "créés", n)
         objectifs_ids[code] = oid
         importer_cartes_objectif(conn, seq, code, oid, o, rapport, cartes_vues,  # v0.59.0
-                                 cartes_lot)
+                                 cartes_lot, reactivees)                      # v0.61.1 (R)
         if o.get("fiche_resume"):
             fid, etat_f = _fiche(conn, seq, oid, cours_ids[numero], o["fiche_resume"])
             Rapport.compter(ro, "fiche", etat_f)
@@ -1417,6 +1463,8 @@ def importer_lot(conn, lot: dict, ref: dict, rapport: Rapport) -> set:
     importer_evaluations(conn, lot, objectifs_ids, rapport)
     figures |= importer_cartes_mentales(conn, lot, parties, rapport)     # v0.55.0
     aligner_rattachements_cartes(conn, seq, sn["id"], cartes_lot, rapport)  # v0.59.1
+    aligner_cartes_reactivees(conn, seq, sn["id"], reactivees, cartes_lot,     # v0.61.1 (R)
+                              rapport)
     figures |= importer_encarts(conn, lot, sn["id"], parties,             # v0.59.2
                                 {c: (objs_ref[c][0], objectifs_ids.get(c)) for c in objs_ref},
                                 rapport)
@@ -1597,7 +1645,17 @@ def importer_encarts(conn, lot: dict, sn_id: str, parties: dict, objectifs: dict
     format `lot6e/FORMAT_ENCARTS.md`. `parties` : {numéro: partie_id} ;
     `objectifs` : {« A1-02 »: (numéro de partie, objectif_id)}. Le lot fait
     foi dès qu'il porte la clé quelque part (services/encarts.aligner) ; sans
-    clé, rien n'est touché. Retourne les figures utilisées (aucune attendue)."""
+    clé, rien n'est touché. Retourne les figures utilisées (aucune attendue).
+
+    v0.61.0 — les encarts sont des atomes placés par leur ANCRE (identifiant
+    de l'élément du livret après lequel ils viennent) : clé facultative
+    `apres` (« F03 », « activite:AE01 », « fiche », « carte_mentale » pour un
+    encart de partie, « debut », « fin »), prioritaire sur `position`
+    (toujours lue : `apres_activite` = après la dernière activité de
+    l'objectif dans le livret, `apres_exercice` + `exercice`, `fin_objectif`,
+    `fin_partie`). Élément introuvable : anomalie, encart non importé. Un
+    encart validé dans l'atelier n'est jamais modifié ni retiré (signalé) ;
+    les encarts créés sont « en cours »."""
     from services import encarts as enc
     seq = lot["sequence"]
     porte = "encarts" in lot or any("encarts" in o for o in lot.get("objectifs", []))
@@ -1605,6 +1663,78 @@ def importer_encarts(conn, lot: dict, sn_id: str, parties: dict, objectifs: dict
         return set()
     voulus, compte, figures = [], {}, set()
     rangs: dict = {}
+    livret: dict = {}
+
+    def _structure():
+        if "seq" not in livret:
+            try:
+                from services.livret_sequence_6e import lire_sequence_6e
+                livret["seq"] = lire_sequence_6e(conn, NIVEAU, seq)
+            except Exception:
+                livret["seq"] = {"parties": []}
+        return livret["seq"]
+
+    def _place_livret(partie_id: str, objectif_id):
+        num = next((n for n, pid in parties.items() if pid == partie_id), None)
+        p = next((x for x in _structure()["parties"] if x["numero"] == num), None)
+        if p is None or objectif_id is None:
+            return p, None
+        code = next((c.split("-", 1)[1] for c, (n, oid) in objectifs.items()
+                     if oid == objectif_id and "-" in c), "")
+        return p, next((o for o in p["objectifs"] if o["code"] == code), None)
+
+    def _exercice_id(serie: str, num: int):
+        r = conn.execute("SELECT id FROM exercices WHERE niveau=? AND sequence=? AND "
+                         "serie_code=? AND num=?", (NIVEAU, seq, serie, num)).fetchone()
+        return r["id"] if r is not None else None
+
+    def _ancre(entree: dict, partie_id: str, objectif_id) -> tuple:
+        """(ancre, exercice_id, erreur)."""
+        apres = entree.get("apres")
+        if apres is None:                                     # positions (v0.59.2)
+            pos = entree["position"]
+            if pos == "apres_exercice":
+                m = enc._RE_EXO.match(entree["exercice"])
+                eid = _exercice_id(m.group(1), int(m.group(2)))
+                if eid is None:
+                    return None, "", f"exercice {entree['exercice']} absent de {NIVEAU}/{seq}"
+                return eid, eid, None
+            if pos == "apres_activite":
+                _, o = _place_livret(partie_id, objectif_id)
+                acts = (o or {}).get("activites") or []
+                return (acts[-1]["id"] if acts else enc.ANCRE_DEBUT), "", None
+            return enc.ANCRE_FIN, "", None
+        genre, code = apres
+        if genre == "fin":
+            return enc.ANCRE_FIN, "", None
+        if genre == "debut":
+            return enc.ANCRE_DEBUT, "", None
+        if genre in ("exercice", "activite"):
+            m = enc._RE_EXO.match(code) if genre == "exercice" else re.match(r"AE(\d+)$", code)
+            eid = (_exercice_id(m.group(1), int(m.group(2))) if genre == "exercice"
+                   else _exercice_id("AE", int(m.group(1))))
+            if eid is None:
+                return None, "", f"{'exercice' if genre == 'exercice' else 'activité'} {code} " \
+                                 f"absent{'e' if genre == 'activite' else ''} de {NIVEAU}/{seq}"
+            return eid, (eid if genre == "exercice" else ""), None
+        if genre == "fiche":
+            if objectif_id is not None:
+                r = conn.execute("SELECT id FROM fiches_resume WHERE objectif_id = ? "
+                                 "ORDER BY num_fiche, id LIMIT 1", (objectif_id,)).fetchone()
+                if r is None:
+                    return None, "", "l'objectif n'a pas de fiche de résumé"
+                return r["id"], "", None
+            p, _ = _place_livret(partie_id, None)
+            if not p or not p.get("fiches"):
+                return None, "", "la partie n'a pas de fiche de partie dans le livret"
+            return p["fiches"][-1]["id"], "", None
+        if genre == "carte_mentale":
+            r = conn.execute("SELECT id FROM cartes_mentales WHERE partie_id = ?",
+                             (partie_id,)).fetchone() if enc.table_presente(conn) else None
+            if r is None:
+                return None, "", "la partie n'a pas de carte mentale"
+            return r["id"], "", None
+        return None, "", f"apres {code!r} non reconnu"
 
     def _ajouter(src: dict, partie_id: str, objectif_id, quoi: str):
         entree, err, av = enc.controler(src, objectif_id is not None)
@@ -1613,21 +1743,17 @@ def importer_encarts(conn, lot: dict, sn_id: str, parties: dict, objectifs: dict
             return
         for a in av:
             rapport.infos.append(f"{quoi} : {a}")
-        exo_id = ""
-        if entree["position"] == "apres_exercice":
-            m = enc._RE_EXO.match(entree["exercice"])
-            r = conn.execute("SELECT id FROM exercices WHERE niveau=? AND sequence=? AND "
-                             "serie_code=? AND num=?",
-                             (NIVEAU, seq, m.group(1), int(m.group(2)))).fetchone()
-            if r is None:
-                rapport.anomalie(f"{quoi} non importé : exercice {entree['exercice']} absent "
-                                 f"de {NIVEAU}/{seq}")
-                return
-            exo_id = r["id"]
-        place = (partie_id, objectif_id or "", entree["position"], entree["exercice"])
+        ancre, exo_id, erreur = _ancre(entree, partie_id, objectif_id)
+        if erreur:
+            rapport.anomalie(f"{quoi} non importé : {erreur}")
+            return
+        place = (partie_id, objectif_id or "", ancre)
         rangs[place] = rangs.get(place, 0) + 1
-        voulus.append({**entree, "partie_id": partie_id, "objectif_id": objectif_id,
-                       "exercice_id": exo_id, "ordre": rangs[place]})
+        voulus.append({**{k: v for k, v in entree.items() if k != "apres"},
+                       "partie_id": partie_id, "objectif_id": objectif_id,
+                       "exercice_id": exo_id, "ancre": ancre, "ordre": rangs[place],
+                       "position": entree["position"] if entree.get("apres") is None
+                       else "apres"})
         compte[entree["type"]] = compte.get(entree["type"], 0) + 1
         figures.update(_figures(lot, {"latex": entree["texte"] + entree["solution"]}))
 
@@ -1658,12 +1784,16 @@ def importer_encarts(conn, lot: dict, sn_id: str, parties: dict, objectifs: dict
     for e in res["retires"]:
         rapport.journal.setdefault("retraits", []).append(
             {"quoi": "encart", "table": enc.TABLE, "ligne": e})
+    for e, motif in res["valides_gardes"]:                               # v0.61.0
+        rapport.anomalie(f"{seq} encart « {e.get('titre') or e.get('type')} » : {motif}")
     rapport.seq(seq)["lignes"].append(
         "encarts : " + (", ".join(f"{enc.TYPES[t]} {n}" for t, n in compte.items()) or "aucun")
         + f" — créés {res['crees']}, mis à jour {res['maj']}, inchangés {res['inchanges']}, "
-          f"retirés {len(res['retires'])}")
+          f"retirés {len(res['retires'])}"
+        + (f", validés gardés {len(res['valides_gardes'])}" if res["valides_gardes"] else ""))
     rapport.encarts[seq] = {"crees": res["crees"], "maj": res["maj"],
-                            "inchanges": res["inchanges"], "retires": len(res["retires"])}
+                            "inchanges": res["inchanges"], "retires": len(res["retires"]),
+                            "valides_gardes": len(res["valides_gardes"])}
     return figures
 
 
@@ -1775,8 +1905,8 @@ def _valeurs_carte(src: dict, quoi: str, rapport: Rapport) -> dict | None:
 
 
 def importer_cartes_objectif(conn, seq: str, code: str, objectif_id: str, o: dict,
-                             rapport: Rapport, vues: dict, lot_cartes: dict | None = None
-                             ) -> None:
+                             rapport: Rapport, vues: dict, lot_cartes: dict | None = None,
+                             reactivees: dict | None = None) -> None:
     """v0.59.0 (D3) — Clé facultative `cartes_automatisme` d'un objectif du lot :
     `[{"num": 1, "titre": "…", "type_pedago": "calcul", "type_tech": "fixe",
     "recto": "…", "verso": "…", "variables": "", "niveau_creation": "N11",
@@ -1792,9 +1922,21 @@ def importer_cartes_objectif(conn, seq: str, code: str, objectif_id: str, o: dic
     v0.60. `origine` : rapportée dans le journal.
 
     v0.59.1 — `lot_cartes` (facultatif) reçoit {id de carte: (objectif_id,
-    code)} des cartes citées, pour `aligner_rattachements_cartes`."""
+    code)} des cartes citées, pour `aligner_rattachements_cartes`.
+
+    v0.61.1 (R1) — clé `cartes_reactivees` de l'objectif (`cartes_reactivees_lot`) :
+    cartes existantes d'un autre niveau (créées en 5e ou en 6e) rattachées à
+    l'objectif, après les cartes du lot, sans copie ; `reactivees` reçoit
+    {id de carte: {"objectifs": {objectif_id: code}, "remplace": [clés]}}."""
     entrees = o.get("cartes_automatisme") or []
+    ids_react = cartes_reactivees_lot(conn, seq, code, objectif_id, o, rapport, reactivees)
     if not entrees:
+        if ids_react:
+            n = _lier_cartes(conn, objectif_id, ids_react)
+            ro = rapport.obj(seq, code)
+            Rapport.compter(ro, "cartes réactivées", "liées", len(ids_react))
+            if n:
+                Rapport.compter(ro, "liens objectif-carte", "créés", n)
         return
     from services import fiches_cycle4 as fc4
     fc4.migrer(conn)
@@ -1861,12 +2003,155 @@ def importer_cartes_objectif(conn, seq: str, code: str, objectif_id: str, o: dic
                                           "objectif": code, "carte": True,
                                           "niveau_creation": v["niveau_creation"],
                                           "origine": src.get("origine", "")})
-    if ids:
-        n = _lier_cartes(conn, objectif_id, ids)
+    if ids or ids_react:
+        n = _lier_cartes(conn, objectif_id, ids + [i for i in ids_react if i not in ids])
         ro = rapport.obj(seq, code)
-        Rapport.compter(ro, "cartes d'automatisme", "liées", len(ids))
+        if ids:
+            Rapport.compter(ro, "cartes d'automatisme", "liées", len(ids))
+        if ids_react:
+            Rapport.compter(ro, "cartes réactivées", "liées", len(ids_react))
         if n:
             Rapport.compter(ro, "liens objectif-carte", "créés", n)
+
+
+RE_CLE_CARTE = re.compile(r"^\s*(N\d{2})/([A-Z][A-Z0-9]*)/CA0*(\d+)\b")
+
+
+def cle_carte(texte) -> tuple[str, str, int] | None:
+    """« N10/A3/CA5 » (suivi éventuellement d'un titre) → ('N10', 'A3', 5)."""
+    m = RE_CLE_CARTE.match(str(texte or ""))
+    return (m.group(1), m.group(2), int(m.group(3))) if m else None
+
+
+def cartes_reactivees_lot(conn, seq: str, code: str, objectif_id: str, o: dict,
+                          rapport: Rapport, reactivees: dict | None) -> list[str]:
+    r"""v0.61.1 (R1) — Clé facultative `cartes_reactivees` d'un objectif (lots de
+    4e du 25 novembre, `col4/RAPPORT_LOTS_1125.md`) :
+    `[{"carte": "N10/A3/CA5", "titre": "…", "objectif_5e": "A3-02",
+    "remplace": "N11/A3/CA13 « Carrés parfaits »"}]`.
+
+    La carte citée existe déjà (créée au niveau où la notion est un objectif :
+    5e N10, ou 6e N09) : elle est **rattachée** à l'objectif (`objectif_cartes`),
+    jamais copiée ni modifiée (même validée : un rattachement ne change pas la
+    carte). Carte introuvable, clé illisible ou carte du niveau importé :
+    anomalie, entrée ignorée. Titre différent de celui de la base : signalé.
+    Retourne les identifiants à rattacher (ordre du lot, sans doublon)."""
+    entrees = o.get("cartes_reactivees") or []
+    if not entrees:
+        return []
+    if not isinstance(entrees, list):
+        rapport.anomalie(f"{seq} {code} : cartes_reactivees n'est pas une liste, ignorée")
+        return []
+    ids: list[str] = []
+    for src in entrees:
+        cle = cle_carte(src.get("carte") if isinstance(src, dict) else src)
+        quoi = f"{seq} {code} : carte réactivée {src.get('carte') if isinstance(src, dict) else src!r}"
+        if cle is None:
+            rapport.anomalie(f"{quoi} : clé illisible (attendu « N10/A3/CA5 »), ignorée")
+            continue
+        niv, sq, num = cle
+        if niv == NIVEAU:
+            rapport.anomalie(f"{quoi} : carte du niveau importé (à écrire dans "
+                             "cartes_automatisme), ignorée")
+            continue
+        r = conn.execute("SELECT id, titre, etat_code FROM cartes_automatisme WHERE niveau = ? "
+                         "AND sequence = ? AND CAST(num AS INTEGER) = ?", (niv, sq, num)).fetchone()
+        if r is None:
+            rapport.anomalie(f"{quoi} : introuvable dans la base (importer d'abord les lots de "
+                             f"ce niveau), ignorée")
+            continue
+        if niv > NIVEAU:
+            rapport.avertissements.append(f"{quoi} : carte d'un niveau supérieur ({niv})")
+        titre = (src.get("titre") or "").strip() if isinstance(src, dict) else ""
+        if titre and titre != (r["titre"] or "").strip():
+            rapport.avertissements.append(f"{quoi} : titre « {titre} » dans le lot, « "
+                                          f"{r['titre']} » dans la base (la carte n'est pas "
+                                          "modifiée)")
+        if r["id"] not in ids:
+            ids.append(r["id"])
+        if reactivees is not None:
+            d = reactivees.setdefault(r["id"], {"objectifs": {}, "remplace": [],
+                                                "cle": f"{niv}/{sq}/CA{num}"})
+            d["objectifs"][objectif_id] = code
+            rem = cle_carte(src.get("remplace")) if isinstance(src, dict) else None
+            if rem is not None and rem not in d["remplace"]:
+                d["remplace"].append(rem)
+        rapport.journal["import"].append({"cle": f"{niv}/{sq}/CA{num}", "id": r["id"],
+                                          "objectif": code, "carte": True,
+                                          "reactivee": True})
+        compte = rapport.cartes_automatisme.setdefault(seq, OrderedDict())
+        compte["réactivée(s), rattachée(s)"] = compte.get("réactivée(s), rattachée(s)", 0) + 1
+    return ids
+
+
+def aligner_cartes_reactivees(conn, seq: str, sn_id: str, reactivees: dict,
+                              lot_cartes: dict, rapport: Rapport) -> None:
+    """v0.61.1 (R2, R3) — Après l'import des objectifs d'une séquence :
+
+      - R2 alignement (comme v0.59.1) : une carte réactivée perd ses liens vers
+        les **autres objectifs de cette séquence-niveau** que le lot ne lui
+        donne pas ; ses liens vers d'autres séquences (son objectif de 5e)
+        restent ; séquence validée : lien gardé, signalé ;
+      - R3 copie remplacée (`remplace`, carte du niveau importé que la carte
+        réactivée remplace) : si le lot ne la cite plus dans `cartes_automatisme`,
+        ses liens vers les objectifs de cette séquence sont retirés (la carte
+        elle-même reste en base) ; copie validée ou séquence validée : lien
+        gardé, et la copie est listée « à repasser en cours ».
+    Chaque lien retiré est copié dans le journal (restauration par INSERT)."""
+    if not reactivees:
+        return
+    sn_valide = (conn.execute("SELECT etat_code FROM sequences_par_niveau WHERE id = ?",
+                              (sn_id,)).fetchone() or [""])[0] == "valide"
+
+    def liens(cid: str):
+        return conn.execute(
+            "SELECT oc.*, o.code AS code_obj, c.niveau AS niv, c.sequence AS sq, "
+            "c.num AS num_carte, c.titre AS titre_carte, c.etat_code AS etat_carte "
+            "FROM objectif_cartes oc JOIN objectifs o ON o.id = oc.objectif_id "
+            "JOIN sequence_parties p ON p.id = o.partie_id "
+            "JOIN cartes_automatisme c ON c.id = oc.carte_id "
+            "WHERE oc.carte_id = ? AND p.sequence_par_niveau_id = ? ORDER BY o.code",
+            (cid, sn_id)).fetchall()
+
+    def retirer(r, motif: str):
+        cle = f"{r['niv']}/{r['sq']}/CA{r['num_carte']}"
+        ligne = {k: r[k] for k in ("objectif_id", "carte_id", "ordre", "mtime")}
+        rapport.journal.setdefault("retraits", []).append({
+            "quoi": "lien_objectif_carte", "cle": cle, "objectif": f"{seq}-{r['code_obj']}",
+            "objectif_cartes": ligne})
+        conn.execute("DELETE FROM objectif_cartes WHERE objectif_id = ? AND carte_id = ?",
+                     (r["objectif_id"], r["carte_id"]))
+        rapport.cartes_alignement.append(f"{cle} « {r['titre_carte']} » : lien vers "
+                                         f"{seq}-{r['code_obj']} retiré ({motif})")
+        Rapport.compter(rapport.obj(seq, f"{seq}-{r['code_obj']}"), "liens objectif-carte",
+                        "retirés (alignement sur le lot)", 1)
+
+    copies_vues: set = set()
+    for cid, d in reactivees.items():
+        for r in liens(cid):
+            if r["objectif_id"] in d["objectifs"]:
+                continue
+            if sn_valide:
+                rapport.anomalie(f"{d['cle']} : lien vers {seq}-{r['code_obj']} absent du lot "
+                                 "mais séquence validée : lien gardé")
+                continue
+            retirer(r, "carte réactivée placée ailleurs par le lot")
+        for niv, sq, num in d["remplace"]:
+            if niv != NIVEAU or (niv, sq, num) in copies_vues:
+                continue
+            copies_vues.add((niv, sq, num))
+            c = conn.execute("SELECT id, etat_code FROM cartes_automatisme WHERE niveau = ? AND "
+                             "sequence = ? AND CAST(num AS INTEGER) = ?",
+                             (niv, sq, num)).fetchone()
+            if c is None or c["id"] in lot_cartes or c["id"] in reactivees:
+                continue                       # absente, ou encore citée par le lot
+            for r in liens(c["id"]):
+                if r["etat_carte"] == "valide" or sn_valide:
+                    rapport.a_repasser.setdefault("cartes", []).append(
+                        f"{niv}/{sq}/CA{num} « {r['titre_carte']} » (copie remplacée par "
+                        f"{d['cle']}, encore rattachée à {seq}-{r['code_obj']})")
+                    continue
+                retirer(r, f"copie remplacée par la carte réactivée {d['cle']}")
 
 
 def aligner_rattachements_cartes(conn, seq: str, sn_id: str, lot_cartes: dict,
@@ -1989,7 +2274,8 @@ def titres_documents_en_double(lots: list[dict]) -> list[str]:
     """v0.54.1 (D-DOUBLON) — titres portés par plusieurs documents des lots
     (TP, AC, AT, évaluations et tests courts, lots S et M), une ligne par
     titre : « titre » : S04 TP01, S12 TP01. Les sujets A et B d'une même
-    évaluation (même séquence, un A et un B au plus) ne sont pas des doublons.
+    évaluation (même séquence, un A et un B au plus) ne sont pas des doublons
+    (v0.61.1 : ni A, B et C).
     Une entrée `evaluations_retirees` n'est pas un document du lot."""
     vus: "OrderedDict[str, list]" = OrderedDict()
     for lot in lots:
@@ -2007,8 +2293,12 @@ def titres_documents_en_double(lots: list[dict]) -> list[str]:
         if not cle or len(liste) < 2:
             continue
         sujets = [q for _, q, _ in liste]
-        paire = (len({s for s, _, _ in liste}) == 1 and len(liste) == 2
-                 and sorted(sujets) == ["évaluation sujet A", "évaluation sujet B"])
+        # v0.61.1 (C3) — les sujets A, B et C (rattrapage) d'une même
+        # évaluation ne sont pas des doublons.
+        paire = (len({s for s, _, _ in liste}) == 1
+                 and sorted(sujets) in (["évaluation sujet A", "évaluation sujet B"],
+                                        ["évaluation sujet A", "évaluation sujet B",
+                                         "évaluation sujet C"]))
         if not paire:
             out.append(f"« {liste[0][2]} » : " + ", ".join(f"{s} {q}" for s, q, _ in liste))
     return out
@@ -2169,8 +2459,19 @@ def paires_evaluations(lot: dict) -> "OrderedDict[str, dict]":
     out: "OrderedDict[str, dict]" = OrderedDict()
     for cle in ("evaluations", "tests_courts"):
         for ev in lot.get(cle, []) or []:
-            out.setdefault(ev.get("titre", ""), {})[(ev.get("sujet") or "A").upper()] = ev
+            sujet = (ev.get("sujet") or "A").strip().upper()
+            if sujet == "C" and cle == "tests_courts":
+                continue        # v0.61.1 (C4) : signalé par `sujets_c_ignores`
+            out.setdefault(ev.get("titre", ""), {})[sujet] = ev
     return out
+
+
+def sujets_c_ignores(lot: dict) -> list[str]:
+    """v0.61.1 (C4) — Titres des entrées `"sujet": "C"` de la clé
+    `tests_courts` (pas de sujet de rattrapage pour un test court) : ignorées,
+    signalées."""
+    return [ev.get("titre", "") for ev in lot.get("tests_courts", []) or []
+            if (ev.get("sujet") or "").strip().upper() == "C"]
 
 
 def type_evaluation_lot(lot: dict, titre: str) -> str:
@@ -2230,6 +2531,25 @@ def controler_tests_courts_parties(conn, seq: str, sn_id: str | None, lot: dict,
                                           f"parties ({', '.join(map(str, nums))})")
         for n in nums[:1]:
             par_partie.setdefault(n, []).append(t)
+    # v0.61.1 (R4) — le test court d'une partie évalue toutes les cartes rattachées
+    # à la partie, réactivées comprises (une question QCM par carte) : un écart
+    # est signalé (non bloquant).
+    from services.progression_rituels import cartes_de_partie
+    for t, exos in tests:
+        nums = sorted({num_partie.get(x["objectif"]) for x in exos if not x["bonus"]} - {None})
+        if len(nums) != 1:
+            continue
+        pid = conn.execute("SELECT id FROM sequence_parties WHERE sequence_par_niveau_id = ? "
+                           "AND numero = ?", (sn_id, nums[0])).fetchone()
+        cartes = cartes_de_partie(conn, pid[0]) if pid else []
+        n_q = sum(len(RE_QCM_QUESTION.findall(x["corps"] or "")) for x in exos)
+        if cartes and n_q and n_q != len(cartes):
+            autres = sum(1 for c in cartes if c["niveau"] != NIVEAU)
+            rapport.avertissements.append(
+                f"{seq} test court « {t} » : {n_q} question(s) pour {len(cartes)} carte(s) "
+                f"rattachée(s) à la partie {nums[0]}"
+                + (f" (dont {autres} réactivée(s) d'un autre niveau)" if autres else "")
+                + " — une question par carte")
     for (n,) in conn.execute("SELECT numero FROM sequence_parties WHERE "
                              "sequence_par_niveau_id = ? ORDER BY numero", (sn_id,)):
         if n not in par_partie:
@@ -2247,7 +2567,7 @@ def preparer_evaluation(titre: str, paire: dict) -> list[dict]:
     objectif à chaque position ; barème par objectif du lot = somme des
     points des exercices (hors bonus), bonus = exercices « Bonus… »
     (décision B1 : sans objectif)."""
-    if set(paire) != {"A", "B"}:
+    if set(paire) - {"C"} != {"A", "B"}:
         raise ImportErreur(f"sujets {', '.join(sorted(paire)) or 'aucun'} (A et B attendus)")
     a = decouper_evaluation(paire["A"].get("latex", ""))
     b = decouper_evaluation(paire["B"].get("latex", ""))
@@ -2270,6 +2590,32 @@ def preparer_evaluation(titre: str, paire: dict) -> list[dict]:
                            + " ≠ exercices " + ", ".join(f"{k}/{v:g}" for k, v in calcule.items()))
     return [{**x, "bonus": _est_bonus(x), "titre_b": y["titre"], "corps_b": y["corps"]}
             for x, y in zip(a, b)]
+
+
+def preparer_sujet_c(paire: dict, exos: list[dict]) -> list[dict]:
+    """v0.61.1 (I1) — Exercices du sujet C mis en correspondance par
+    position avec ceux du sujet A (`exos`, `preparer_evaluation`) : même
+    nombre d'exercices, mêmes points et même objectif à chaque position
+    (sinon ImportErreur : le sujet C n'est pas importé, A et B le sont).
+    Retourne [{titre_c, corps_c}] dans l'ordre ; [] sans sujet C."""
+    if "C" not in paire:
+        return []
+    c = decouper_evaluation(paire["C"].get("latex", ""))
+    if len(c) != len(exos):
+        raise ImportErreur(f"{len(exos)} exercice(s) au sujet A, {len(c)} au sujet C")
+    for i, (x, z) in enumerate(zip(exos, c), start=1):
+        if (x["points"], x["objectif"]) != (z["points"], z["objectif"]):
+            raise ImportErreur(f"exercice {i} : {x['points']:g} pts {x['objectif']} au sujet A, "
+                               f"{z['points']:g} pts {z['objectif']} au sujet C")
+    return [{"titre_c": z["titre"], "corps_c": z["corps"]} for z in c]
+
+
+def _sujet_c(exo: dict) -> str:
+    r"""sujet_c_enonce : énoncé du sujet C, précédé de « % titre C : … » quand
+    son titre diffère de celui du sujet A (comme B, décision E3)."""
+    from services.sujet_c import MARQUE_TITRE_C
+    entete = f"{MARQUE_TITRE_C} {exo['titre_c']}\n" if exo["titre_c"] != exo["titre"] else ""
+    return entete + exo["corps_c"]
 
 
 def _sujet_b(exo: dict) -> str:
@@ -2483,12 +2829,22 @@ def _poser_exercices_evaluation(conn, ev_id: str, voulus: list[tuple]) -> int:
 
 def _vals_ev(x: dict) -> dict:
     """Contenu d'un atome EV tel que l'import l'écrit (cf. `_exercice`)."""
-    return {"titre": x["titre"], "enonce": x["corps"], "corrige": "",
+    vals = {"titre": x["titre"], "enonce": x["corps"], "corrige": "",
             "remed_enonce": _sujet_b(x), "remed_corrige": ""}
+    if "corps_c" in x:
+        # v0.61.1 (I2) — sujet C du lot (absent : rien n'est comparé ni écrit).
+        vals["sujet_c_enonce"] = _sujet_c(x)
+        vals["sujet_c_corrige"] = ""
+    return vals
+
+
+def _val(row, k: str):
+    """row[k], '' si la colonne manque (base sans les colonnes du sujet C)."""
+    return row[k] if k in row.keys() else ""
 
 
 def _meme_contenu(row, vals: dict) -> bool:
-    return all((row[k] or "") == v for k, v in vals.items())
+    return all((_val(row, k) or "") == v for k, v in vals.items())
 
 
 def _evaluations_de(conn, exo_id: str) -> list:
@@ -2564,6 +2920,20 @@ def _plan_evaluations(lot: dict, objectifs_ids: dict, rapport: Rapport | None
                 rapport.anomalie(f"{seq} évaluation « {titre} » non importée : découpage "
                                  f"impossible ({e})")
             continue
+        # v0.61.1 (I1, I3) — sujet C (rattrapage) : mis en correspondance avec
+        # le sujet A ; non conforme → anomalie, seul le sujet C n'est pas
+        # importé ; absent d'une évaluation → avertissement (pas un refus).
+        try:
+            for x, z in zip(exos, preparer_sujet_c(paire, exos)):
+                x.update(z)
+        except ImportErreur as e:
+            if rapport is not None:
+                rapport.anomalie(f"{seq} évaluation « {titre} » : sujet C non importé ({e}) ; "
+                                 "sujets A et B importés")
+        if "C" not in paire and rapport is not None \
+                and type_evaluation_lot(lot, titre) != "test_court":
+            rapport.avertissements.append(f"{seq} évaluation « {titre} » : sujet C "
+                                          "(rattrapage) absent du lot")
         plan.append((titre, paire, exos))
     return plan
 
@@ -2581,6 +2951,9 @@ def importer_evaluations(conn, lot: dict, objectifs_ids: dict, rapport: Rapport)
     `_choisir_numero_ev`) ; liens EV d'un atome réécrit remis à son objectif
     (R3) ; évaluation validée : ses exercices ne sont pas touchés (R4)."""
     seq = lot["sequence"]
+    for t in sujets_c_ignores(lot):                                  # v0.61.1 (C4)
+        rapport.avertissements.append(f"{seq} test court « {t} » : sujet C ignoré (pas de "
+                                      "sujet de rattrapage pour un test court)")
     plan = _plan_evaluations(lot, objectifs_ids, rapport)
     voulu_par_num: dict = {}
     k = 0
@@ -2712,6 +3085,8 @@ def importer_evaluations(conn, lot: dict, objectifs_ids: dict, rapport: Rapport)
             + f"), total {total:g}" + (f" + bonus {bonus:g}" if bonus else "")
             + (f" — QCM : {n_qcm} exercice(s), barème bonne/partielle/mauvaise posé"
                if n_qcm else "")
+            + (" — sujets A, B et C (rattrapage)" if exos and all("corps_c" in x for x in exos)
+               else "")                                              # v0.61.1
             + (f" — {_resume_deux_parties(conn, ev_id, exos, marques_exos)}" if coupe
                else f" — {mq.LIBELLES_CALCULATRICE[marques_ev['calculatrice']]}"
                if marques_ev["calculatrice"] else ""))
@@ -2823,6 +3198,11 @@ def diagnostiquer_reimport(conn, lot: dict, rapport: Rapport) -> None:
             exos = preparer_evaluation(titre, paire)
         except ImportErreur:
             continue
+        try:                                                         # v0.61.1 (I1)
+            for x, z in zip(exos, preparer_sujet_c(paire, exos)):
+                x.update(z)
+        except ImportErreur:
+            pass                                 # sujet C non conforme : signalé à l'import
         ev = conn.execute("SELECT id, etat_code FROM evaluations WHERE niveau = ? AND "
                           "titre = ? ORDER BY numero LIMIT 1", (NIVEAU, titre)).fetchone()
         if ev is None:
@@ -3043,6 +3423,10 @@ def _executer(conn, lots: list[dict], ref: dict, rapport: Rapport, images: Path,
     from services import evaluations_v2 as ev2                         # v0.60.0
     for x in ev2.migrer(conn):
         rapport.infos.append(f"Base complétée (v0.60.0) : {x}")
+    from services import sujet_c as _sc                                # v0.61.1 (C2)
+    if _sc.migrer(conn):
+        rapport.infos.append("Base complétée : colonnes sujet_c_enonce et sujet_c_corrige "
+                             "des exercices (v0.61.1, sujet C de rattrapage)")
     if not est_sixieme():
         # v0.59.0 (D1, D2) — refus net tant que la structure de 2025 du niveau
         # n'est pas archivée (sinon l'import réécrit A1-02, F01… de 2025).

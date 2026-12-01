@@ -36,7 +36,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from services.gabarits_documents import SUJETS_6E, VERSIONS_6E
+from services.gabarits_documents import VERSIONS_6E
 
 SERIES_LIVRET = ("F", "A", "E", "AE")
 SERIES_DOCUMENTS = ("TP", "AC", "AT")
@@ -81,7 +81,8 @@ def options_rendu(options: dict | None) -> dict:
             o[k] = v
     if o["version"] not in VERSIONS_6E:
         raise RenduAtome6eErreur(f"version invalide : {o['version']!r}")
-    if o["sujet"] not in SUJETS_6E:
+    from services.sujet_c import SUJETS_EVALUATION            # v0.61.1 (C3)
+    if o["sujet"] not in SUJETS_EVALUATION:
         raise RenduAtome6eErreur(f"sujet invalide : {o['sujet']!r}")
     return o
 
@@ -147,14 +148,21 @@ def _corps_evaluation(conn, ex: dict, opts: dict) -> tuple[list[str], str]:
                          "LIMIT 1", (ex["id"],)).fetchone()
         tag = f"{o[1]}-{o[0]}" if o else ""
     titre = ex["titre"] or ""
-    if opts["sujet"] == "B":
+    if opts["sujet"] == "C":                                         # v0.61.1 (C1)
+        from services import sujet_c as sc
+        brut, corrige = sc.lire(conn, ex["id"])
+        titre, enonce = sc.titre_et_enonce(brut, titre)
+        if not enonce.strip():
+            enonce = r"\emph{Sujet C non rédigé.}"
+    elif opts["sujet"] == "B":
         titre, enonce = rev._sujet_b(ex["remed_enonce"], titre)
         corrige = ex["remed_corrige"]
         if not enonce.strip():
             enonce = r"\emph{Sujet B non rédigé.}"
     else:
         enonce, corrige = ex["enonce"], ex["corrige"]
-    L = [entete({"nom": (nom or ex["sequence"]) + f" --- sujet {opts['sujet']}"},
+    lib_sujet = "sujet C (rattrapage)" if opts["sujet"] == "C" else f"sujet {opts['sujet']}"
+    L = [entete({"nom": (nom or ex["sequence"]) + f" --- {lib_sujet}"},
                 opts["version"] == "corrigee")]
     L.append(r"\setcounter{seqExoEval}{%d}" % ((rang or 1) - 1))
     if (ex["variables"] or "").strip():

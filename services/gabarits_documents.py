@@ -172,7 +172,10 @@ VERSIONS_6E = ("eleve", "corrigee")
 FICHES_PLAN_6E = ("texte_complet", "titre")             # v0.52.3
 REMEDIATIONS_6E = ("apres_exercice", "en_fin", "aucune")
 DECOUPAGES_6E = ("par_sequence", "annuel", "les_deux")
-SUJETS_6E = ("A", "B")                                   # v0.52.2
+SUJETS_6E = ("A", "B")                                   # v0.52.2 (tests courts)
+# v0.61.1 (C3, C4) — Évaluations : trois sujets, C = rattrapage (décision du
+# 25 novembre) ; les tests courts gardent A et B.
+SUJETS_EVALUATION_6E = ("A", "B", "C")
 # v0.52.8 (C2) — « selon_evaluation » (nouveau défaut) : chaque évaluation
 # suit son réglage, sinon le marquage de ses exercices (règle C1) ; les autres
 # valeurs imposent la mention à toutes les évaluations du niveau.
@@ -243,13 +246,13 @@ _CATALOGUE_SIXIEME = (
         cle="evaluation_6e",
         libelle="Évaluations",
         description=("Une par évaluation du niveau : barème par compétence, "
-                     "sujet A ou B (le sujet B sert à la remédiation)."),
+                     "sujet A, B ou C (C : rattrapage ; un test court n'a que A et B)."),
         options={"actif": False, "sujet": "A", "version": "eleve",
                  "calculatrice": "selon_evaluation"},
-        valeurs={"sujet": SUJETS_6E, "version": VERSIONS_6E,
+        valeurs={"sujet": SUJETS_EVALUATION_6E, "version": VERSIONS_6E,
                  "calculatrice": CALCULATRICE_6E},
         generateur="services.render_evaluation.generer_tex_evaluation_6e",
-        champs=(("sujet", "Sujet", (("A", "A"), ("B", "B"))),
+        champs=(("sujet", "Sujet", (("A", "A"), ("B", "B"), ("C", "C (rattrapage)"))),
                 ("version", "Version", (("eleve", "élève"), ("corrigee", "corrigée"))),
                 ("calculatrice", "Calculatrice",
                  (("selon_evaluation", "selon l'évaluation"), ("interdite", "interdite"),
@@ -444,6 +447,26 @@ TYPE_TESTS_COURTS = TypeDocument(
 )
 
 
+# v0.61.1 (P1) — Planches de cartes **par partie** (une planche se distribue au
+# début de la partie, plan de travail E9) : même générateur et même mise en page
+# que les planches de la séquence (16 copies au recto, réponses au verso en
+# miroir), cartes validées rattachées aux objectifs de la partie. Avec l'option
+# cartes seulement, en fin de liste (les autres documents gardent leur ordre).
+TYPE_PLANCHES_PARTIES = TypeDocument(
+    cle="planches_parties_6e",
+    libelle="Planches de cartes par partie",
+    description=("Une par partie qui a des cartes validées : 16 copies de chaque carte au "
+                 "recto, réponses au verso (recto-verso en miroir, comme les planches de "
+                 "la séquence)."),
+    options={"actif": False},
+    generateur="services.livret_cartes_planches.generer_livret_cartes_planches",
+)
+# Types ajoutés en fin de catalogue après la création des référentiels Fiches
+# avec l'option cartes : posés en base au premier affichage d'un référentiel
+# modifiable qui ne les a pas (`referentiel_documents._types_cartes_manquants`).
+TYPES_AJOUTES_OPTION_CARTES = TYPES_CARTES + ("tests_courts_6e", "planches_parties_6e")
+
+
 def catalogue_type(gabarit: str, type_ref: str | None, cartes: bool = False) -> tuple:
     """v0.54.0 (RI6) — Catalogue d'un référentiel selon son modèle **et son
     type** : une mise en route au modèle « Fiches » publie les documents de
@@ -455,7 +478,8 @@ def catalogue_type(gabarit: str, type_ref: str | None, cartes: bool = False) -> 
         return _avec_vue(_CATALOGUE_MER_FICHES)                      # v0.59.2
     if cartes and tr == "principal" and normaliser(gabarit) == "sixieme":
         return _avec_vue(_CATALOGUE_SIXIEME + _types_cartes()        # v0.59.2
-                         + (TYPE_TESTS_COURTS,))                     # v0.60.1 (D17a)
+                         + (TYPE_TESTS_COURTS,)                      # v0.60.1 (D17a)
+                         + (TYPE_PLANCHES_PARTIES,))                 # v0.61.1 (P1)
     return catalogue(gabarit)
 
 
@@ -473,6 +497,7 @@ def tous_les_types() -> dict:
     for t in _CATALOGUE_MER_FICHES:
         out[t.cle] = t
     out[TYPE_TESTS_COURTS.cle] = TYPE_TESTS_COURTS                  # v0.60.1
+    out[TYPE_PLANCHES_PARTIES.cle] = TYPE_PLANCHES_PARTIES          # v0.61.1 (P1)
     return out
 
 

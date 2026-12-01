@@ -266,6 +266,12 @@ class AtelierExercice extends AtelierEditeur {
       enonce, corrige,
       remed_enonce:                   remedEnonce,
       remed_corrige:                  remedCorrige,
+      // v0.61.1 (C1) — sujet C (rattrapage) : série EV seulement ; ailleurs
+      // les clés ne sont pas envoyées (valeur en base gardée).
+      ...(this.serieCourante === AtelierExercice.SERIE_DOCUMENT.EV ? {
+        sujet_c_enonce:  (this.$('sujet-c-enonce')  || {}).value || '',
+        sujet_c_corrige: (this.$('sujet-c-corrige') || {}).value || '',
+      } : {}),
       cadre_reponse_lignes_principal: lignesPrinc,
       cadre_reponse_lignes_remed:     lignesRemedFinal,
     };
@@ -292,6 +298,11 @@ class AtelierExercice extends AtelierEditeur {
     const remedCoEl = this.$('remed-corrige');
     if (remedEnEl) remedEnEl.value = ex.remed_enonce  || '';
     if (remedCoEl) remedCoEl.value = ex.remed_corrige || '';
+    // v0.61.1 (C1) — sujet C (rattrapage).
+    const scEn = this.$('sujet-c-enonce');
+    const scCo = this.$('sujet-c-corrige');
+    if (scEn) scEn.value = ex.sujet_c_enonce  || '';
+    if (scCo) scCo.value = ex.sujet_c_corrige || '';
 
     // v0.14.8 — État de la case « Rédiger une remédiation » : cochée
     // si du contenu de remédiation existe (énoncé ou corrigé non vides).
@@ -580,6 +591,9 @@ class AtelierExercice extends AtelierEditeur {
                        || this.serieCourante === 'avancé' || estEval);
     cadre.style.display = serieAutorise ? '' : 'none';
     AtelierExercice.libellerCadreRemediation(estEval);
+    // v0.61.1 (C1) — cadre « Sujet C — rattrapage » : série EV seulement.
+    const cadreC = this.$('cadre-sujet-c');
+    if (cadreC) cadreC.style.display = estEval ? '' : 'none';
 
     // Le contenu (champs et toggle de cadre de réponse) ne s'affiche
     // que si la case est cochée.
@@ -717,7 +731,7 @@ class AtelierExercice extends AtelierEditeur {
     const version = mk('atl-exercice-rendu-version', 'Version (modèle Fiches)',
                        [['eleve', 'Élève'], ['corrigee', 'Corrigée']]);
     const sujet = mk('atl-exercice-rendu-sujet', 'Sujet (évaluation par compétence)',
-                     [['A', 'Sujet A'], ['B', 'Sujet B']]);
+                     AtelierExercice.CHOIX_SUJETS);
     const status = conteneur.querySelector('[id$="-rendu-status"]');
     conteneur.insertBefore(version, status);
     conteneur.insertBefore(sujet, status);
@@ -875,6 +889,9 @@ AtelierExercice.lireMention = function (el) {
   const v = el && el.value;
   return v === 'F' ? 'F' : 'O';
 };
+
+// v0.61.1 (C3) — Sujets du rendu d'un exercice d'évaluation (C = rattrapage).
+AtelierExercice.CHOIX_SUJETS = [['A', 'Sujet A'], ['B', 'Sujet B'], ['C', 'Sujet C (rattrapage)']];
 
 // v0.52.2 — Libellés du cadre « Remédiation » : « Sujet B » pour une
 // évaluation, libellés historiques sinon.

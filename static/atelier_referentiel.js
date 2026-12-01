@@ -1041,8 +1041,11 @@ async function atelRefMajDonneesVerrouillees(refId, etat) {
                  + `<span style="color:#888">(${d.type_document})</span></li>`);
       }
     }
+    // v0.61.0 (P2) — date de la copie figée (celle de la publication).
+    const le = trace.date_figeage && typeof atelRefDateLisible === 'function'
+      ? ` — figés le ${atelRefDateLisible(trace.date_figeage)}` : '';
     zonePdfs.innerHTML = liens.length
-      ? `<strong>PDFs verrouillés (${liens.length}) :</strong>`
+      ? `<strong>PDFs verrouillés (${liens.length})${le} :</strong>`
         + `<ul>${liens.join('')}</ul>`
       : `<em>Aucun PDF verrouillé.</em>`;
   }
@@ -1580,10 +1583,17 @@ function atelRefDocumentCadreHtml(doc, editable) {
   // v0.13.6.5.1 — Badge d'état effectif + bouton Tester + zone progression
   const etat = doc.etat_effectif || 'non_compile';
   const badge = atelRefBadgeEtat(etat);
-  const boutonTester = (editable && actif)
+  // v0.61.0 (P4) — « Tester » aussi pour un référentiel verrouillé ou utilisé
+  // (le serveur l'accepte, sauf structure du niveau archivée) : il recompile la
+  // version ACTIVE depuis l'atelier ; la copie figée au verrouillage (publiée)
+  // ne change pas — c'est dit sous le document.
+  const vp = doc.versions_pdf || null;
+  const testable = editable || !!(vp && vp.figee && vp.recompilable);
+  const boutonTester = (testable && actif)
     ? `<button class="btn-sm"
                onclick="atelRefCompilerDoc('${doc.id}')"
                ${etat === 'en_cours' ? 'disabled' : ''}
+               title="${editable ? 'Compiler le document' : 'Recompiler la version active depuis l\'atelier (la version figée au verrouillage ne change pas)'}"
                style="font-size:11px;padding:2px 8px;margin-left:8px">
          ${etat === 'en_cours' ? 'Compilation…' : 'Tester'}
        </button>` : '';
@@ -1603,8 +1613,11 @@ function atelRefDocumentCadreHtml(doc, editable) {
     </div>`;
 
   // Lien vers PDF si compilé OK
-  const lienPdf = (etat === 'ok' || etat === 'perime')
-    ? atelRefLienPdf(doc) : '';
+  // v0.61.0 (P2) — quelle version est montrée et de quand (compilée le…,
+  // figée au verrouillage le…) ; pour un référentiel figé, les deux.
+  const lienPdf = (etat === 'ok' || etat === 'perime'
+                   || !!(vp && vp.figee && vp.figee.presente))
+    ? atelRefVersionsPdfHtml(doc) : '';
 
   // v0.13.6.5.1.1 — Bouton "Voir les erreurs" si état ko
   const boutonErreurs = (etat === 'ko')
@@ -1664,24 +1677,74 @@ function atelRefBadgeEtat(etat) {
 }
 
 
+// v0.61.0 (P2) — Date lisible (heure locale) d'une date du serveur : compile_date
+// « AAAA-MM-JJ HH:MM:SS » (UTC, CURRENT_TIMESTAMP) ou date ISO « …Z » de la trace.
+function atelRefDateLisible(d) {
+  if (!d) return '';
+  const iso = /[zZ]|[+-]\d\d:?\d\d$/.test(d) ? d : String(d).replace(' ', 'T') + 'Z';
+  const t = new Date(iso);
+  if (isNaN(t.getTime())) return String(d);
+  const z = (n) => String(n).padStart(2, '0');
+  return `${z(t.getDate())}/${z(t.getMonth() + 1)}/${t.getFullYear()} à `
+    + `${z(t.getHours())} h ${z(t.getMinutes())}`;
+}
+
+// v0.61.0 (P2) — Lignes « version compilée » et « version figée » d'un document,
+// chacune avec sa date et ses liens (?version=…&v=<date> : l'URL change à chaque
+// compilation, le navigateur ne peut pas montrer un PDF d'avant).
+function atelRefVersionsPdfHtml(doc) {
+  const vp = doc.versions_pdf || null;
+  if (!vp) return atelRefLienPdf(doc);
+  const lignes = [];
+  const c = vp.compilee || {};
+  const f = vp.figee || null;
+  if (c.presente) {
+    lignes.push(`<div class="atl-ref-version-pdf" data-version="compilee">`
+      + `<strong>${f ? 'Version compilée active' : 'Compilé'}</strong>`
+      + `${c.date ? ' le ' + atelRefDateLisible(c.date) : ''}`
+      + `${vp.montree === 'compilee' && f ? ' <em>(montrée par défaut)</em>' : ''} :`
+      + atelRefLienPdf(doc, 'compilee', c.date) + '</div>');
+  }
+  if (f && f.presente) {
+    lignes.push(`<div class="atl-ref-version-pdf" data-version="figee">`
+      + `<strong>Version figée</strong> au verrouillage`
+      + `${f.date ? ' le ' + atelRefDateLisible(f.date) : ''} (publiée) :`
+      + atelRefLienPdf(doc, 'figee', f.date) + '</div>');
+  }
+  if (f) {
+    lignes.push(`<div class="atl-ref-version-note" style="color:#7c4a03">`
+      + (vp.recompilable
+        ? '« Tester » recompile la version active depuis l\'atelier ; la version figée au '
+          + 'verrouillage (celle de la publication) ne change pas.'
+        : 'Structure du niveau archivée : la version figée fait foi, le document ne se '
+          + 'recompile plus.')
+      + '</div>');
+  }
+  if (!lignes.length) return atelRefLienPdf(doc);
+  return `<div style="font-style:normal;margin-top:3px">${lignes.join('')}</div>`;
+}
+
 // v0.32.4 — Renvoie le(s) lien(s) vers le(s) PDF(s) compilé(s). La détection
 // multi-cible est DYNAMIQUE (doc.cibles), pas par liste de types en dur : tout
 // document ayant plusieurs cibles (livret_sequence, planches de cartes,
 // évaluations…) affiche un lien par cible (avec ?cible=…), au lieu d'un lien
 // direct qui échouerait (« cible requise »).
-function atelRefLienPdf(doc) {
+function atelRefLienPdf(doc, version, date) {
   const refId = ATL_REF_SELECTION.id;
   const docId = doc.id;
   const baseUrl = `/api/referentiels/${encodeURIComponent(refId)}`
                 + `/documents/${encodeURIComponent(docId)}/pdf`;
   const cibles = doc.cibles || [];
+  // v0.61.0 (P2, P3) — version demandée et date dans l'URL (une URL par compilation).
+  const suite = (version ? `&version=${encodeURIComponent(version)}` : '')
+    + ((date || doc.compile_date) ? `&v=${encodeURIComponent(date || doc.compile_date)}` : '');
 
   if (cibles.length > 1) {
     // Un lien par cible (chaque cible = une séquence en général).
     const liens = cibles.map(c => {
       const id = (typeof c === 'string') ? c : (c.cible_id || c.id || '');
       const lib = (typeof c === 'string') ? c : (c.libelle || c.cible_id || id);
-      return `<a href="${baseUrl}?cible=${encodeURIComponent(id)}"
+      return `<a href="${baseUrl}?cible=${encodeURIComponent(id)}${suite}"
         target="_blank" rel="noopener"
         style="color:#1e40af;font-size:11px;margin:0 6px 0 0;white-space:nowrap">📄 ${escHtml(lib)}</a>`;
     }).join('');
@@ -1694,6 +1757,7 @@ function atelRefLienPdf(doc) {
     const id = (typeof c === 'string') ? c : (c.cible_id || c.id || '');
     if (id) url = `${baseUrl}?cible=${encodeURIComponent(id)}`;
   }
+  if (suite) url += (url.includes('?') ? '' : '?') + (url.includes('?') ? suite : suite.slice(1));
   return `
     <a href="${url}" target="_blank" rel="noopener"
        style="margin-left:8px;color:#1e40af">📄 Voir le PDF</a>`;

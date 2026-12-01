@@ -101,7 +101,10 @@ def test_d1_sans_marquage_mixte_le_sujet_sort_exactement_le_tex_de_la_v0_52_8(
         c.execute("UPDATE evaluations SET calculatrice=? WHERE id='E6'", (reglage,))
         c.commit()
     attendu = (DONNEES / f"e6_{scenario}_{sujet}_{version}.tex").read_text(encoding="utf-8")
-    assert _tex(app_6e, sujet=sujet, version=version) == attendu
+    # v0.61.1 (D1) — seul changement voulu : la durée en fin du sous-titre.
+    tex = _tex(app_6e, sujet=sujet, version=version)
+    assert " --- 20 min}" in tex
+    assert re.sub(r"(\\seqTitreEvalSix\{[^\n]*?) --- \d+ min\}", r"\1}", tex) == attendu
 
 
 def test_d1_cycle_4_marquage_mixte_sans_effet_meme_tex_qu_en_v0_52_8(app_6e):
@@ -144,7 +147,7 @@ def test_d2_partie_1_les_interdits_dans_leur_ordre_partie_2_les_autres_et_numero
     assert tex.count(r"\setcounter{seqExoEval}{0}") == 1
     # Mentions de calculatrice : celles des bandeaux, plus celle de C1 au sous-titre.
     assert re.findall(r"\\seqTitreEvalSix\{[^}]*\}\{([^}]*)\}", tex) == \
-        ["Séquence 1 --- Sujet A"] * 2
+        ["Séquence 1 --- Sujet A --- 20 min"] * 2              # v0.61.1 (D1) : durée
     assert "calculatrice interdite" not in tex
 
 

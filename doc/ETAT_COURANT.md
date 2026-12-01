@@ -5,7 +5,9 @@
 
 ## Version déployée
 
-**v0.60.3** (dernière livrée, delta par rapport à c2e104a « v0.60.2 » ; v0.60.2 déployée et poussée par Laurent). Paquet : `seqenseigne-style6e` v0.16, `seqenseigne-data` v1.2. Historique complet : `doc/redemarrage_v0_*.md`.
+**v0.61.1** (dernière livrée, delta par rapport à 42d8eee « v0.61 » ; ce commit ne contenait que trois fichiers de documentation posés à la racine, **sans le code de la v0.61.0** : le zip v0.61.1 contient donc aussi les fichiers de la v0.61.0, et `MANIFEST_SUPPRESSIONS.md` retire les doublons de la racine). Paquet inchangé : `seqenseigne-style6e` v0.16, `seqenseigne-data` v1.2. Historique complet : `doc/redemarrage_v0_*.md`.
+
+**Ordre décidé (25 novembre)** : v0.61.1 (restes rapides) → référentiel de 3e → suivi de classe (progressions).
 
 ## Chantier en cours : référentiel de 6e (v0.52)
 
@@ -396,6 +398,38 @@ remplacé par 10 séquences groupées en 6 thèmes (A à F).
 - **À faire par Laurent (v0.60.3)** : copier les `.dtx`/`.sty` de `appli\paquet` dans
   `reference\paquet` avant toute compilation, puis « Tester » le livret de séquence et les
   corrigés enseignant du référentiel de 4e 2027-2028.
+- v0.61.0 livrée (19 novembre) : **atelier Encarts** — les encarts du livret deviennent des
+  atomes (état, validation, lecture seule une fois validés) avec un atelier comme les autres
+  (filtres partie, objectif, type, état ; sélection multiple, validation groupée, Rendu PDF
+  élève / corrigé) ; place « après tel élément » du livret, désigné par son identifiant
+  (résiste aux renumérotations), fin d'objectif par défaut et en repli (avertissement) ;
+  corrigé permis pour tous les types ; migration sans changement de sortie
+  (`outils/migrer_encarts_atomes.py`, ou au démarrage) ; import : clé `apres`, encart validé
+  jamais modifié ; ligne « Encarts du livret » retirée de l'assemblage ; encarts comptés dans
+  la validation des référentiels Fiches. **PDF du référentiel** : version montrée datée
+  (compilée le… / figée au verrouillage le…), les deux pour un référentiel verrouillé,
+  « Tester » possible (version active seulement), `Cache-Control: no-cache` sur tous les PDF.
+  Détails : `doc/redemarrage_v0_61_0.md`.
+- **À faire par Laurent (v0.61.0)** : essai à blanc puis `--apply` de
+  `outils/migrer_encarts_atomes.py`, puis valider les encarts de 4e (en cours) avec leurs
+  séquences ; vérifier dans « Documents à publier » l'état et la date du livret de 6e.
+- v0.61.1 livrée (25 novembre) : **sujet C de rattrapage** pour chaque évaluation (pas les
+  tests courts) — colonnes `exercices.sujet_c_enonce` / `sujet_c_corrige` (migration au
+  démarrage ou `outils/migrer_sujet_c.py`), cadre « Sujet C — rattrapage » de l'atelier
+  Exercice (série EV), sélecteur C des rendus (élève / corrigé), état du sujet C et
+  avertissement (jamais un refus) à la validation, option C du document « Évaluations »,
+  séance en C (tests courts en B), tout-compiler `…_C_eleve/corrige`, import `"sujet": "C"`
+  (`W/col4/FORMAT_SUJET_C.md`) ; **durée** sur chaque sujet ; **planches de cartes par
+  partie** ; tests courts retirés du document « Évaluations » quand « Tests courts » est
+  publié ; **mode de mise en route** dans l'éditeur d'un externe ; **encarts** dans la
+  Recherche et le rendu par lot ; **cartes réactivées** (clé `cartes_reactivees` des lots
+  de 4e, rattachement sans copie ; cadre « Objectifs rattachés (tous niveaux) » de l'atelier
+  Carte). Format d'échange inchangé. Détails : `doc/redemarrage_v0_61_1.md`.
+- **À faire par Laurent (v0.61.1)** : supprimer les trois doublons de la racine
+  (`MANIFEST_SUPPRESSIONS.md`) ; `outils/migrer_sujet_c.py` (essai à blanc puis `--apply`) ;
+  réimport des lots qui ont reçu des sujets C et des cartes réactivées (essai à blanc,
+  repasser en cours ce qu'il liste — dont les copies de cartes remplacées —, `--apply`,
+  revalider).
 - **À faire par Laurent (4e)** : ranger les activités de découverte sous « Cours »
   (`outils/migrer_ae_cours.py`, séquences repassées en cours).
 - **À faire par Laurent** : la création des référentiels 2027 en codes A1 (6e :

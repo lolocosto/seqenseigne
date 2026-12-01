@@ -484,7 +484,16 @@ def api_valider(eval_id):
             ev = svc.valider_evaluation(conn, eval_id)
         except EvaluationErreur as e:
             return _erreur_metier(e)
-    return jsonify({"evaluation": ev})
+        avert = _avertissements_validation(conn, eval_id)            # v0.61.1 (C5)
+    return jsonify({"evaluation": ev, "avertissements": avert})
+
+
+def _avertissements_validation(conn, eval_id) -> list:
+    """v0.61.1 (C5) — Avertissements d'une validation réussie (jamais un
+    refus) : sujet C (rattrapage) absent ou incomplet."""
+    from services import sujet_c as sc
+    a = sc.avertissement(conn, eval_id)
+    return [a] if a else []
 
 
 @bp.route("/api/evaluations/<eval_id>/devalider", methods=["POST"])
@@ -517,6 +526,8 @@ def api_etat(eval_id):
             if ev["etat_code"] != cible:
                 ev = (svc.valider_evaluation(conn, eval_id) if cible == "valide"
                       else svc.devalider_evaluation(conn, eval_id))
+            avert = (_avertissements_validation(conn, eval_id)        # v0.61.1 (C5)
+                     if cible == "valide" else [])
         except svc.ValidationPedagogiqueErreur as e:
             raisons = (getattr(e, "details", None) or {}).get("raisons") or []
             return jsonify({"error": "validation impossible",
@@ -525,7 +536,7 @@ def api_etat(eval_id):
                                         for r in raisons]}), 400
         except EvaluationErreur as e:
             return _erreur_metier(e)
-    return jsonify({"evaluation": ev})
+    return jsonify({"evaluation": ev, "avertissements": avert})
 
 
 # ═════════════════════════════════════════════════════════════════════════════

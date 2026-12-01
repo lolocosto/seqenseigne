@@ -57,7 +57,10 @@ from services.cartes_automatisme import lister_cartes
 
 # v0.60.1 (C11) — cartes mentales de partie (une par partie, version élève comme
 # l'onglet Rendu PDF de leur atelier).
-TYPES_VALIDES = ('notion', 'methode', 'exercice', 'fiche', 'carte', 'carte_mentale')
+# v0.61.1 (R2) — encarts du livret (atomes depuis la v0.61.0), version élève
+# comme l'onglet Rendu PDF de leur atelier.
+TYPES_VALIDES = ('notion', 'methode', 'exercice', 'fiche', 'carte', 'carte_mentale',
+                 'encart')
 
 # v0.53.0 (B1) — Niveaux et séquences acceptés par le filtre. Avant :
 # ('N10', 'N11', 'N12') et `S` + deux chiffres, d'où l'erreur « niveau
@@ -90,7 +93,8 @@ def sequence_valide(code: str) -> bool:
 # Ordre de traitement à l'intérieur d'une (niveau, séquence)
 # v0.18.0 — fiche et carte ajoutées (même mécanisme : generer_tex_par_type +
 # compiler_atome avec cache). Cours d'abord, puis fiches, puis cartes.
-ORDRE_TYPES = ('notion', 'methode', 'exercice', 'fiche', 'carte', 'carte_mentale')
+ORDRE_TYPES = ('notion', 'methode', 'exercice', 'fiche', 'carte', 'carte_mentale',
+               'encart')                                    # v0.61.1 (R2)
 
 # Statuts retournés par iter_compilation pour chaque atome
 STATUT_SUCCES = 'succes'
@@ -354,6 +358,34 @@ def recenser_atomes(store, filtre: Filtre | None = None) -> list[Atome]:
                 identifiant=f"{data['niveau']}/{data['sequence']}/CM partie {data['num']}",
                 titre=data['titre'], data=data))
 
+    # Encarts du livret (v0.61.1, R2) : atomes de l'atelier « Encarts ».
+    if not f.type or f.type == 'encart':
+        from services import encarts as _enc
+        from services.mises_en_route_6e import hors_principal
+        with store._conn() as conn:
+            rows = []
+            if _enc.table_presente(conn) and _enc.est_atome(conn):
+                where, params = [], []
+                if f.niveau:
+                    where.append("s.niveau = ?"); params.append(f.niveau)
+                if f.sequence:
+                    where.append("s.sequence_code = ?"); params.append(f.sequence)
+                sql = _enc._SELECT_ATELIER + (" WHERE " + " AND ".join(where) if where else "")
+                sql += " ORDER BY s.niveau, s.sequence_code, p.numero, COALESCE(o.code, 'zz'), e.ordre, e.id"
+                rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+        rang = 0
+        for e in rows:
+            e['niveau'], e['sequence'] = e.pop('niveau_sn'), e.pop('sequence_sn')
+            if hors_principal(e['sequence']):
+                continue
+            rang += 1
+            data = {'id': e['id'], 'titre': e.get('titre') or '', 'num': rang,
+                    'niveau': e['niveau'] or '', 'sequence': e['sequence'] or ''}
+            atomes.append(Atome(
+                type='encart', id=e['id'], niveau=data['niveau'], sequence=data['sequence'],
+                identifiant=f"{data['niveau']}/{_enc.code_place(e)}/Encart {int(e.get('ordre') or 0)}",
+                titre=data['titre'] or _enc.TYPES.get(e.get('type') or '', ''), data=data))
+
     # Tri global : (niveau_zzz, sequence_zzz, ordre_type, num)
     # Les chaînes vides triées en fin via remplacement par '\uffff' (max str).
     def cle(a: Atome):
@@ -373,7 +405,7 @@ def recenser_atomes(store, filtre: Filtre | None = None) -> list[Atome]:
         if a.type == 'fiche':
             num = a.data.get('num_fiche') or 0
             return (niv, seq, ordre_type, 0, num)
-        if a.type in ('carte', 'carte_mentale'):
+        if a.type in ('carte', 'carte_mentale', 'encart'):
             num = a.data.get('num') or 0
             return (niv, seq, ordre_type, 0, num)
         # notion
@@ -470,7 +502,11 @@ def compiler_un_atome(
 
     # 2. Génération du .tex.
     try:
-        if atome.type == 'carte_mentale':                          # v0.60.1 (C11)
+        if atome.type == 'encart':                                 # v0.61.1 (R2)
+            from services.encarts import generer_tex_encart
+            tex = generer_tex_encart(conn, atome.id, 'eleve', tikz_libraries=tikz_libraries,
+                                     tblr_libraries=tblr_libraries)
+        elif atome.type == 'carte_mentale':                        # v0.60.1 (C11)
             from services.cartes_mentales import generer_cartes_mentales_6e
             tex = generer_cartes_mentales_6e(
                 conn, atome.niveau, atome.sequence,

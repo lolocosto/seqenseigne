@@ -200,6 +200,9 @@ def contenu(conn, niveau: str, type_ref: str | None, gabarit: str | None = None,
         "cartes_automatisme": avec_cartes,                                  # v0.59.0
         "nb_cartes": nc["total"] if nc else 0,
         "cartes_non_valides": nc["non_valides"] if nc else 0,
+        # v0.61.0 — encarts du livret (atomes du modèle Fiches, principal).
+        "nb_encarts": atomes["total"].get("encarts", 0),
+        "encarts_non_valides": atomes["non_valides"].get("encarts", 0),
     }
 
 

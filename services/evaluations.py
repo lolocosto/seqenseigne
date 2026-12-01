@@ -338,6 +338,14 @@ def avec_deux_parties(conn: sqlite3.Connection, d: dict | None) -> dict | None:
         d.update(ev2.resume(conn, d["id"]))
     except sqlite3.OperationalError:
         pass
+    # v0.61.1 (C5) — sujet C (rattrapage) : exercices rédigés et
+    # avertissement (jamais un refus).
+    try:
+        from services import sujet_c as sc
+        d["sujet_c"] = sc.etat_evaluation(conn, d["id"])
+        d["sujet_c_avertissement"] = sc.avertissement(conn, d["id"])
+    except sqlite3.OperationalError:
+        pass
     d["deux_parties"] = False
     d["duree_partie1_auto"] = None
     try:

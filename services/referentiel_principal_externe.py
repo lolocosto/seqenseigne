@@ -43,6 +43,7 @@ Règles (validées) :
 """
 
 from __future__ import annotations
+import sqlite3
 import uuid
 from datetime import date
 from pathlib import Path
@@ -335,7 +336,18 @@ def lire(conn, rid: str, aujourd_hui: date | None = None) -> dict:
             "themes": themes, "alertes_themes": alertes_themes,
             "couleurs_themes": [{"code": c, "libelle": l} for c, l in COULEURS_THEMES],
             "sequences": seqs, "documents_annuels": _fichiers(conn, rid, "", 0),
-            "alertes": alertes}
+            "alertes": alertes,
+            # v0.61.1 (M1) — mode de mise en route saisissable dans l'éditeur.
+            "mise_en_route": _mise_en_route(conn, rid)}
+
+
+def _mise_en_route(conn, rid: str) -> dict:
+    from services import mise_en_route_referentiel as mer
+    try:
+        return mer.editeur(conn, rid)
+    except sqlite3.Error:
+        return {"mode": "", "mer": "", "libelle": mer.LIBELLES[""], "modifiable": False,
+                "mers": [], "type_ref": ""}
 
 
 def _fichiers(conn, rid, seq_code, partie_numero) -> list[dict]:

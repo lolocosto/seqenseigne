@@ -46,8 +46,12 @@ from dataclasses import dataclass
 
 _VERSIONS = (("eleve", "élève", {"version": "eleve"}),
              ("corrige", "corrigé", {"version": "corrigee"}))
-_SUJETS_VERSIONS = tuple((f"{s}_{suf}", f"sujet {s}, {lib}", {"sujet": s, **o})
-                         for s in ("A", "B") for suf, lib, o in _VERSIONS)
+# v0.61.1 (C3, C4) — sujet C (rattrapage) après A et B ; pas pour un test
+# court (filtré dans `documents_a_compiler`).
+_SUJETS_VERSIONS = tuple((f"{s}_{suf}",
+                          ("sujet C (rattrapage)" if s == "C" else f"sujet {s}") + f", {lib}",
+                          {"sujet": s, **o})
+                         for s in ("A", "B", "C") for suf, lib, o in _VERSIONS)
 _UNIQUE = (("", "", {}),)
 
 
@@ -146,6 +150,9 @@ DOCUMENTS_SEQUENCE_FICHES_CARTES = (
     DocumentSequence("tests_courts_6e", "test_court_p{partie}", "Test court",
                      (("corrige", "corrigé (cartes évaluées)", {"version": "corrigee"}),),
                      portee="tests_courts"),
+    # v0.61.1 (P1) — planches de cartes de chaque partie qui en a.
+    DocumentSequence("planches_parties_6e", "cartes_planches_p{partie}",
+                     "Planches de cartes", portee="parties"),
 )
 
 TABLES = {"sixieme": (DOCUMENTS_SEQUENCE_FICHES, EXCLUS_FICHES),
@@ -242,6 +249,11 @@ def _instances(conn, niveau: str, sequence: str, ligne: DocumentSequence,
                         f"{ligne.libelle} partie {c['partie']} : {_titre(c)}".rstrip(" :"),
                         {**base, "eval_id": c["eval_id"]}))
         return out
+    if ligne.portee == "parties":                                 # v0.61.1 (P1)
+        from services.livret_cartes_planches import parties_avec_cartes
+        return [(ligne.racine.format(partie=n), f"{ligne.libelle} partie {n}",
+                 {**base, "partie": n, "perimetre": "objectifs"})
+                for n in parties_avec_cartes(conn, niveau, sequence)]
     if ligne.portee == "serie":
         out = []
         for c in rdc._cibles_documents_6e(conn, niveau, ligne.type_document):
@@ -269,6 +281,10 @@ def documents_a_compiler(conn, niveau: str, sequence: str, gabarit: str,
     for ligne in table(gabarit, cartes):
         for racine, libelle, cible in _instances(conn, niveau, sequence, ligne, perimetre):
             for suffixe, lib_decl, options in ligne.declinaisons:
+                if options.get("sujet") == "C" and cible.get("eval_id"):
+                    from services.sujet_c import sujet_valide_pour      # v0.61.1 (C4)
+                    if not sujet_valide_pour(conn, cible["eval_id"], "C"):
+                        continue
                 nom = f"{pre}_{racine}" + (f"_{suffixe}" if suffixe else "") + ".pdf"
                 out.append({"nom": nom,
                             "libelle": libelle + (f" — {lib_decl}" if lib_decl else ""),

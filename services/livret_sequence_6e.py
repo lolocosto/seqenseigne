@@ -63,6 +63,7 @@ from services.latex_rendu_atome import (
     Atome, detecter_options_paquet, detecter_paquets_tex_manquants,
 )
 from services.paquet_parseur import extraire_utilisations
+from services.encarts import Placeur, ids_objectif, ids_partie          # v0.61.0 (A2)
 from services.preambule_atome import construire_preambule
 
 # L5 — Géométrie des documents de l'équipe de 6e : celle que pose
@@ -229,11 +230,12 @@ def lire_sequence_6e(conn: sqlite3.Connection, niveau: str, sequence_code: str) 
         p["carte"] = cartes.get(p["numero"])
     # v0.59.2 (E3) — encarts (« Le saviez-vous ? »…) : clés ajoutées seulement
     # quand la séquence en a (sinon structure et .tex inchangés).
+    # v0.61.0 (A2) — listes d'encarts placés par leur ancre (corps_livret).
     from services.encarts import encarts_de_sequence, repartir
     rep = repartir(encarts_de_sequence(conn, niveau, sequence_code))
     for p in parties:
         if rep["partie"].get(p["numero"]):
-            p["encarts_fin"] = rep["partie"][p["numero"]]
+            p["encarts"] = rep["partie"][p["numero"]]
         for o in p["objectifs"]:
             d = rep["objectif"].get((p["numero"], o["code"]))
             if d:
@@ -472,15 +474,22 @@ def corps_livret(seq: dict, opts: dict, numeros: "_Numeros | None" = None) -> li
     remeds_fin: list = []
     for p in seq["parties"]:
         premier = True
+        # v0.61.0 (A2) — encarts de la partie placés par leur ancre (début,
+        # après une activité ou une fiche de la partie, fin = avant la carte
+        # mentale, après la carte mentale).
+        pl_p = Placeur(p.get("encarts") or [], ids_partie(p))
         L.append(r"\clearpage")
         L.append(r"\begin{center}{\Large\bfseries\color{seqSixVert}Partie %d}\end{center}"
                  % p["numero"])
-        if opts["inclure_activites"]:
-            for ex in p["activites"]:
+        pl_p.debut(L)
+        for ex in p["activites"]:
+            if opts["inclure_activites"]:
                 _emettre_activite(L, ex)
                 N.noter_activite(ex)
+            pl_p.apres(L, ex["id"])
         for f in p["fiches"]:
             _emettre_fiche(L, f)
+            pl_p.apres(L, f["id"])
         # Le premier objectif suit le titre de partie (et ses activités, L1)
         # sur la même page ; chaque objectif suivant ouvre une page.
         for o in p["objectifs"]:
@@ -490,16 +499,22 @@ def corps_livret(seq: dict, opts: dict, numeros: "_Numeros | None" = None) -> li
                 L.append(r"\needspace{15\baselineskip}")
             premier = False
             L.append(r"\seqBandeauCapacite{%s-%s}{%s}" % (seq["code"], o["code"], o["nom"]))
-            enc = o.get("encarts") or {}                              # v0.59.2 (E3)
-            if opts["inclure_activites"]:
-                for ex in o["activites"]:
+            # v0.59.2 (E3), v0.61.0 (A2) — encarts de l'objectif : après
+            # l'élément désigné (une activité non imprimée garde sa place ; un
+            # exercice de série E non incluse renvoie l'encart en fin
+            # d'objectif), sinon en fin d'objectif.
+            hors = ([x["id"] for x in o["series"].get("E") or []]
+                    if not opts["inclure_serie_E"] else [])
+            pl = Placeur(o.get("encarts") or [], ids_objectif(o), hors)
+            pl.debut(L)
+            for ex in o["activites"]:
+                if opts["inclure_activites"]:
                     _emettre_activite(L, ex)
                     N.noter_activite(ex)
-            if enc.get("apres_activite"):
-                emettre_encarts(L, enc["apres_activite"])
+                pl.apres(L, ex["id"])
             for f in o["fiches"]:
                 _emettre_fiche(L, f)
-            apres_exo = list(enc.get("apres_exercice") or [])
+                pl.apres(L, f["id"])
             for serie, titre in TITRES_SERIES:
                 if serie == "E" and not opts["inclure_serie_E"]:
                     continue
@@ -514,18 +529,9 @@ def corps_livret(seq: dict, opts: dict, numeros: "_Numeros | None" = None) -> li
                     if ((ex.get("remed_enonce") or "").strip()
                             and opts["remediations"] == "apres_exercice"):
                         N.noter_remediation(ex)
-                    if apres_exo:
-                        ici = [e for e in apres_exo if _encart_apres(e, ex)]
-                        if ici:
-                            emettre_encarts(L, ici)
-                            apres_exo = [e for e in apres_exo if e not in ici]
-            # Exercice de référence absent du livret (série E non incluse…) :
-            # l'encart passe en fin d'objectif.
-            fin_obj = apres_exo + list(enc.get("fin_objectif") or [])
-            if fin_obj:
-                emettre_encarts(L, fin_obj)
-        if p.get("encarts_fin"):                                      # v0.59.2 (E3)
-            emettre_encarts(L, p["encarts_fin"])
+                    pl.apres(L, ex["id"])
+            pl.fin(L)
+        pl_p.fin(L, [p["carte"]["id"]] if p.get("carte") else ())
         # v0.55.0 (CM-LIVRET) — carte mentale en fin de partie, après les
         # exercices, sur une nouvelle page (à compléter dans le livret élève,
         # complète dans le livret corrigé : \seqVersionCorrigee) ; une partie
@@ -533,6 +539,7 @@ def corps_livret(seq: dict, opts: dict, numeros: "_Numeros | None" = None) -> li
         if p.get("carte"):
             from services.cartes_mentales import emettre
             emettre(L, p["carte"], p["numero"])
+            pl_p.apres(L, p["carte"]["id"])
     if remeds_fin:
         L.append(r"\clearpage")
         L.append(r"\begin{center}{\Large\bfseries\color{seqSixVert}Remédiations}\end{center}")
@@ -540,17 +547,6 @@ def corps_livret(seq: dict, opts: dict, numeros: "_Numeros | None" = None) -> li
             _emettre_remediation(L, ex)
             N.noter_remediation(ex)
     return L
-
-
-def _encart_apres(encart: dict, ex: dict) -> bool:
-    """v0.59.2 — l'encart suit-il cet exercice ? (identifiant résolu à
-    l'import, sinon code du lot « F03 » = série interne + numéro)."""
-    if encart.get("exercice_id"):
-        return encart["exercice_id"] == ex.get("id")
-    try:
-        return encart.get("exercice") == f"{ex.get('serie_code')}{int(ex.get('num')):02d}"
-    except (TypeError, ValueError):
-        return False
 
 
 def emettre_encarts(L: list, encarts: list) -> None:

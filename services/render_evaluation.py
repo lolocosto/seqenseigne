@@ -38,6 +38,7 @@ Cf. doc/finalisation_paquet_v0_13_5_2.md pour le contrat des macros et
 environnements (paquet seqenseigne-core-eval).
 """
 from __future__ import annotations
+import re
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -521,7 +522,10 @@ def generer_tex_evaluation(
 #     commence sur une nouvelle feuille. Sinon : .tex de la v0.52.8, au
 #     caractère près.
 
-from services.gabarits_documents import CALCULATRICE_6E, SUJETS_6E  # noqa: E402
+from services.gabarits_documents import CALCULATRICE_6E  # noqa: E402
+# v0.61.1 (C3, C4) — trois sujets pour une évaluation (C = rattrapage) ; un test
+# court n'en a que deux (refus de « C » dans `generer_tex_evaluation_6e`).
+from services.sujet_c import SUJETS_EVALUATION as SUJETS_6E  # noqa: E402
 _MENTION_CALCULATRICE = {"interdite": "calculatrice interdite",
                          "autorisee": "calculatrice autorisée",
                          "non_precisee": "",
@@ -604,7 +608,7 @@ def structure_evaluation_6e(conn: sqlite3.Connection, evaluation_id: str) -> dic
     seqs = [e["sequence"] for e in exos if e.get("sequence")]
     sequence = max(set(seqs), key=seqs.count) if seqs else ""
     return {"titre": (ev.get("titre") or "").strip() or "Évaluation", "niveau": ev["niveau"],
-            "sequence": sequence,
+            "sequence": sequence, "id": evaluation_id,                  # v0.61.1 (D1)
             "objectifs": [{"id": o["id"], "etiquette": etiquette[o["id"]],
                            "points": points_obj[o["id"]]} for o in objectifs],
             "exercices": sortie, "bonus": bonus,
@@ -697,10 +701,17 @@ def bandeau_partie_6e(partie: int, duree: int | None = None) -> str:
 
 
 def _lignes_exercice_6e(conn, e: dict, opts: dict) -> list[str]:
-    """Lignes d'un exercice du sujet (A ou B), comme en v0.52.8."""
+    """Lignes d'un exercice du sujet (A ou B), comme en v0.52.8.
+    v0.61.1 (C1) — sujet C : colonnes `sujet_c_enonce` / `sujet_c_corrige`."""
     L: list[str] = []
     atome = charger_atome(conn, "exercice", e["exercice_id"])
-    if opts["sujet"] == "B":
+    if opts["sujet"] == "C":
+        from services import sujet_c as sc
+        brut, corrige = sc.lire(conn, e["exercice_id"])
+        titre, enonce = sc.titre_et_enonce(brut, e["titre"])
+        if not enonce.strip():
+            enonce = r"\emph{Sujet C non rédigé.}"
+    elif opts["sujet"] == "B":
         titre, enonce = _sujet_b(getattr(atome, "remed_enonce", "") or "", e["titre"])
         corrige = getattr(atome, "remed_corrige", "") or ""
         if not enonce.strip():
@@ -716,6 +727,25 @@ def _lignes_exercice_6e(conn, e: dict, opts: dict) -> list[str]:
     if corrige.strip():
         L.append(r"\seqLocExplication{" + corrige.strip() + "}")
     return L
+
+
+# v0.61.1 (D1, D2) — Durée affichée sur chaque sujet d'une évaluation (A, B, C) :
+# « --- 30 min » en fin de sous-titre, la durée retenue de l'évaluation (réglée
+# dans l'atelier, sinon 10 min par objectif évalué : celle de l'en-tête de la
+# séance d'évaluation et du module Évaluations). Rien pour un test court (ni
+# pour un test de mise en route) ; rien non plus quand le titre de l'évaluation
+# porte déjà une durée (« … --- 20 min ») : pas de doublon.
+RE_DUREE_TITRE = re.compile(r"\d+\s*min\b")
+
+
+def mention_duree(conn: sqlite3.Connection, st: dict) -> str:
+    """« 30 min » ou '' (test court, titre qui porte déjà une durée)."""
+    from services import evaluations_v2 as ev2
+    if RE_DUREE_TITRE.search(st.get("titre") or ""):
+        return ""
+    if ev2.type_evaluation(conn, st["id"]) == "test_court":
+        return ""
+    return f"{ev2.duree(conn, st['id'], 'evaluation')} min"
 
 
 def corps_evaluation_6e(conn: sqlite3.Connection, st: dict, opts: dict,
@@ -739,9 +769,11 @@ def corps_evaluation_6e(conn: sqlite3.Connection, st: dict, opts: dict,
                          if est_sequence_mer(st["sequence"])
                          else f"Séquence {libelle_numero(st['sequence'], numero)}"
                          if numero else "")
+    from services.sujet_c import LIBELLE_COURT as _LIB_C              # v0.61.1 (C3)
     sous_titre = " --- ".join(x for x in (
-        sequence_affichee, f"Sujet {opts['sujet']}",
-        _MENTION_CALCULATRICE[opts["calculatrice"]] if decoupage is None else "") if x)
+        sequence_affichee, _LIB_C if opts["sujet"] == "C" else f"Sujet {opts['sujet']}",
+        _MENTION_CALCULATRICE[opts["calculatrice"]] if decoupage is None else "",
+        mention_duree(conn, st) if st.get("id") else "") if x)
     colonnes = [f"{o['etiquette']}/{{{_points(o['points'])}}}" for o in st["objectifs"]]
     if st["bonus"]:
         colonnes.append(f"Bonus/{{{_points(st['bonus'])}}}")
@@ -810,6 +842,9 @@ def generer_tex_evaluation_6e(conn: sqlite3.Connection, evaluation_id: str,
         from services.marqueurs_exercices import calculatrice_evaluation
         opts["calculatrice"] = calculatrice_evaluation(conn, evaluation_id)["valeur"]
     st = structure_evaluation_6e(conn, evaluation_id)
+    from services import sujet_c as sc                               # v0.61.1 (C4)
+    if not sc.sujet_valide_pour(conn, evaluation_id, opts["sujet"]):
+        raise Evaluation6eErreur("pas de sujet C pour un test court (sujets A et B)")
     from services.livret_sequence_6e import niveau_court
     titre = f"Évaluation {niveau_court(conn, st['niveau'])} — {st['titre']} — sujet {opts['sujet']}"
     # v0.52.9 (D1) — le découpage ne dépend que du marquage des exercices :

@@ -97,6 +97,7 @@ from routes.bascule import bp as bp_bascule  # v0.51.12
 from routes.api_boite import bp as bp_api_boite  # v0.51.16
 from routes.api_client import bp as bp_api_client  # v0.51.16
 from routes.progression_rituels import bp as bp_progression_rituels  # v0.60.0
+from routes.encarts import bp as bp_encarts  # v0.61.0
 
 def create_app(data_dir: Path | None = None, profil: str | None = None) -> Flask:
     """
@@ -163,12 +164,27 @@ def create_app(data_dir: Path | None = None, profil: str | None = None) -> Flask
                bp_depot,  # v0.51.9
                bp_bascule,  # v0.51.12
                bp_api_boite, bp_api_client,  # v0.51.16
-               bp_progression_rituels):  # v0.60.0
+               bp_progression_rituels,  # v0.60.0
+               bp_encarts):  # v0.61.0
         # v0.51.0 — Un blueprint étranger au profil n'est pas enregistré.
         if profils.blueprint_enregistre(bp.name, profil):
             app.register_blueprint(bp)
     # v0.51.0 — Garde de profil sur les routes restantes (no-op en complet).
     profils.installer_garde(app, profil)
+
+    # ── v0.61.0 (P1) — PDF servis : toujours revalidés par le navigateur ──────
+    # Signalement du 19 novembre (livret de 6e du référentiel sans les filets
+    # noirs du même livret compilé dans l'atelier) : la même URL sert un PDF qui
+    # change à chaque compilation. `send_file` (Flask ≥ 2) pose déjà
+    # « no-cache » et un ETag, mais pas les PDF rendus en mémoire (ateliers,
+    # évaluations, plans de travail, vue d'ensemble) ni une version de Flask qui
+    # mettrait un max-age : tout PDF part avec « Cache-Control: no-cache »
+    # (le navigateur redemande, l'ETag éventuel évite de retransférer).
+    @app.after_request
+    def _pdf_sans_cache(rep):
+        if rep.mimetype == "application/pdf":
+            rep.headers["Cache-Control"] = "no-cache"
+        return rep
 
     # ── Page principale ───────────────────────────────────────────────────────
     @app.route("/")
