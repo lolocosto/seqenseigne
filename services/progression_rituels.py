@@ -19,9 +19,12 @@ référentiel (il ne change ni sa validation ni sa publication).
 Décisions :
 
   - **P1 Semaines** — une partie dure le nombre de semaines saisi, sinon
-    ⌈séances de la partie / 3⌉ (3 séances d'apprentissage par semaine, jamais
-    de demi-semaine), au moins 1. Les parties s'enchaînent sans trou à partir
-    de la semaine 1 ; l'année compte 30 semaines (réglable).
+    ⌈séances de la partie / séances par semaine⌉ (jamais de demi-semaine), au
+    moins 1. Les parties s'enchaînent sans trou à partir de la semaine 1.
+    v0.61.3 : rythme et longueur de l'année selon le niveau
+    (`services/rythme_niveau.py` : 3 séances d'apprentissage par semaine au
+    cycle 4, 4 en 6e ; 30 semaines, 28 en 3e), valeurs par défaut des
+    paramètres (réglables).
   - **P2 Cartes nouvelles** — cartes rattachées aux objectifs de la partie
     dont le niveau de création est le niveau du référentiel (ou vide) :
     rituel la semaine qui suit la fin de la partie.
@@ -61,6 +64,8 @@ CREATE TABLE IF NOT EXISTS progression_rituels (
 )"""
 
 PARAMETRES_DEFAUT = {
+    # P1 — valeurs du cycle 4 ; celles d'un niveau : parametres_defaut(niveau)
+    # (v0.61.3, services/rythme_niveau.py).
     "semaines_annee": 30,          # P1
     "seances_par_semaine": 3,      # P1 (séances d'apprentissage)
     "rappels": [1, 4],             # P3 (semaines après le rituel)
@@ -81,6 +86,16 @@ PARAMETRES_DEFAUT = {
     "delai_test_court": 2,
 }
 VALEURS_TESTS_COURTS = ("non_places", "seances")
+
+
+def parametres_defaut(niveau: str | None, type_ref: str | None = None) -> dict:
+    """v0.61.3 — paramètres par défaut d'un niveau : séances d'apprentissage par
+    semaine et semaines de l'année lues dans `services/rythme_niveau.py` (6e :
+    4 séances au principal ; 3e : 28 semaines)."""
+    from services import rythme_niveau as rythme
+    return {**PARAMETRES_DEFAUT,
+            "seances_par_semaine": rythme.seances_par_semaine(niveau, type_ref),
+            "semaines_annee": rythme.semaines_annee(niveau)}
 
 RE_LIGNE = re.compile(r"^\s*([A-Z]\d{1,2})\s*-\s*P?\s*(\d+)\s*(?:[:;,]?\s*(\d+)\s*(?:sem\w*)?)?\s*$",
                       re.IGNORECASE)
@@ -103,11 +118,11 @@ def migrer(conn) -> list[str]:
 
 
 def _ref(conn, ref_id: str) -> dict:
-    r = conn.execute("SELECT id, niveau FROM referentiel_niveaux WHERE id = ?",
+    r = conn.execute("SELECT id, niveau, type_ref FROM referentiel_niveaux WHERE id = ?",
                      (ref_id,)).fetchone()
     if r is None:
         raise ProgressionErreur(f"Référentiel introuvable : {ref_id}")
-    return {"id": r[0], "niveau": r[1]}
+    return {"id": r[0], "niveau": r[1], "type_ref": r[2] or "principal"}
 
 
 # ── Parties du référentiel ──────────────────────────────────────────────────
@@ -173,11 +188,11 @@ def texte_saisie(ordre: list[dict]) -> str:
 def lire(conn, ref_id: str) -> dict:
     """{referentiel_id, ordre, texte, parametres, mtime, parties}."""
     migrer(conn)
-    _ref(conn, ref_id)
+    ref = _ref(conn, ref_id)
     r = conn.execute("SELECT ordre, parametres, mtime FROM progression_rituels WHERE "
                      "referentiel_id = ?", (ref_id,)).fetchone()
     ordre = json.loads(r[0]) if r else []
-    params = dict(PARAMETRES_DEFAUT)
+    params = parametres_defaut(ref["niveau"], ref["type_ref"])
     if r:
         params.update(json.loads(r[1] or "{}"))
     return {"referentiel_id": ref_id, "ordre": ordre, "texte": texte_saisie(ordre),
@@ -234,8 +249,11 @@ def enregistrer(conn, ref_id: str, texte: str | None = None, ordre: list | None 
     if res["erreurs"]:
         raise ProgressionErreur("Ordre des parties invalide", res["erreurs"])
     actuel = lire(conn, ref_id)
-    params = {k: v for k, v in actuel["parametres"].items() if PARAMETRES_DEFAUT.get(k) != v}
+    ref = _ref(conn, ref_id)
+    defaut = parametres_defaut(ref["niveau"], ref["type_ref"])        # v0.61.3
+    params = {k: v for k, v in actuel["parametres"].items() if defaut.get(k) != v}
     params.update(_valider_parametres(parametres or {}))
+    params = {k: v for k, v in params.items() if defaut.get(k) != v}   # défaut du niveau
     maintenant = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     conn.execute("INSERT INTO progression_rituels (referentiel_id, ordre, parametres, mtime) "
                  "VALUES (?,?,?,?) ON CONFLICT(referentiel_id) DO UPDATE SET "

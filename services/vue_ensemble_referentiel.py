@@ -1,4 +1,4 @@
-r"""services/vue_ensemble_referentiel.py — v0.59.2
+r"""services/vue_ensemble_referentiel.py — v0.59.2 (rythme par niveau : v0.61.3)
 
 Document « Vue d'ensemble du référentiel » (demande de Laurent du 17
 novembre 2026) : un document chapeau, pour l'enseignant, qui récapitule
@@ -23,25 +23,31 @@ Décisions (doc/redemarrage_v0_59_2.md) :
     « Notions et méthodes » ; jamais pour une mise en route, dont
     l'instantané range la somme de ses objectifs dans ce champ : RI4 ; ni
     pour un référentiel externe, même raison : v0.51.4).
-  - V4 Semaines — règle de Laurent : 3 séances = 1 semaine (6 = 2, 9 = 3).
-    Semaine arrondie au plus proche (demi au-dessus) ; une partie dont la
-    somme n'est pas un multiple de 3 est signalée (« * »), une partie sans
-    séance aussi (« séances à saisir »). Totaux en semaines = somme des
-    semaines des parties (une partie dure des semaines entières).
+  - V4 Semaines — règle de Laurent, selon le niveau (v0.61.3,
+    `services/rythme_niveau.py`) : cycle 4, 3 séances = 1 semaine (6 = 2,
+    9 = 3) ; 6e, 4 séances = 1 semaine au principal (8 = 2, 12 = 3 ; décision
+    du 3 décembre ; mises en route : règle d'avant). Semaine arrondie au plus proche (demi au-dessus) ; une partie
+    dont la somme n'est pas un multiple du rythme est signalée (« * »), une
+    partie sans séance aussi (« séances à saisir »). Totaux en semaines =
+    somme des semaines des parties (une partie dure des semaines entières).
   - V5 Référentiel figé — le document est **calculé à la volée** (route
     `…/vue-ensemble/rendu-pdf`, cache du compilateur) : aucun document figé,
     aucun fichier de `_verrouille/`, aucune empreinte ne change ; la ligne
     `vue_ensemble` n'est ajoutée qu'aux référentiels modifiables
     (`referentiel_documents.lister_documents`).
+  - V6 (v0.61.3) Référentiel figé dont l'atelier a d'autres séances que son
+    instantané (verrouillé avant l'import des séances) : le document le dit
+    et renvoie à « Actualiser les séances » (`services/seances_referentiel`).
 """
 
 from __future__ import annotations
 
 import sqlite3
-from decimal import ROUND_HALF_UP, Decimal
+from services import rythme_niveau as rythme
 
 TYPE_DOCUMENT = "vue_ensemble"
-SEANCES_PAR_SEMAINE = 3
+# Rythme du cycle 4 (défaut) ; celui d'un niveau : rythme_niveau (6e : 4).
+SEANCES_PAR_SEMAINE = rythme.SEANCES_PAR_SEMAINE_DEFAUT
 ETATS_FIGES = ("verrouille", "utilise")
 
 # Couleurs des thèmes : celles du module seqenseigne-theme (vif, pâle), par
@@ -63,15 +69,20 @@ class VueEnsembleErreur(ValueError):
 
 # ── Règle des semaines ───────────────────────────────────────────────────────
 
-def semaines(seances: float) -> int:
-    """3 séances = 1 semaine, arrondi au plus proche (demi au-dessus)."""
-    return int((Decimal(str(seances or 0)) / SEANCES_PAR_SEMAINE)
-               .quantize(Decimal(1), rounding=ROUND_HALF_UP))
+def semaines(seances: float, niveau: str | None = None, type_ref: str | None = None) -> int:
+    """Séances → semaines au rythme du niveau (cycle 4 : 3 séances = 1 semaine ;
+    6e : 4 au principal), arrondi au plus proche (demi au-dessus)."""
+    return rythme.semaines(seances, niveau, type_ref)
+
+
+def multiple_semaine(seances: float, niveau: str | None = None,
+                     type_ref: str | None = None) -> bool:
+    return rythme.multiple(seances, niveau, type_ref)
 
 
 def multiple_de_3(seances: float) -> bool:
-    s = Decimal(str(seances or 0))
-    return s == s.to_integral_value() and int(s) % SEANCES_PAR_SEMAINE == 0
+    """Règle du cycle 4 (nom d'avant la v0.61.3)."""
+    return rythme.multiple(seances, None)
 
 
 def _nb(x) -> float:
@@ -194,11 +205,12 @@ def structure(conn: sqlite3.Connection, ref_id: str) -> dict:
     instantane = depuis_instantane(ref)
     themes, seqs = (_lire_instantane if instantane else _lire_atelier)(conn, ref)
     seqs.sort(key=lambda s: cs.cle_tri(s["code"]))
+    niveau, type_ref = ref["niveau"], ref.get("type_ref") or "principal"
     for s in seqs:
         for p in s["parties"]:
             p["seances"] = sum(o["seances"] for o in p["objectifs"]) + p["rae"]
-            p["semaines"] = semaines(p["seances"])
-            p["multiple"] = multiple_de_3(p["seances"])
+            p["semaines"] = semaines(p["seances"], niveau, type_ref)
+            p["multiple"] = multiple_semaine(p["seances"], niveau, type_ref)
         s["seances"] = sum(p["seances"] for p in s["parties"])
         s["semaines"] = sum(p["semaines"] for p in s["parties"])
         s["nb_objectifs"] = sum(1 for p in s["parties"] for o in p["objectifs"]
@@ -232,7 +244,23 @@ def structure(conn: sqlite3.Connection, ref_id: str) -> dict:
         "semaines": sum(s["semaines"] for s in seqs),
         "parties_non_multiples": sum(1 for p in parties if p["seances"] and not p["multiple"]),
         "parties_sans_seance": sum(1 for p in parties if not p["seances"]),
+        # v0.61.3 — rythme du niveau (rythme_niveau) et séances de l'atelier
+        # différentes de l'instantané d'un référentiel figé (V6).
+        "seances_par_semaine": rythme.seances_par_semaine(niveau, type_ref),
+        "semaines_annee": rythme.semaines_annee(niveau),
+        "seances_a_actualiser": _a_actualiser(conn, ref_id) if instantane else 0,
     }
+
+
+def _a_actualiser(conn, ref_id: str) -> int:
+    """V6 — nombre de séances (objectifs, parties) que « Actualiser les séances »
+    reprendrait de l'atelier ; 0 si sans objet ou en cas d'erreur de lecture."""
+    from services import seances_referentiel as sr
+    try:
+        e = sr.ecarts(conn, ref_id)
+    except (sr.SeancesErreur, sqlite3.Error):
+        return 0
+    return sr.nb_changements(e) if e["applicable"] else 0
 
 
 def _mise_en_route(conn, ref_id: str, ref: dict) -> str:
@@ -313,15 +341,24 @@ def generer_vue_ensemble(conn: sqlite3.Connection, ref_id: str) -> str:
           % (_fmt(st["seances"]), st["semaines"]),
           r"\end{tabular}\par\medskip",
           r"{\small Durée d'une partie : somme des séances de ses objectifs (objectif "
-          r"« Cours » compris), convertie en semaines à raison de 3 séances par semaine "
-          r"(3 = 1, 6 = 2, 9 = 3), arrondie à la semaine la plus proche. "
-          r"\textbf{*} : nombre de séances qui n'est pas un multiple de 3. "
+          r"« Cours » compris), convertie en semaines à raison de %d séances par semaine "
+          r"(%s), arrondie à la semaine la plus proche. "
+          r"\textbf{*} : nombre de séances qui n'est pas un multiple de %d. "
+          % (st["seances_par_semaine"], rythme.exemples(st["niveau"], st["type_ref"]),
+             st["seances_par_semaine"]) +
           r"Les séances se saisissent par objectif (onglet Séquence de l'atelier, ou clé "
           r"\texttt{seances} des lots).}\par"]
     if st["parties_sans_seance"]:
         L.append(r"\medskip{\small\color{red!70!black}\textbf{Attention :} %d partie(s) "
                  r"sans séance saisie (durée affichée « --- »).}\par"
                  % st["parties_sans_seance"])
+    if st["seances_a_actualiser"]:                                  # v0.61.3 (V6)
+        L.append(r"\medskip{\small\color{red!70!black}\textbf{Séances à actualiser :} "
+                 r"l'atelier a d'autres séances que l'instantané pris au verrouillage "
+                 r"(%d objectif(s) ou partie(s)). Atelier Référentiel, bouton "
+                 r"« Actualiser les séances » (ou \texttt{outils/actualiser\_seances\_"
+                 r"referentiel.py}) : seules les séances changent.}\par"
+                 % st["seances_a_actualiser"])
     # Récapitulatif annuel par domaine
     L += [r"\medskip", r"\begin{longtable}{@{}p{8.4cm}>{\raggedleft\arraybackslash}p{1.3cm}"
           r">{\raggedleft\arraybackslash}p{1.3cm}>{\raggedleft\arraybackslash}p{1.4cm}"

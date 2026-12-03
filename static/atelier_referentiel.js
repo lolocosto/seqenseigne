@@ -1476,10 +1476,54 @@ function atelRefVueEnsembleHtml() {
   return `
       <div style="padding:2px 8px 8px;font-size:12px">
         <a class="btn-sm" href="${url}" target="_blank" rel="noopener"
-           title="Par domaine : séquences, parties (semaines : 3 séances = 1 semaine), objectifs et séances">
+           title="Par domaine : séquences, parties (semaines : 3 séances par semaine, 4 en 6e), objectifs et séances">
           📋 Vue d'ensemble (PDF)</a>
         <span style="color:var(--text-muted)">calculée à la volée, sans rien enregistrer</span>
+        ${atelRefSeancesBoutonHtml()}
       </div>`;
+}
+
+
+// v0.61.3 (S1-S5) — Référentiel figé (verrouillé, utilisé) : ses documents et
+// sa vue d'ensemble lisent l'instantané pris au verrouillage. Les séances (et
+// les semaines) sont des données de progression : « Actualiser les séances »
+// les reprend de l'atelier (aperçu, puis confirmation), sans rien changer
+// d'autre (contenu, PDF figés, trace, état). services/seances_referentiel.py.
+const ATL_REF_ETATS_FIGES = ['verrouille', 'utilise'];
+
+function atelRefSeancesBoutonHtml() {
+  if (!ATL_REF_SELECTION || !ATL_REF_ETATS_FIGES.includes(ATL_REF_SELECTION.etat)) return '';
+  return `<br><button type="button" class="btn-sm" style="margin-top:6px"
+            onclick="atelRefActualiserSeances()"
+            title="Reprend dans l'instantané les séances saisies dans l'atelier (ou importées par les lots) ; rien d'autre ne change">
+            ⟳ Actualiser les séances</button>
+          <span style="color:var(--text-muted)">depuis l'atelier (référentiel figé)</span>`;
+}
+
+async function atelRefActualiserSeances() {
+  if (!ATL_REF_SELECTION) return;
+  const id = ATL_REF_SELECTION.id;
+  const url = `/api/referentiels/${encodeURIComponent(id)}/seances`;
+  let ap;
+  try {
+    ap = await api(url);
+    if (ap.error) throw new Error(ap.error);
+  } catch (e) {
+    alert('Échec de l\'aperçu des séances : ' + (e.message || e));
+    return;
+  }
+  if (!ap.applicable || !ap.nb_changements) {
+    alert(ap.texte);
+    return;
+  }
+  if (!confirm(ap.texte + '\n\nActualiser les séances de ce référentiel ?')) return;
+  try {
+    const res = await api(`${url}/actualiser`, { method: 'POST' });
+    if (res.error) throw new Error(res.error);
+    alert(res.texte + '\n\nOuvrez à nouveau la vue d\'ensemble (PDF) pour voir les semaines.');
+  } catch (e) {
+    alert('Échec de l\'actualisation des séances : ' + (e.message || e));
+  }
 }
 
 

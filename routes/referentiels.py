@@ -419,6 +419,51 @@ def api_deverrouiller(ref_id):
     return jsonify(res), 200
 
 
+# ── v0.61.3 — Actualiser les séances d'un référentiel figé ──────────────────
+
+@bp.route("/api/referentiels/<ref_id>/seances", methods=["GET"])
+def api_seances_apercu(ref_id):
+    """v0.61.3 (S4) — Aperçu de « Actualiser les séances » : séances de
+    l'atelier différentes de l'instantané d'un référentiel figé
+    (`services/seances_referentiel`). Rien n'est écrit."""
+    from services import seances_referentiel as sr
+    with _store()._conn() as conn:
+        try:
+            e = sr.actualiser(conn, ref_id)
+        except sr.SeancesErreur as ex:
+            return jsonify({"error": str(ex)}), 404
+    e["nb_changements"] = sr.nb_changements(e)
+    e["texte"] = sr.texte(e)
+    return jsonify(e), 200
+
+
+@bp.route("/api/referentiels/<ref_id>/seances/actualiser", methods=["POST"])
+def api_seances_actualiser(ref_id):
+    """v0.61.3 (S1-S5) — Reprend les séances de l'atelier dans l'instantané
+    d'un référentiel verrouillé ou utilisé (et dans sa publication figée) ;
+    rien d'autre ne change. 409 si le référentiel n'est pas concerné."""
+    from services import seances_referentiel as sr
+    store = _store()
+    with store._conn() as conn:
+        try:
+            if conn.execute("SELECT 1 FROM referentiel_niveaux WHERE id = ?",
+                            (ref_id,)).fetchone() is None:
+                return jsonify({"error": f"Référentiel introuvable : {ref_id}"}), 404
+            e = sr.actualiser(conn, ref_id, appliquer=True)
+            conn.commit()
+        except sr.SeancesErreur as ex:
+            conn.rollback()
+            return jsonify({"error": str(ex)}), 409
+        if e["applique"]:
+            try:
+                e["publication"] = sr.actualiser_publication(conn, ref_id, store.data_dir)
+            except sr.SeancesErreur as ex:
+                e["publication"] = f"publication figée NON mise à jour ({ex})"
+    e["nb_changements"] = sr.nb_changements(e)
+    e["texte"] = sr.texte(e)
+    return jsonify(e), 200
+
+
 # ── v0.15.3 — Lecture des données verrouillées ──────────────────────────────
 
 

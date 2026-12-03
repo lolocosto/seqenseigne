@@ -393,8 +393,8 @@ TYPE_VUE_ENSEMBLE = TypeDocument(
     cle="vue_ensemble",
     libelle="Vue d'ensemble du référentiel",
     description=("Pour l'enseignant : par domaine, les séquences, la durée de chaque "
-                 "partie en semaines (3 séances = 1 semaine) et ses objectifs avec "
-                 "leurs séances ; totaux par séquence, par domaine et pour l'année."),
+                 "partie en semaines (3 séances par semaine, 4 en 6e) et ses objectifs "
+                 "avec leurs séances ; totaux par séquence, par domaine et pour l'année."),
     options={"actif": False},
     generateur="services.vue_ensemble_referentiel.generer_vue_ensemble",
 )

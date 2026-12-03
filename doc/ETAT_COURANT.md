@@ -5,9 +5,11 @@
 
 ## Version déployée
 
-**v0.61.2** (dernière livrée, delta par rapport à 9b34956 « v0.61.1 », déployée et poussée par Laurent) : import des lots de 3e (`import_lot6e.py --niveau N12`), archivage de N12 vérifié, référentiel « 3e — 2028-2029 — Principal » créable (année jusqu'à deux ans d'avance). Base et format d'échange inchangés. Paquet inchangé : `seqenseigne-style6e` v0.16, `seqenseigne-data` v1.2. Historique complet : `doc/redemarrage_v0_*.md`.
+**v0.61.3** (dernière livrée, delta par rapport à db83de7 = origin/main « v0.61.2 », à déployer par Laurent) : séances par semaine selon le niveau (6e : 4 au principal ; cycle 4 : 3) et semaines de l'année (30 ; 3e : 28) en un seul endroit, `services/rythme_niveau.py` (vue d'ensemble, rituels, futures progressions) ; « Actualiser les séances » d'un référentiel figé (cause du « séances à saisir » de la 4e 2027-2028 : verrouillé avant l'import des séances, il lit son instantané) — bouton de « Documents à publier », outil `outils/actualiser_seances_referentiel.py`. Base et format d'échange inchangés. Paquet inchangé : `seqenseigne-style6e` v0.16. Historique complet : `doc/redemarrage_v0_*.md`.
 
-**Ordre décidé (25 novembre)** : v0.61.1 (restes rapides) → référentiel de 3e (v0.61.2 : appli prête ; lots de 3e à importer après ceux de 6e, 5e et 4e) → suivi de classe (progressions ; 3e : 28 semaines par défaut).
+**v0.61.2** (livrée, delta par rapport à 9b34956 « v0.61.1 », déployée et poussée par Laurent) : import des lots de 3e (`import_lot6e.py --niveau N12`), archivage de N12 vérifié, référentiel « 3e — 2028-2029 — Principal » créable (année jusqu'à deux ans d'avance). Base et format d'échange inchangés. Paquet inchangé : `seqenseigne-style6e` v0.16, `seqenseigne-data` v1.2. Historique complet : `doc/redemarrage_v0_*.md`.
+
+**Ordre décidé (25 novembre)** : v0.61.1 (restes rapides) → référentiel de 3e (v0.61.2 : appli prête ; lots de 3e à importer après ceux de 6e, 5e et 4e) → v0.61.3 (rythme par niveau, séances d'un référentiel figé) → suivi de classe (progressions ; rythme et semaines lus dans `services/rythme_niveau.py`).
 
 ## Chantier en cours : référentiel de 6e (v0.52)
 

@@ -16,6 +16,10 @@ les notes `redemarrage_vX.md` (qui documentent chaque livraison faite).
    validés), puis ceux de 3e** : les lots de 3e réactivent 99 cartes de 6e, 5e et 4e, qui
    doivent exister en base (sinon anomalie, entrée ignorée) et être validées pour entrer
    dans les rituels.
+   v0.61.3 (`doc/redemarrage_v0_61_3.md`) : séances par semaine selon le niveau (6e : 4) et
+   semaines de l'année (3e : 28) en un seul endroit (`services/rythme_niveau.py`) ;
+   « Actualiser les séances » d'un référentiel figé (4e 2027-2028, puis 6e après l'import
+   des lots de 6e à séances).
 3. **Suivi de classe (progressions)** : voir « Progressions : rituels et séances
    d'évaluation » plus bas.
 
@@ -485,11 +489,21 @@ du **suivi de classe**. Retiré de l'interface en v0.60.2 ; à reconstruire côt
   Leitner / écrit et rappels intégrés ou non quand on cale la progression (décision 17) ;
 - l'ordre des parties viendra de la progression ordonnée par semaines de la classe, pas
   d'une saisie dans l'atelier ; cartes de la partie au début de séance (rappel Leitner) ;
-- **3e : 28 semaines par défaut** (décision 15 du 1er décembre ; stage d'observation,
-  épreuves communes et révisions), 30 pour les autres niveaux : à la création des
-  paramètres d'une progression, `semaines_annee` vaut 28 pour N12 (évolution G2 de
-  `col4/3e/besoins_appli_3e.md`, 0,25 j ; aujourd'hui `PARAMETRES_DEFAUT` = 30 pour tous) ;
-  semaines banalisées de 3e : `decalage_progression` suffit.
+- **rythme de l'année selon le niveau — fait en v0.61.3** : `services/rythme_niveau.py`
+  est le seul endroit des **séances d'apprentissage par semaine** (6e : 4, décision du
+  3 décembre ; cycle 4 : 3) et des **semaines de l'année** (30 ; **3e : 28**, décision 15
+  du 1er décembre, évolution G2 de `col4/3e/besoins_appli_3e.md`). La vue d'ensemble et
+  les paramètres par défaut du calendrier des rituels (`progression_rituels.
+  parametres_defaut(niveau)`) le lisent ; les progressions côté classe (plan d'évaluation,
+  rituels, durées des parties) devront le lire aussi, sans nouvelle constante.
+  **Question ouverte** : rythme d'un référentiel de **mises en route** de 6e (la décision
+  du 3 décembre porte sur le principal ; règle d'avant gardée, 3 par semaine, soit 43
+  semaines pour les 131 séances de mise en route de 2026_N09b ; une mise en route par
+  séance de classe donnerait 4 à 5 par semaine).
+  Semaines banalisées de 3e : `decalage_progression` suffit.
+- les séances d'un référentiel figé viennent de son instantané : si des séances changent
+  dans l'atelier après le verrouillage, « Actualiser les séances » (v0.61.3) les reprend
+  avant de caler les progressions.
 
 Gardé pour ce chantier : `services/progression_rituels.py` (calendrier, document .tex,
 séance d'évaluation), routes `/api/progression-rituels/…`, producteur `rituels_progression`

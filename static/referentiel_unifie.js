@@ -320,7 +320,7 @@ function _refuRendreDetailExterne() {
       Une séquence commencée ne se modifie plus (libellés et ajout de documents seulement).</div>
       <div style="margin:4px 0 8px;font-size:12px"><a class="btn-sm" target="_blank" rel="noopener"
         href="/api/v2/referentiel/${encodeURIComponent(id)}/vue-ensemble/rendu-pdf"
-        title="Par domaine : séquences, parties (semaines : 3 séances = 1 semaine), objectifs et séances">
+        title="Par domaine : séquences, parties (semaines : 3 séances par semaine, 4 en 6e), objectifs et séances">
         📋 Vue d'ensemble (PDF)</a></div>
       ${_rpeRef(r)}` : '';
   }

@@ -21,6 +21,19 @@ Versionnement : [Semantic Versioning](https://semver.org/lang/fr/)
 
 ---
 
+## Appli v0.61.3 — 2026-12-03 : séances par semaine selon le niveau ; actualiser les séances d'un référentiel figé (paquet inchangé)
+
+- Aucun changement du paquet LaTeX.
+- Appli : `services/rythme_niveau.py`, seul endroit des séances d'apprentissage par semaine
+  (6e : 4 au principal ; cycle 4 : 3) et des semaines de l'année (30 ; 3e : 28), lu par la
+  vue d'ensemble du référentiel (semaines à 4 séances en 6e, phrase de la règle du niveau)
+  et par les paramètres par défaut du calendrier des rituels ; « Actualiser les séances »
+  d'un référentiel verrouillé ou utilisé (`services/seances_referentiel.py` : bouton de
+  l'onglet « Documents à publier », routes `…/seances`, outil
+  `outils/actualiser_seances_referentiel.py`) : seules les séances de l'instantané et de la
+  publication figée changent, PDF figés et trace intacts ; la vue d'ensemble d'un
+  référentiel figé signale les séances à actualiser. Base et format d'échange inchangés.
+
 ## Appli v0.61.2 — 2026-12-01 : import des lots de 3e ; référentiel de 3e de 2028-2029 (paquet inchangé)
 
 - Aucun changement du paquet LaTeX.

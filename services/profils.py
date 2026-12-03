@@ -104,6 +104,9 @@ ENDPOINTS = {
     # v0.54.0 — Aperçu du contenu d'un référentiel interne avant création
     # (lit les atomes de l'atelier).
     "referentiels.api_apercu_creation": "atelier",
+    # v0.61.3 — Séances d'un référentiel figé reprises de l'atelier.
+    "referentiels.api_seances_apercu": "atelier",
+    "referentiels.api_seances_actualiser": "atelier",
     # v0.52.1 — Gabarit de documents d'un référentiel : écriture de la
     # structure (atelier seulement).
     "referentiel_documents.api_gabarit": "structure",
