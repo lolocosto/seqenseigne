@@ -262,7 +262,9 @@ def _docs_internes(conn, ref_id: str | None, sequence: str, annuels: bool) -> li
                 continue
             if not annuels:
                 # ne garder que la cible de la séquence demandée
-                if est_annuel or not cid.endswith("/" + sequence):
+                # v0.62.0 (E4) — une cible par sujet : « …/S01/sujet-B ».
+                from services.referentiel_documents_compilation import sans_sujet
+                if est_annuel or not sans_sujet(cid).endswith("/" + sequence):
                     continue
             libelle = _libelle_type_doc(type_doc)
             if not est_annuel:

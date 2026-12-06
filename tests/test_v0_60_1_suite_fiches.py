@@ -376,7 +376,9 @@ def test_d18d_format_d_echange_1_7_seulement_si_renseigne_empreinte_inchangee_si
     assert "mise_en_route" not in sans["referentiel"] and sans["format_version"] != "1.7"
     mer.poser(c, "2027_N11", "cartes")
     avec = fr.construire(c, "2027_N11", None)
-    assert avec["format_version"] == fr.FORMAT_VERSION == "1.7"
+    # v0.62.0 : la 1.8 (données de progression) devient la version courante ; le mode
+    # de mise en route seul reste en 1.7.
+    assert avec["format_version"] == fr.FORMAT_VERSION_MISE_EN_ROUTE == "1.7"
     assert avec["referentiel"]["mise_en_route"] == {"mode": "cartes"}
     assert fr.valider(avec) == []
     mer.poser(c, "2027_N11", "")

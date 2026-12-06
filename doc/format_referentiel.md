@@ -1,7 +1,9 @@
 # Format d'échange d'un référentiel — `seqenseigne.referentiel` v1
 
-> Version du format : **1.7** (seqenseigne v0.60.1 : champ facultatif
-> `referentiel.mise_en_route`, mode de mise en route d'un référentiel principal).
+> Version du format : **1.8** (seqenseigne v0.62.0 : blocs facultatifs
+> `evaluations`, `cartes`, `dependances` — données de progression d'un référentiel
+> au modèle « Fiches »). Version 1.7 : seqenseigne v0.60.1, champ facultatif
+> `referentiel.mise_en_route`, mode de mise en route d'un référentiel principal.
 > Version 1.6 : seqenseigne v0.56.0, champ facultatif
 > `partie.facultatifs`, exercices de mention F. Version 1.5 : seqenseigne v0.55.0,
 > champ facultatif `partie.carte_mentale`, carte mentale de la partie. Version 1.4 :
@@ -64,6 +66,7 @@ modèle de MER ne l'est pas : il faut d'abord le recréer.
 | `types_documents` | Types de documents utilisés par les fichiers du référentiel. |
 | `sequences` | Détail de chaque séquence du découpage : parties, objectifs, documents. |
 | `documents_annuels` | Documents rattachés à l'année (ni séquence ni partie). |
+| `evaluations`, `cartes`, `dependances` | Facultatifs (1.8) : données de progression (voir « Données de progression »). |
 | `publication_figee` | Facultatif : `true` si le document vient d'une publication conservée. |
 
 ## `referentiel`
@@ -237,6 +240,88 @@ Une entrée par séquence du découpage, dans le même ordre.
   `jours`, `semaines`, `fin_creneau`, `fin_partie` ; `n` pour jours et
   semaines). `null` si aucun placement par défaut.
 
+## Données de progression (1.8)
+
+seqenseigne v0.62.0 (`services/donnees_progression.py`, décisions E1 à E5 ; cadrage des
+progressions, § 5, et décisions du 6 décembre 2026). Premier pas du suivi de classe :
+l'appli de classe connaît désormais, pour chaque partie, ses évaluations, ses cartes
+d'automatisme et les parties qu'elle suppose. Trois blocs facultatifs, au niveau du
+document, **absents quand ils sont vides** (document et empreinte inchangés), publiés
+seulement par les référentiels **internes au modèle « Fiches »** (gabarit `sixieme` :
+ceux de 2027-2028 et 2028-2029, principal et mises en route). Un référentiel « Notions et
+méthodes » ou externe n'en publie aucun.
+
+```json
+"evaluations": [
+  { "id": "0d94e9ec…", "titre": "Évaluation — Produits et quotients de relatifs",
+    "type": "evaluation", "partie": "A1-P1", "objectifs": ["A1-02", "A1-03", "A1-04"],
+    "duree": 30,
+    "sujets": { "A": "evaluation_6e|EV01/N11/A1/sujet-A",
+                "B": "evaluation_6e|EV01/N11/A1/sujet-B",
+                "C": "evaluation_6e|EV01/N11/A1/sujet-C" } },
+  { "id": "…", "titre": "Test court — A1", "type": "test_court", "partie": "A1-P1",
+    "objectifs": [], "duree": 10, "sujets": { "A": "tests_courts_6e|TC/N11/A1/p1", "B": null } }
+],
+"cartes": [
+  { "id": "ca_e5b7…", "code": "N10/A1/CA05", "titre": "Produit de décimaux",
+    "niveau_creation": "N10", "parties": ["A1-P1"], "reactivee": true }
+],
+"dependances": [
+  { "partie": "A2-P1", "requiert": "A1-P1", "objectif": "A2-03", "objectif_requis": "A1-03",
+    "commentaire": "signe d'un quotient pour −a/b = −(a/b)" }
+]
+```
+
+- **`evaluations`** — évaluations et tests courts (`type` : `evaluation` | `test_court`,
+  type de l'atelier Évaluations) rattachés aux parties du référentiel. `id` : identifiant
+  de l'évaluation dans l'atelier (stable). `partie` : partie de son **dernier objectif**
+  (« A1-P1 » ; règle des rituels), sinon partie de son document (test court d'une mise en
+  route). `objectifs` : codes « séquence-objectif » des objectifs évalués. `duree` :
+  minutes — durée réglée dans l'atelier, sinon 10 min par objectif, 10 min pour un test
+  court. `sujets` : A, B et (évaluations seulement) C = rattrapage ; chaque sujet porte la
+  `ref` du **document publié** de ce sujet, ou `null` s'il n'est pas publié. Ordre :
+  parties du référentiel, puis ordre des évaluations.
+- **Sujets comme cibles distinctes** — l'option « Sujet » des documents « Évaluations »
+  (`evaluation_6e`) et « Tests courts » (`tests_courts_6e`, `mer_tests_courts_6e`) accepte
+  « A, B et C » (`ABC`) / « A et B » (`AB`) : chaque cible devient une cible par sujet,
+  identifiant `<cible>/sujet-A`, fichier `…__A.pdf` (pas de sujet C pour un test court).
+  Une option à un seul sujet garde les cibles d'avant (même identifiant, même fichier) :
+  seule la `ref` de ce sujet est remplie. Un référentiel figé publie les sujets compilés
+  au verrouillage (pour publier A, B et C : déverrouiller, option « A, B et C », compiler,
+  reverrouiller).
+- **`cartes`** — cartes d'automatisme **validées** (règle P7) rattachées aux objectifs des
+  parties : `id` (atelier), `code` « niveau/séquence/CAnn », `titre`, `niveau_creation`,
+  `parties` (toutes ses parties dans le référentiel, dans l'ordre), `reactivee` = créée à
+  un niveau inférieur (carte d'une année précédente).
+- **`dependances`** — « la partie `partie` suppose la partie `requiert` », parties du même
+  référentiel ; `objectif` (de la partie qui dépend) et `objectif_requis` (de la partie
+  requise) facultatifs ; `commentaire`. Saisies dans l'atelier Référentiel (onglet
+  « Dépendances ») ou importées (`outils/importer_dependances.py`) : données de niveau
+  (`services/dependances_parties.py`, décisions DP1 à DP5). Côté classe : avertissement
+  seulement, jamais de blocage (versions suivantes).
+- **Mode de mise en route** — il voyage avec le référentiel depuis la 1.7
+  (`referentiel.mise_en_route`) et se choisit **pour tout le référentiel** (décision du
+  6 décembre) : `cartes` = cartes travaillées en **Leitner** (elles ne servent qu'aux
+  enveloppes : pas de rappel collectif ; tests courts non programmés, ils restent des
+  ressources) ; `progression` = progression de mise en route (les **tests courts de la
+  MER** vont les jours d'évaluation) ; `aucune`. Le contenu publié ne dépend pas du mode :
+  c'est l'appli de classe qui en tirera la programmation. La vérification avertit quand
+  un principal publie des données sans mode.
+- **Publication figée** — un interne ne se publie que figé, et sa publication est figée au
+  premier export. Un référentiel exporté avant la v0.62.0 reçoit les trois blocs par
+  **« Compléter la publication (1.8) »** (bouton de « Format d'échange › Vérifier », ou
+  `outils/completer_publication_1_8.py`) : seuls les trois blocs changent, l'empreinte est
+  recalculée, l'ancienne publication est gardée (`referentiel_avant_1_8_<date>.json`) ;
+  les `ref` des sujets se limitent aux documents de la publication figée. Idempotent.
+- **Côté classe** (`services/import_publication.py`) : tables
+  `referentiel_evaluations_publiees` (une ligne par évaluation : `ref_a`, `ref_b`,
+  `ref_c`), `referentiel_cartes_publiees` (une ligne par carte et partie),
+  `referentiel_dependances_publiees` ; rapport d'import (« Données de progression : … »,
+  mode de mise en route ; « retirées » si une publication suivante n'en a plus) ; lecture
+  par partie : `GET /api/import-publication/referentiels/<id>/donnees-progression`
+  (Système › Administration › Import de référentiels › « Évaluations, cartes,
+  dépendances »).
+
 ## `types_documents`
 
 Types utilisés par les fichiers du référentiel : `{ "id": "td_x", "libelle":
@@ -287,7 +372,8 @@ externe est toujours exporté à partir de son état du moment.
   `partie.facultatifs` ; 1.7 (v0.60.1) ajoute `referentiel.mise_en_route`
   (`{"mode": "aucune" | "cartes" | "progression", "mer": id}`, `mer` pour une
   progression seulement ; absent quand le mode n'est pas renseigné : document et
-  empreinte inchangés).
+  empreinte inchangés) ; 1.8 (v0.62.0) ajoute `evaluations`, `cartes`,
+  `dependances` (référentiels internes au modèle Fiches ; absents quand vides).
   Une publication figée produite en 1.0 est resservie telle quelle (sans le
   champ, donc lue `cycle4`).
 - Un document déclare la plus petite version qui décrit son contenu : un
@@ -300,14 +386,22 @@ externe est toujours exporté à partir de son état du moment.
   référentiel dont au moins une partie a une carte mentale est en 1.5 (sans
   carte : document et empreinte inchangés) ; un référentiel dont au moins un exercice est
   de mention F est en 1.6 (tout à O : document et empreinte inchangés) ; un référentiel
-  principal dont le mode de mise en route est renseigné est en 1.7.
+  principal dont le mode de mise en route est renseigné est en 1.7 ; un référentiel qui
+  publie au moins un des trois blocs de données de progression est en 1.8.
 - `format_version` = `majeure.mineure`. Ajout d'un champ **facultatif** :
   version mineure (1.1, 1.2…) ; changement incompatible : version majeure
   (2.0).
-- Un lecteur refuse une version majeure qu'il ne connaît pas et ignore les
-  champs facultatifs qu'il ne connaît pas d'une version mineure plus récente.
-  Le schéma v1 est strict (champs inconnus refusés) : il sera mis à jour à
-  chaque version mineure.
+- Un lecteur refuse une version majeure qu'il ne connaît pas. Le schéma v1 est
+  strict (champs inconnus refusés) : il est mis à jour à chaque version mineure.
+- **Compatibilité ascendante (décision v0.62.0) : refus propre, jamais d'import partiel.**
+  Une appli de classe d'avant la v0.62.0 (format 1.7) **refuse le paquet entier** qui
+  contient un document 1.8 (« Le paquet est invalide : rien n'a été importé. » ;
+  « champ inconnu « evaluations » », « « cartes » », « « dependances » ») : rien n'est
+  importé, aucune donnée n'est perdue. Un document sans les blocs (1.7 et moins) passe
+  toujours. Depuis la v0.62.0, une version mineure plus récente que celle de l'appli
+  (1.9…) est refusée avec un seul message clair (« format_version 1.9 plus récent que
+  cette appli (format 1.8) : mettre à jour l'appli avant d'importer ce référentiel »),
+  avant le schéma. **Mettre à jour l'appli de classe avant de publier en 1.8.**
 
 ## Validation
 
@@ -320,7 +414,9 @@ externe est toujours exporté à partir de son état du moment.
 2. cohérence : version majeure, codes uniques (thèmes, séquences, parties,
    objectifs, `ref` des documents), thème de chaque séquence connu, séquences
    présentes dans le découpage, types de documents déclarés, empreintes
-   exactes.
+   exactes ; 1.8 : parties, objectifs et documents des trois blocs connus, ids
+   uniques, pas de sujet C pour un test court, pas de dépendance d'une partie
+   sur elle-même.
 
 ## Dans l'appli
 

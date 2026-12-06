@@ -4977,3 +4977,16 @@ html[data-profil="classe"] [data-profils]:not([data-profils~="classe"]) {
   padding: 4px 8px; margin: 4px 0; }
 .ech-jeton { background: var(--success-bg); border-left: 3px solid var(--success); padding: 6px 8px;
   margin: 6px 0; font-size: 13px; }
+
+/* v0.62.0 — Atelier Référentiel › Dépendances (static/dependances_parties.js) */
+.dep-table { border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.dep-table td { padding: 3px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.dep-objs, .dep-com { color: var(--text-secondary); font-size: 12px; }
+.dep-note, .dep-vide { font-size: 12px; color: var(--text-secondary); margin: 4px 0 8px; }
+.dep-form { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; }
+.dep-form select, .dep-form input { max-width: 320px; }
+/* v0.62.0 — Classe › Import de référentiels : données de progression (format 1.8) */
+.imppub-dp { margin-top: 10px; font-size: 12px; }
+.imppub-dp-partie { border-top: 1px solid var(--border); padding: 6px 0; }
+.imppub-dp-partie ul { margin: 2px 0 2px 18px; padding: 0; }
+.imppub-dp-vide { color: var(--text-secondary); }

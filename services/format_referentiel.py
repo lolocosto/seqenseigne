@@ -40,7 +40,7 @@ from pathlib import Path
 from services.texte_latex import vers_texte
 
 FORMAT = "seqenseigne.referentiel"
-FORMAT_VERSION = "1.7"   # v0.52.1 : + referentiel.gabarit_documents (facultatif)
+FORMAT_VERSION = "1.8"   # v0.52.1 : + referentiel.gabarit_documents (facultatif)
 #                          v0.52.4 : + partie.fiches (modèle « Fiches de résumé »)
 #                          v0.52.7 : + partie.materiel (exercices marqués)
 #                          v0.54.0 : documents compilés rattachés à une partie
@@ -48,6 +48,9 @@ FORMAT_VERSION = "1.7"   # v0.52.1 : + referentiel.gabarit_documents (facultatif
 #                          v0.55.0 : + partie.carte_mentale (facultatif)
 #                          v0.56.0 : + partie.facultatifs (exercices de mention F)
 #                          v0.60.1 : + referentiel.mise_en_route (facultatif, D18)
+#                          v0.62.0 : + evaluations, cartes, dependances (facultatifs,
+#                                    services/donnees_progression.py)
+FORMAT_VERSION_MISE_EN_ROUTE = "1.7"
 FORMAT_VERSION_FACULTATIFS = "1.6"
 FORMAT_VERSION_CARTES = "1.5"
 FORMAT_VERSION_DOCS_PARTIE = "1.4"
@@ -617,7 +620,13 @@ def construire(conn, rid: str, data_dir: Path | None = None,
                            for p in s["parties"] for d in p["documents"])
     avec_cartes = any("carte_mentale" in p for s in sequences for p in s["parties"])
     avec_facultatifs = any("facultatifs" in p for s in sequences for p in s["parties"])
-    version = (FORMAT_VERSION if mise_en_route else
+    # v0.62.0 (format 1.8) — données de progression (évaluations, cartes,
+    # dépendances) : référentiels internes au modèle Fiches, blocs absents quand
+    # vides (document et empreinte inchangés).
+    from services import donnees_progression as _dp
+    blocs = _dp.blocs(conn, ref, {"sequences": sequences, "documents_annuels": annuels})
+    version = (FORMAT_VERSION if blocs else
+               FORMAT_VERSION_MISE_EN_ROUTE if mise_en_route else
                FORMAT_VERSION_FACULTATIFS if avec_facultatifs else
                FORMAT_VERSION_CARTES if avec_cartes else
                FORMAT_VERSION_DOCS_PARTIE if avec_docs_partie else
@@ -630,6 +639,7 @@ def construire(conn, rid: str, data_dir: Path | None = None,
            "empreinte": "", "referentiel": entete, "structure": structure,
            "types_documents": [], "sequences": sequences,
            "documents_annuels": annuels}
+    _dp.poser(doc, blocs)
     doc["types_documents"] = _types_utilises(conn, doc)
     doc["empreinte"] = empreinte(doc)
     return doc
@@ -700,6 +710,11 @@ def valider(doc: dict) -> list[str]:
     """Erreurs (liste vide = valide) : schéma + cohérence interne."""
     from services.schema_json import valider as valider_schema
     d = {k: v for k, v in doc.items() if k != "publication_figee"}
+    # v0.62.0 — Version plus récente que cette appli (même majeure) : refus net, avant le
+    # schéma (strict : il refuserait les champs nouveaux un par un, sans dire pourquoi).
+    trop_recente = _version_trop_recente(d.get("format_version"))
+    if trop_recente:
+        return [trop_recente]
     erreurs = valider_schema(d, schema())
     if erreurs:
         return erreurs
@@ -752,8 +767,76 @@ def valider(doc: dict) -> list[str]:
     doublons = sorted({r for r in refs if refs.count(r) > 1})
     if doublons:
         erreurs.append("documents : ref en double : " + ", ".join(doublons))
+    erreurs += _valider_donnees_progression(doc, set(refs))
     if doc.get("empreinte") != empreinte(doc):
         erreurs.append("empreinte ne correspond pas au contenu")
+    return erreurs
+
+
+def _version(v) -> tuple[int, int]:
+    try:
+        a, b = str(v).split(".", 1)
+        return int(a), int(b)
+    except (ValueError, TypeError):
+        return (0, 0)
+
+
+def _version_trop_recente(v) -> str:
+    """v0.62.0 — Message de refus d'une version mineure plus récente que celle de l'appli
+    ('' sinon). Une appli d'avant la v0.62.0 (1.7) refuse un document 1.8 par son schéma
+    (« propriété inconnue »), sans rien importer."""
+    lue, connue = _version(v), _version(FORMAT_VERSION)
+    if lue[0] == connue[0] and lue[1] > connue[1]:
+        return (f"format_version {v} plus récent que cette appli (format {FORMAT_VERSION}) : "
+                "mettre à jour l'appli avant d'importer ce référentiel")
+    return ""
+
+
+def _valider_donnees_progression(doc: dict, refs: set) -> list[str]:
+    """v0.62.0 (format 1.8) — Cohérence des blocs `evaluations`, `cartes`, `dependances` :
+    parties connues, ids uniques, `ref` des sujets présentes dans les documents, objectifs
+    connus, pas de dépendance d'une partie sur elle-même."""
+    erreurs = []
+    parties = {f"{s['code']}-P{p['numero']}" for s in doc["sequences"] for p in s["parties"]}
+    objectifs = {f"{s['code']}-{o['code']}" for s in doc["sequences"] for p in s["parties"]
+                 for o in p["objectifs"]}
+    vus = set()
+    for e in doc.get("evaluations") or []:
+        if e["id"] in vus:
+            erreurs.append(f"evaluations : id {e['id']} en double")
+        vus.add(e["id"])
+        if e["partie"] not in parties:
+            erreurs.append(f"evaluations {e['id']} : partie {e['partie']} inconnue")
+        for o in e["objectifs"]:
+            if o not in objectifs:
+                erreurs.append(f"evaluations {e['id']} : objectif {o} inconnu")
+        for lettre, r in e["sujets"].items():
+            if r is not None and r not in refs:
+                erreurs.append(f"evaluations {e['id']} : sujet {lettre}, document {r} absent")
+        if e["type"] == "test_court" and "C" in e["sujets"]:
+            erreurs.append(f"evaluations {e['id']} : un test court n'a pas de sujet C")
+    vus = set()
+    for c in doc.get("cartes") or []:
+        if c["id"] in vus:
+            erreurs.append(f"cartes : id {c['id']} en double")
+        vus.add(c["id"])
+        for p in c["parties"]:
+            if p not in parties:
+                erreurs.append(f"cartes {c['code']} : partie {p} inconnue")
+    vus = set()
+    for d in doc.get("dependances") or []:
+        cle = (d["partie"], d["requiert"], d.get("objectif", ""), d.get("objectif_requis", ""))
+        if cle in vus:
+            erreurs.append(f"dependances : {d['partie']} → {d['requiert']} en double")
+        vus.add(cle)
+        for k in ("partie", "requiert"):
+            if d[k] not in parties:
+                erreurs.append(f"dependances : partie {d[k]} inconnue")
+        if d["partie"] == d["requiert"]:
+            erreurs.append(f"dependances : {d['partie']} dépend d'elle-même")
+        for k in ("objectif", "objectif_requis"):
+            if d.get(k) and d[k] not in objectifs:
+                erreurs.append(f"dependances : objectif {d[k]} inconnu")
     return erreurs
 
 
@@ -777,4 +860,23 @@ def bilan(doc: dict, omis: list | None = None) -> dict:
                 f"sur la partie, {p['nb_seances']} d'après les objectifs"
                 for s in doc["sequences"] for p in s["parties"]
                 if p.get("nb_seances_saisie", p["nb_seances"]) != p["nb_seances"]],
-            "publication_figee": bool(doc.get("publication_figee"))}
+            "publication_figee": bool(doc.get("publication_figee")),
+            # v0.62.0 (format 1.8) — données de progression publiées.
+            "donnees_progression": _resume_donnees(doc)}
+
+
+def _resume_donnees(doc: dict) -> dict:
+    from services import donnees_progression as dp
+    r = dp.resume(doc)
+    r["format_version"] = doc.get("format_version", "")
+    mer = (doc.get("referentiel") or {}).get("mise_en_route")
+    r["mise_en_route"] = (mer or {}).get("mode", "")
+    r["avertissements"] = []
+    if (doc.get("referentiel") or {}).get("type") == "principal" and not r["mise_en_route"] \
+            and any(doc.get(b) for b in dp.BLOCS):
+        r["avertissements"].append("mode de mise en route non renseigné (Leitner, progression "
+                                   "de MER ou aucune) : à choisir pour tout le référentiel")
+    if r["sujets_manquants"]:
+        r["avertissements"].append(f"{r['sujets_manquants']} sujet(s) d'évaluation sans PDF "
+                                   "publié")
+    return r

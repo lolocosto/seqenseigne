@@ -65,8 +65,17 @@ def api_verification(rid):
     except fmt.FormatErreur as e:
         return _erreur(e)
     erreurs = fmt.valider(doc)
-    return jsonify({"valide": not erreurs, "erreurs": erreurs,
-                    "bilan": fmt.bilan(doc, omis)})
+    bilan = fmt.bilan(doc, omis)
+    # v0.62.0 (E5) — publication figée : données de progression à compléter (1.8) ?
+    if doc.get("publication_figee"):
+        from services import donnees_progression as dpg
+        try:
+            with store._conn() as conn:
+                e = dpg.completer_publication(conn, rid, store.data_dir)
+            bilan["donnees_progression"]["a_completer"] = e["changements"]
+        except dpg.DonneesErreur:
+            pass
+    return jsonify({"valide": not erreurs, "erreurs": erreurs, "bilan": bilan})
 
 
 # ── v0.51.2 — Paquet de publication ─────────────────────────────────────────

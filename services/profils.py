@@ -107,6 +107,13 @@ ENDPOINTS = {
     # v0.61.3 — Séances d'un référentiel figé reprises de l'atelier.
     "referentiels.api_seances_apercu": "atelier",
     "referentiels.api_seances_actualiser": "atelier",
+    # v0.62.0 — Dépendances entre parties (atelier) ; publication figée complétée (1.8).
+    "referentiels.api_dependances": "atelier",
+    "referentiels.api_dependances_ajouter": "atelier",
+    "referentiels.api_dependances_retirer": "atelier",
+    "referentiels.api_dependances_commentaire": "atelier",
+    "referentiels.api_publication_1_8_apercu": "atelier",
+    "referentiels.api_publication_1_8_completer": "atelier",
     # v0.52.1 — Gabarit de documents d'un référentiel : écriture de la
     # structure (atelier seulement).
     "referentiel_documents.api_gabarit": "structure",

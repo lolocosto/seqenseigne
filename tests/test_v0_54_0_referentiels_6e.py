@@ -352,7 +352,11 @@ def test_ri7_documents_de_mise_en_route_rattaches_a_leur_partie_en_format_1_4(db
     for x in lister_cibles_document(c, doc_id, rid, "mer_fiches_cours_6e"):
         (dossier / x["nom_fichier"]).write_bytes(b"%PDF-1.4 essai")
     doc = fmt.construire(c, rid, data)
-    assert doc["format_version"] == "1.4" and fmt.valider(doc) == []
+    # v0.62.0 (format 1.8, E1) — les tests courts de la mise en route sont publiés dans le
+    # bloc `evaluations` : le document passe en 1.8 ; sans ce bloc, il resterait en 1.4.
+    assert {e["type"] for e in doc.get("evaluations", [])} <= {"test_court"}
+    assert doc["format_version"] == ("1.8" if doc.get("evaluations") else "1.4")
+    assert fmt.valider(doc) == []
     s = doc["sequences"][0]
     assert s["documents"] == []
     assert [p["documents"][0]["ref"] for p in s["parties"]] == \

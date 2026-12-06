@@ -256,9 +256,82 @@ def trouver_pdf(dossier: Path, cible: dict) -> Path | None:
 # ── Cibles d'un document : pour les types multi-cible ───────────────────────
 
 
+# v0.62.0 (E4) — Sujets publiés comme cibles distinctes (cadrage des progressions,
+# question 8 ; ROADMAP : « publier les trois sujets ensemble demanderait des cibles par
+# sujet »). L'option « Sujet » d'un document d'évaluations accepte une valeur à plusieurs
+# sujets (« ABC » : A, B et C ; « AB » pour les tests courts) : chaque cible devient une
+# cible par sujet, d'identifiant `<cible>/sujet-A` (suffixe), de fichier `…__A.pdf`, de
+# clé `sujet` (le compilateur l'impose au générateur). Un test court n'a pas de sujet C
+# (C4). Une valeur à un seul sujet (A, B ou C) : cibles inchangées (identifiants, noms).
+SUJETS_MULTIPLES = {"ABC": ("A", "B", "C"), "AB": ("A", "B")}
+TYPES_SUJETS = ("evaluation_6e", "tests_courts_6e", "mer_tests_courts_6e")
+SUFFIXE_SUJET = "/sujet-"
+
+
+def sujet_de_cible(cible_id: str) -> str:
+    """« EV01/N09/A1/sujet-B » → « B » ; '' sans suffixe de sujet."""
+    i = (cible_id or "").rfind(SUFFIXE_SUJET)
+    return cible_id[i + len(SUFFIXE_SUJET):] if i >= 0 else ""
+
+
+def sans_sujet(cible_id: str) -> str:
+    """Identifiant de la cible sans son suffixe de sujet."""
+    i = (cible_id or "").rfind(SUFFIXE_SUJET)
+    return cible_id[:i] if i >= 0 else (cible_id or "")
+
+
+def _options_document(conn: sqlite3.Connection, doc_id: str | None) -> dict:
+    import json as _json
+    if not doc_id:
+        return {}
+    try:
+        r = conn.execute("SELECT options FROM referentiel_documents WHERE id = ?",
+                         (doc_id,)).fetchone()
+        return (_json.loads(r[0] or '{}') if r else {}) or {}
+    except (sqlite3.Error, TypeError, ValueError):
+        return {}
+
+
+def _par_sujet(conn: sqlite3.Connection, cibles: list[dict], sujets: tuple) -> list[dict]:
+    from services import evaluations_v2 as ev2
+    out = []
+    for c in cibles:
+        test_court = (c.get('eval_id') is not None
+                      and ev2.type_evaluation(conn, c['eval_id']) == 'test_court')
+        for s in sujets:
+            if s == 'C' and test_court:
+                continue
+            d = dict(c)
+            d['sujet'] = s
+            d['cible_id'] = f"{c['cible_id']}{SUFFIXE_SUJET}{s}"
+            d['libelle'] = f"{c.get('libelle', '')} — sujet {s}"
+            if c.get('titre_doc'):
+                d['titre_doc'] = f"{c['titre_doc']} — sujet {s}"
+            d['nom_fichier'] = c['nom_fichier'][:-4] + f"__{s}.pdf" \
+                if c.get('nom_fichier', '').endswith('.pdf') else f"{c.get('nom_fichier', '')}__{s}"
+            if c.get('noms_anciens'):
+                d['noms_anciens'] = [n[:-4] + f"__{s}.pdf" for n in c['noms_anciens']
+                                     if n.endswith('.pdf')]
+            out.append(d)
+    return out
+
+
 def lister_cibles_document(conn: sqlite3.Connection, doc_id: str,
                            ref_id: str, type_document: str
                            ) -> list[dict]:
+    """Cibles du document (`_lister_cibles`), une par sujet quand l'option « Sujet » vaut
+    plusieurs sujets (v0.62.0, E4)."""
+    cibles = _lister_cibles(conn, doc_id, ref_id, type_document)
+    if type_document in TYPES_SUJETS:
+        sujets = SUJETS_MULTIPLES.get(str(_options_document(conn, doc_id).get('sujet') or ''))
+        if sujets:
+            cibles = _par_sujet(conn, cibles, sujets)
+    return cibles
+
+
+def _lister_cibles(conn: sqlite3.Connection, doc_id: str,
+                   ref_id: str, type_document: str
+                   ) -> list[dict]:
     """Liste les cibles à compiler pour ce document.
 
     Retourne une liste de dicts avec au moins :

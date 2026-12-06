@@ -86,6 +86,49 @@ CREATE TABLE IF NOT EXISTS referentiel_materiel_publie (
     ordre          INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (referentiel_id, seq_code, partie_numero, objectif_code, exercice_seq, exercice)
 );
+-- v0.62.0 (format 1.8) — données de progression d'un référentiel publié : évaluations
+-- et tests courts des parties, cartes d'automatisme (une ligne par partie de
+-- rattachement), dépendances entre parties (services/donnees_progression.py).
+CREATE TABLE IF NOT EXISTS referentiel_evaluations_publiees (
+    referentiel_id TEXT NOT NULL,
+    evaluation_id  TEXT NOT NULL,
+    titre          TEXT NOT NULL DEFAULT '',
+    type           TEXT NOT NULL DEFAULT 'evaluation',   -- evaluation | test_court
+    seq_code       TEXT NOT NULL,
+    partie_numero  INTEGER NOT NULL,
+    objectifs      TEXT NOT NULL DEFAULT '[]',           -- JSON : ["A1-02", …]
+    duree          INTEGER NOT NULL DEFAULT 0,           -- minutes
+    ref_a          TEXT NOT NULL DEFAULT '',             -- '' = sujet non publié
+    ref_b          TEXT NOT NULL DEFAULT '',
+    ref_c          TEXT NOT NULL DEFAULT '',
+    ordre          INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (referentiel_id, evaluation_id)
+);
+CREATE TABLE IF NOT EXISTS referentiel_cartes_publiees (
+    referentiel_id  TEXT NOT NULL,
+    carte_id        TEXT NOT NULL,
+    seq_code        TEXT NOT NULL,
+    partie_numero   INTEGER NOT NULL,
+    code            TEXT NOT NULL DEFAULT '',            -- « N11/A3/CA05 »
+    titre           TEXT NOT NULL DEFAULT '',
+    niveau_creation TEXT NOT NULL DEFAULT '',
+    reactivee       INTEGER NOT NULL DEFAULT 0,
+    ordre           INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (referentiel_id, carte_id, seq_code, partie_numero)
+);
+CREATE TABLE IF NOT EXISTS referentiel_dependances_publiees (
+    referentiel_id   TEXT NOT NULL,
+    seq_code         TEXT NOT NULL,                      -- partie qui dépend
+    partie_numero    INTEGER NOT NULL,
+    requis_seq_code  TEXT NOT NULL,                      -- partie requise
+    requis_partie    INTEGER NOT NULL,
+    objectif         TEXT NOT NULL DEFAULT '',           -- « A2-03 » ou ''
+    objectif_requis  TEXT NOT NULL DEFAULT '',
+    commentaire      TEXT NOT NULL DEFAULT '',
+    ordre            INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (referentiel_id, seq_code, partie_numero, requis_seq_code, requis_partie,
+                 objectif, objectif_requis)
+);
 CREATE TABLE IF NOT EXISTS imports_publication (
     id             TEXT PRIMARY KEY,
     importe_le     TEXT NOT NULL,
@@ -175,6 +218,7 @@ def _analyser_un(conn, data_dir: Path, rid: str, doc: dict, aujourd_hui: date) -
         res["changements"].append(f"{nb_s} séquence(s), "
                                   f"{sum(len(s['parties']) for s in doc['sequences'])} partie(s), "
                                   f"{len(_documents(doc))} document(s).")
+        _rapport_donnees(conn, rid, doc, res, nouveau=True)
         return res
     r = dict(r)
     if (r.get("origine") or "locale") != "publication":
@@ -232,6 +276,7 @@ def _analyser_un(conn, data_dir: Path, rid: str, doc: dict, aujourd_hui: date) -
     nb_plus, nb_moins = len(refs_apres - refs_avant), len(refs_avant - refs_apres)
     if nb_plus or nb_moins:
         res["changements"].append(f"Documents : {nb_plus} ajouté(s), {nb_moins} retiré(s).")
+    _rapport_donnees(conn, rid, doc, res, nouveau=False)
     disparus = refs_avant - refs_apres
     if disparus:
         q = "SELECT DISTINCT doc_ref, doc_libelle FROM progression_doc WHERE doc_ref IN (%s)" % \
@@ -244,6 +289,161 @@ def _analyser_un(conn, data_dir: Path, rid: str, doc: dict, aujourd_hui: date) -
     if res["raisons"]:
         res["statut"] = "refuse"
     return res
+
+
+# ── v0.62.0 (format 1.8) — données de progression ─────────────────────────
+
+def _compter_donnees(doc: dict) -> dict:
+    ev = doc.get("evaluations") or []
+    ca = doc.get("cartes") or []
+    return {"evaluations": sum(1 for e in ev if e.get("type") != "test_court"),
+            "tests_courts": sum(1 for e in ev if e.get("type") == "test_court"),
+            "cartes": len(ca), "reactivees": sum(1 for c in ca if c.get("reactivee")),
+            "dependances": len(doc.get("dependances") or [])}
+
+
+def _compter_actuel(conn, rid: str) -> dict:
+    def n(sql):
+        try:
+            return conn.execute(sql, (rid,)).fetchone()[0] or 0
+        except Exception:
+            return 0
+    return {"evaluations": n("SELECT COUNT(*) FROM referentiel_evaluations_publiees WHERE "
+                             "referentiel_id=? AND type <> 'test_court'"),
+            "tests_courts": n("SELECT COUNT(*) FROM referentiel_evaluations_publiees WHERE "
+                              "referentiel_id=? AND type = 'test_court'"),
+            "cartes": n("SELECT COUNT(DISTINCT carte_id) FROM referentiel_cartes_publiees WHERE "
+                        "referentiel_id=?"),
+            "reactivees": n("SELECT COUNT(DISTINCT carte_id) FROM referentiel_cartes_publiees "
+                            "WHERE referentiel_id=? AND reactivee=1"),
+            "dependances": n("SELECT COUNT(*) FROM referentiel_dependances_publiees WHERE "
+                             "referentiel_id=?")}
+
+
+def _texte_donnees(c: dict) -> str:
+    return (f"{c['evaluations']} évaluation(s), {c['tests_courts']} test(s) court(s), "
+            f"{c['cartes']} carte(s) d'automatisme dont {c['reactivees']} réactivée(s), "
+            f"{c['dependances']} dépendance(s) entre parties")
+
+
+def _rapport_donnees(conn, rid: str, doc: dict, res: dict, nouveau: bool) -> None:
+    """Rapport d'import : données de progression reçues (format 1.8) et mode de mise en
+    route. Un document sans les blocs (1.7) ne dit rien de plus qu'avant."""
+    apres = _compter_donnees(doc)
+    res["donnees_progression"] = apres
+    mer = (doc["referentiel"].get("mise_en_route") or {}).get("mode", "")
+    avant = None if nouveau else _compter_actuel(conn, rid)
+    if any(apres.values()):
+        if avant is None or not any(avant.values()):
+            res["changements"].append("Données de progression : " + _texte_donnees(apres) + ".")
+        elif avant != apres:
+            res["changements"].append("Données de progression : " + _texte_donnees(avant)
+                                      + " → " + _texte_donnees(apres) + ".")
+        if doc["referentiel"].get("type") == "principal":
+            from services.mise_en_route_referentiel import libelle
+            res["changements"].append("Mise en route du référentiel : "
+                                      + (libelle(mer, (doc["referentiel"].get("mise_en_route")
+                                                       or {}).get("mer", ""))
+                                         if mer else "non renseignée") + ".")
+    elif avant and any(avant.values()):
+        res["changements"].append("Données de progression retirées (publication sans "
+                                  "évaluations, cartes ni dépendances).")
+
+
+def _appliquer_donnees_progression(conn, rid: str, doc: dict) -> None:
+    """v0.62.0 — Blocs `evaluations`, `cartes`, `dependances` (absents : rien)."""
+    def num(code: str) -> tuple[str, int]:
+        seq, _, p = code.rpartition("-P")
+        return seq, int(p)
+    for i, e in enumerate(doc.get("evaluations") or []):
+        seq, p = num(e["partie"])
+        sj = e.get("sujets") or {}
+        conn.execute(
+            "INSERT OR REPLACE INTO referentiel_evaluations_publiees (referentiel_id, "
+            "evaluation_id, titre, type, seq_code, partie_numero, objectifs, duree, ref_a, "
+            "ref_b, ref_c, ordre) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (rid, e["id"], e.get("titre") or "", e.get("type") or "evaluation", seq, p,
+             json.dumps(e.get("objectifs") or [], ensure_ascii=False), int(e.get("duree") or 0),
+             sj.get("A") or "", sj.get("B") or "", sj.get("C") or "", i))
+    for i, c in enumerate(doc.get("cartes") or []):
+        for code in c.get("parties") or []:
+            seq, p = num(code)
+            conn.execute(
+                "INSERT OR IGNORE INTO referentiel_cartes_publiees (referentiel_id, carte_id, "
+                "seq_code, partie_numero, code, titre, niveau_creation, reactivee, ordre) "
+                "VALUES (?,?,?,?,?,?,?,?,?)",
+                (rid, c["id"], seq, p, c.get("code") or "", c.get("titre") or "",
+                 c.get("niveau_creation") or "", int(bool(c.get("reactivee"))), i))
+    for i, d in enumerate(doc.get("dependances") or []):
+        seq, p = num(d["partie"])
+        rseq, rp = num(d["requiert"])
+        conn.execute(
+            "INSERT OR IGNORE INTO referentiel_dependances_publiees (referentiel_id, seq_code, "
+            "partie_numero, requis_seq_code, requis_partie, objectif, objectif_requis, "
+            "commentaire, ordre) VALUES (?,?,?,?,?,?,?,?,?)",
+            (rid, seq, p, rseq, rp, d.get("objectif") or "", d.get("objectif_requis") or "",
+             d.get("commentaire") or "", i))
+
+
+def donnees_progression(conn, referentiel_id: str) -> dict:
+    """v0.62.0 — Lecture simple côté classe : par partie du référentiel publié, ses
+    évaluations (et tests courts), ses cartes, les parties qu'elle suppose et celles qui la
+    supposent. {referentiel, mise_en_route, totaux, parties: […]} ; ImportErreur si le
+    référentiel n'est pas présent."""
+    migrer(conn)
+    r = conn.execute("SELECT * FROM referentiel_niveaux WHERE id=?", (referentiel_id,)).fetchone()
+    if r is None:
+        raise ImportErreur(f"Référentiel introuvable : {referentiel_id}", "introuvable")
+    from services.referentiel_principal_externe import nom_calcule
+    from services import mise_en_route_referentiel as _mer
+    mer = _mer.lire(conn, referentiel_id)
+    libelles = {(x[0], int(x[1])): x[2] or "" for x in conn.execute(
+        "SELECT seq_code, numero, COALESCE(libelle, '') FROM referentiel_parties WHERE "
+        "referentiel_id=?", (referentiel_id,))}
+    noms_seq = {x[0]: x[1] or "" for x in conn.execute(
+        "SELECT code, nom FROM referentiel_sequences WHERE referentiel_id=?", (referentiel_id,))}
+    ordre = [(x[0], int(x[1])) for x in conn.execute(
+        "SELECT p.seq_code, p.numero FROM referentiel_parties p LEFT JOIN referentiel_sequences s "
+        "ON s.referentiel_id = p.referentiel_id AND s.code = p.seq_code WHERE p.referentiel_id=? "
+        "ORDER BY s.numero, p.seq_code, p.numero", (referentiel_id,))]
+    parties = {k: {"code": f"{k[0]}-P{k[1]}", "sequence": k[0], "numero": k[1],
+                   "sequence_nom": noms_seq.get(k[0], ""), "libelle": libelles.get(k, ""),
+                   "evaluations": [], "cartes": [], "suppose": [], "suppose_par": []}
+               for k in ordre}
+
+    def partie(seq, num):
+        k = (seq, int(num))
+        if k not in parties:
+            parties[k] = {"code": f"{seq}-P{num}", "sequence": seq, "numero": int(num),
+                          "sequence_nom": noms_seq.get(seq, ""), "libelle": "",
+                          "evaluations": [], "cartes": [], "suppose": [], "suppose_par": []}
+            ordre.append(k)
+        return parties[k]
+    for e in conn.execute("SELECT * FROM referentiel_evaluations_publiees WHERE referentiel_id=? "
+                          "ORDER BY ordre", (referentiel_id,)).fetchall():
+        partie(e["seq_code"], e["partie_numero"])["evaluations"].append({
+            "id": e["evaluation_id"], "titre": e["titre"], "type": e["type"],
+            "objectifs": json.loads(e["objectifs"] or "[]"), "duree": e["duree"],
+            "sujets": {k: v for k, v in (("A", e["ref_a"]), ("B", e["ref_b"]),
+                                         ("C", e["ref_c"])) if v}})
+    for c in conn.execute("SELECT * FROM referentiel_cartes_publiees WHERE referentiel_id=? "
+                          "ORDER BY ordre, seq_code, partie_numero", (referentiel_id,)).fetchall():
+        partie(c["seq_code"], c["partie_numero"])["cartes"].append({
+            "id": c["carte_id"], "code": c["code"], "titre": c["titre"],
+            "niveau_creation": c["niveau_creation"], "reactivee": bool(c["reactivee"])})
+    for d in conn.execute("SELECT * FROM referentiel_dependances_publiees WHERE "
+                          "referentiel_id=? ORDER BY ordre", (referentiel_id,)).fetchall():
+        lien = {"objectif": d["objectif"], "objectif_requis": d["objectif_requis"],
+                "commentaire": d["commentaire"]}
+        partie(d["seq_code"], d["partie_numero"])["suppose"].append(
+            {"partie": f"{d['requis_seq_code']}-P{d['requis_partie']}", **lien})
+        partie(d["requis_seq_code"], d["requis_partie"])["suppose_par"].append(
+            {"partie": f"{d['seq_code']}-P{d['partie_numero']}", **lien})
+    liste = [parties[k] for k in ordre]
+    return {"referentiel": {"id": referentiel_id, "nom": nom_calcule(dict(r)),
+                            "niveau": r["niveau"], "type": r["type_ref"] or "principal"},
+            "mise_en_route": mer, "totaux": _compter_actuel(conn, referentiel_id),
+            "parties": liste}
 
 
 def _fmt(v) -> str:
@@ -295,7 +495,9 @@ def _appliquer(conn, data_dir: Path, rid: str, doc: dict, z: zipfile.ZipFile,
     # Structure figée : remplacée en entier pour ce référentiel.
     for t in ("referentiel_objectifs", "referentiel_parties", "referentiel_sequences",
               "referentiel_themes", "referentiel_fichiers", "referentiel_docs_publies",
-              "referentiel_titres_publies", "referentiel_materiel_publie"):
+              "referentiel_titres_publies", "referentiel_materiel_publie",
+              "referentiel_evaluations_publiees", "referentiel_cartes_publiees",
+              "referentiel_dependances_publiees"):
         conn.execute(f"DELETE FROM {t} WHERE referentiel_id=?", (rid,))
     existe = conn.execute("SELECT 1 FROM referentiel_niveaux WHERE id=?", (rid,)).fetchone()
     valeurs = (ref["niveau"], ref["version"], ref["description"], ref["etat"], ref["source"],
@@ -367,6 +569,7 @@ def _appliquer(conn, data_dir: Path, rid: str, doc: dict, z: zipfile.ZipFile,
                     "titre, ordinateur, calculatrice, ordre) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                     (rid, s["code"], p["numero"], m["objectif"], m["serie"], m["exercice"],
                      m["sequence"], m["titre"], m["ordinateur"], m["calculatrice"], i))
+    _appliquer_donnees_progression(conn, rid, doc)
     for t in doc["types_documents"]:
         conn.execute("INSERT INTO types_documents (id, libelle, ordre, actif) VALUES "
                      "(?, ?, (SELECT COALESCE(MAX(ordre), 0) + 10 FROM types_documents), 1) "

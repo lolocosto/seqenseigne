@@ -1369,9 +1369,11 @@ const ATL_REF_DOC_SOUS_TITRES = {
 };
 
 
-// Bascule entre les onglets Tableau de bord / Documents à publier.
+// Bascule entre les onglets Tableau de bord / Documents à publier / Dépendances
+// (v0.62.0 : static/dependances_parties.js).
+const ATL_REF_ONGLETS = ['dashboard', 'documents', 'dependances'];
 function atelRefChangerOnglet(nom) {
-  if (nom !== 'dashboard' && nom !== 'documents') return;
+  if (!ATL_REF_ONGLETS.includes(nom)) return;
   ATL_REF_ONGLET_ACTIF = nom;
 
   document.querySelectorAll('.atl-ref-onglet').forEach(btn => {
@@ -1385,9 +1387,14 @@ function atelRefChangerOnglet(nom) {
   const panDocs = document.getElementById('atl-ref-panneau-documents');
   if (panDash) panDash.style.display = (nom === 'dashboard') ? '' : 'none';
   if (panDocs) panDocs.style.display = (nom === 'documents') ? '' : 'none';
+  const panDeps = document.getElementById('atl-ref-panneau-dependances');
+  if (panDeps) panDeps.style.display = (nom === 'dependances') ? '' : 'none';
 
   if (nom === 'documents' && ATL_REF_SELECTION) {
     atelRefChargerEtRendreDocuments();
+  }
+  if (nom === 'dependances' && ATL_REF_SELECTION && typeof depChargerEtRendre === 'function') {
+    depChargerEtRendre();
   }
 }
 

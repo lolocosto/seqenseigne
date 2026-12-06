@@ -3197,6 +3197,11 @@
                       onclick="atelRefChangerOnglet('documents')">
                 Documents à publier
               </button>
+              <!-- v0.62.0 — dépendances entre parties du niveau -->
+              <button class="atl-tab atl-ref-onglet" data-tab="dependances"
+                      onclick="atelRefChangerOnglet('dependances')">
+                Dépendances
+              </button>
             </div>
 
             <!-- Panneau « Tableau de bord » : arbre séquence → partie →
@@ -3216,6 +3221,9 @@
             <div id="atl-ref-panneau-documents" style="display:none">
               <!-- Rempli par atelRefRendreDocuments() -->
             </div>
+
+            <!-- v0.62.0 — Panneau « Dépendances » (static/dependances_parties.js). -->
+            <div id="atl-ref-panneau-dependances" style="display:none"></div>
 
           </div>
 
@@ -4390,6 +4398,7 @@
      du HTML — manquait jusqu'à v0.15.1. -->
 <script src="/static/compilation_erreurs.js"></script>
 <script src="/static/atelier_referentiel.js"></script>
+<script src="/static/dependances_parties.js"></script>
 <!-- v0.14.4 — rendu_atome.js a été supprimé. Toute la logique de rendu
      PDF est désormais portée par AtelierEditeur (méthodes héritées
      verifierCacheEtAfficher, compilerRendu, _afficherErreurCompilation,

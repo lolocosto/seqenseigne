@@ -21,6 +21,24 @@ Versionnement : [Semantic Versioning](https://semver.org/lang/fr/)
 
 ---
 
+## Appli v0.62.0 — 2026-12-06 : format d'échange 1.8 (évaluations, cartes, dépendances) — premier pas du suivi de classe (paquet inchangé)
+
+- Aucun changement du paquet LaTeX.
+- Format d'échange **1.8** : blocs facultatifs `evaluations` (type évaluation / test court,
+  partie de rattachement, objectifs, durée, sujets A/B/C avec la `ref` de leur document),
+  `cartes` (cartes validées, niveau de création, parties, réactivée) et `dependances`
+  (partie → partie, objectifs en cause, commentaire), pour les référentiels internes au
+  modèle Fiches ; absents quand vides (document, version et empreinte d'avant). Une appli de
+  classe 1.7 refuse un paquet 1.8 sans rien importer ; une version mineure plus récente est
+  refusée d'un message clair. Option « Sujet : A, B et C » (« A et B » pour les tests courts) :
+  une cible, un PDF par sujet. « Compléter la publication (1.8) » d'un référentiel figé déjà
+  publié (bouton de « Vérifier », `outils/completer_publication_1_8.py`).
+- Atelier : dépendances entre parties d'un même niveau (onglet « Dépendances » de l'atelier
+  Référentiel ; `outils/importer_dependances.py`, essai à blanc / `--apply`, idempotent ;
+  `outils/dependances_2027.json` : 95 dépendances des référentiels 2027-2028 et 2028-2029).
+- Classe : tables des données de progression reçues, rapport d'import, lecture par partie
+  (« Évaluations, cartes, dépendances »).
+
 ## Appli v0.61.3 — 2026-12-03 : séances par semaine selon le niveau ; actualiser les séances d'un référentiel figé (paquet inchangé)
 
 - Aucun changement du paquet LaTeX.

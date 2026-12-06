@@ -129,11 +129,13 @@ async function impPubChargerEtat() {
     return;
   }
   if (zi) zi.innerHTML = (d.importes || []).length
-    ? `<table class="imppub-table"><thead><tr><th>Référentiel</th><th>État</th><th>Importé le</th><th>Empreinte</th></tr></thead><tbody>`
+    ? `<table class="imppub-table"><thead><tr><th>Référentiel</th><th>État</th><th>Importé le</th><th>Empreinte</th><th></th></tr></thead><tbody>`
       + d.importes.map(r => `<tr><td>${_impE(r.nom)} <code>${_impE(r.id)}</code></td>
         <td>${_impE(r.etat)}</td><td>${_impE(_impDate(r.importe_le))}</td>
-        <td><code>${_impE(String(r.empreinte || '').slice(7, 15))}</code></td></tr>`).join('')
-      + '</tbody></table>'
+        <td><code>${_impE(String(r.empreinte || '').slice(7, 15))}</code></td>
+        <td><button class="btn-sm" type="button" title="Évaluations, cartes et dépendances de chaque partie (format 1.8)"
+          onclick="impPubDonnees('${_impE(r.id)}')">Évaluations, cartes, dépendances</button></td></tr>`).join('')
+      + '</tbody></table><div id="imppub-dp" class="imppub-dp"></div>'
     : '<p style="font-size:12px;color:#888">Aucun référentiel importé.</p>';
   if (zj) zj.innerHTML = (d.journal || []).length
     ? '<ul>' + d.journal.map(j => `<li>${_impE(_impDate(j.importe_le))} — ${_impE(j.nom_paquet)} :
@@ -141,6 +143,61 @@ async function impPubChargerEtat() {
     : '<p style="color:#888">Aucun import.</p>';
 }
 
+// v0.62.0 — Lecture simple des données de progression reçues (format 1.8) : par
+// partie, ses évaluations (et tests courts : objectifs, durée, sujets publiés),
+// ses cartes d'automatisme (réactivées signalées), les parties qu'elle suppose.
+// Rien de plus (pas encore de progression en semaines).
+const IMPPUB_MER = { cartes: 'cartes d\'automatisme (Leitner)', progression: 'progression de mise en route',
+  aucune: 'aucune mise en route' };
+
+function impPubDonneesHtml(d) {
+  const t = d.totaux || {};
+  const mer = (d.mise_en_route || {}).mode || '';
+  const tete = `<div><b>${_impE(d.referentiel.nom)}</b> <code>${_impE(d.referentiel.id)}</code> —
+    ${t.evaluations || 0} évaluation(s), ${t.tests_courts || 0} test(s) court(s),
+    ${t.cartes || 0} carte(s) dont ${t.reactivees || 0} réactivée(s),
+    ${t.dependances || 0} dépendance(s)`
+    + (d.referentiel.type === 'principal'
+      ? ` — mise en route : ${_impE(mer ? (IMPPUB_MER[mer] || mer) + ((d.mise_en_route || {}).mer ? ' (' + d.mise_en_route.mer + ')' : '') : 'non renseignée')}`
+      : '') + '</div>';
+  if (!(t.evaluations || t.tests_courts || t.cartes || t.dependances)) {
+    return tete + '<p class="imppub-dp-vide">Aucune donnée de progression : référentiel publié '
+      + 'avant le format 1.8, ou sans évaluation, carte ni dépendance.</p>';
+  }
+  const lien = x => _impE(x.partie) + ((x.objectif || x.objectif_requis)
+    ? ` (${_impE(x.objectif || '—')} → ${_impE(x.objectif_requis || '—')})` : '')
+    + (x.commentaire ? ` : ${_impE(x.commentaire)}` : '');
+  const parties = (d.parties || []).map(p => {
+    const ev = (p.evaluations || []).map(e => `<li>${e.type === 'test_court' ? 'Test court' : 'Évaluation'} :
+      ${_impE(e.titre)} — ${e.duree} min${(e.objectifs || []).length ? ' — ' + e.objectifs.map(_impE).join(', ') : ''}
+      — sujets ${['A', 'B', 'C'].filter(s => (e.sujets || {})[s]).join(', ') || 'aucun publié'}</li>`).join('');
+    const ca = (p.cartes || []).map(c => `<li>${_impE(c.code)} ${_impE(c.titre)}`
+      + `${c.reactivee ? ' <i>(réactivée, ' + _impE(c.niveau_creation) + ')</i>' : ''}</li>`).join('');
+    const sp = (p.suppose || []).map(x => `<li>suppose ${lien(x)}</li>`).join('');
+    const spp = (p.suppose_par || []).map(x => `<li>supposée par ${lien(x)}</li>`).join('');
+    if (!(ev || ca || sp || spp)) return '';
+    return `<div class="imppub-dp-partie"><b>${_impE(p.code)}</b> ${_impE(p.sequence_nom)}${p.libelle ? ' — ' + _impE(p.libelle) : ''}
+      ${ev ? '<div>Évaluations</div><ul>' + ev + '</ul>' : ''}
+      ${ca ? '<div>Cartes d\'automatisme</div><ul>' + ca + '</ul>' : ''}
+      ${(sp || spp) ? '<div>Dépendances</div><ul>' + sp + spp + '</ul>' : ''}</div>`;
+  }).join('');
+  return tete + parties;
+}
+
+async function impPubDonnees(id) {
+  const z = document.getElementById('imppub-dp');
+  if (!z) return;
+  z.textContent = 'Chargement…';
+  try {
+    const d = await api(`/api/import-publication/referentiels/${encodeURIComponent(id)}/donnees-progression`);
+    if (d.error) throw new Error(d.error);
+    z.innerHTML = impPubDonneesHtml(d);
+  } catch (e) {
+    z.innerHTML = `<span class="imppub-ko">✗ ${_impE(e.message)}</span>`;
+  }
+}
+
+window.impPubDonnees = impPubDonnees;
 window.impPubInit = impPubInit;
 window.impPubAnalyser = impPubAnalyser;
 window.impPubImporter = impPubImporter;

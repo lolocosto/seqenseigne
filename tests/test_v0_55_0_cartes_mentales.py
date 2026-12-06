@@ -263,9 +263,13 @@ def test_partie_sans_carte_avertit_sans_bloquer_la_validation(app_6e):
 
 # ── 7. Format d'échange ─────────────────────────────────────────────────────
 
-def test_format_1_5_seulement_avec_une_carte_et_empreinte_inchangee_sans(app_6e):
+def test_format_1_5_seulement_avec_une_carte_et_empreinte_inchangee_sans(app_6e, monkeypatch):
     from services import format_referentiel as fr
     from services import referentiels_internes as ri
+    # v0.62.0 — règle de version de la 1.5 vérifiée sans les données de progression
+    # (1.8 : évaluations, cartes d'automatisme, dépendances), que la fixture contient.
+    from services import donnees_progression as dpg
+    monkeypatch.setattr(dpg, "blocs", lambda *a, **k: {})
     with app_6e.json_store._conn() as c:
         ri.ecrire_instantane(c, "R09")
         avant = fr.construire(c, "R09", None)

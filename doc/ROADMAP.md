@@ -20,8 +20,11 @@ les notes `redemarrage_vX.md` (qui documentent chaque livraison faite).
    semaines de l'année (3e : 28) en un seul endroit (`services/rythme_niveau.py`) ;
    « Actualiser les séances » d'un référentiel figé (4e 2027-2028, puis 6e après l'import
    des lots de 6e à séances).
-3. **Suivi de classe (progressions)** : voir « Progressions : rituels et séances
-   d'évaluation » plus bas.
+3. **Suivi de classe (progressions)** — cadrage `col4/progressions/CADRAGE_PROGRESSIONS.md`
+   (3 décembre) et décisions du 6 décembre (`col4/progressions/DECISIONS_PROGRESSIONS.md`,
+   qui priment) ; découpage v0.62.0 à v0.62.6. **v0.62.0 livrée** (format d'échange 1.8 :
+   évaluations, cartes, dépendances ; dépendances entre parties dans l'atelier ; lecture
+   côté classe) : voir « Progressions : rituels et séances d'évaluation » plus bas.
 
 ## En pause — à reprendre
 
@@ -386,8 +389,8 @@ But : outil « classe » sans distribution LaTeX (préalable à la mise en ligne
   l'atelier Évaluation n'en montre que l'état (n exercices rédigés sur m). Une édition des
   trois sujets côte à côte dans l'atelier Évaluation reste possible plus tard.
 - Publication : le document « Évaluations » publie le sujet choisi dans son option (A, B
-  ou C) ; publier les trois sujets ensemble demanderait des cibles par sujet (format
-  d'échange à monter) — à décider avec le chantier du suivi de classe.
+  ou C) ; **v0.62.0** : option « A, B et C » (« A et B » pour les tests courts), une cible
+  par sujet, et format 1.8 (bloc `evaluations` : `ref` de chaque sujet publié).
 
 Voir `inventaire_ateliers.md` de la livraison v0.56.3.
 - Atelier **Exercice**, mode « toutes les séquences » : la liste n'indique pas la
@@ -472,6 +475,65 @@ Voir `inventaire_ateliers.md` de la livraison v0.56.3.
   - plus tard, avec le chantier des progressions côté classe : voir ci-dessous.
 
 ### Progressions : rituels et séances d'évaluation (décision du 18 novembre, 22 h 39)
+
+**Suivi de classe — état au 6 décembre 2026** (cadrage `col4/progressions/
+CADRAGE_PROGRESSIONS.md` ; décisions du 6 décembre, `DECISIONS_PROGRESSIONS.md`, qui
+priment sur le cadrage) :
+
+- **Décisions du 6 décembre** : progression **commune par niveau**, calculée par classe
+  (Q1) ; semaines comptées selon le défaut (Q2), plus une **mention dans le cahier de
+  textes à la première séance de chaque créneau** (créneau = plage de semaines d'une
+  partie pour la classe) : « Cette séquence <nom, « partie n » s'il y en a plusieurs>
+  comportera le nombre de séances prévu. Le plan de travail pourra être réalisé
+  normalement. », sinon « … comportera <n> séances au lieu de <nombre théorique pour le
+  nombre de semaines du créneau>. Le plan de travail va être adapté en conséquence et des
+  exercices, notamment d'approfondissement et d'expertise, devront être réalisés à la
+  maison. » ; défauts acceptés pour Q3 (case d'évaluation, report), Q4 (n° 1 libre, pas de
+  mise en route le jour d'évaluation), Q7 (dernière séquence non évaluée, débordement
+  signalé), Q8 (sujets A, B, C publiés), Q9 (dépendances saisies dans l'atelier,
+  avertissement seulement côté classe), Q10, Q11 (calcul des rituels de l'atelier retiré
+  en v0.62.6), Q12 (progressions anciennes inchangées).
+- **Mode de mise en route choisi pour tout le référentiel** (donc toute la progression),
+  pas par partie (Q6) : **Leitner** (cartes) ou **progression de MER** (ou aucune) ; il
+  voyage avec le référentiel publié (`referentiel.mise_en_route`, format 1.7).
+  - **Leitner** : les cartes ne servent **qu'aux enveloppes** — **pas de rappel
+    collectif** (règle P3 abandonnée), pas de test court programmé (les tests courts QCM
+    des lots restent des ressources), interrogation **orale** ; les cartes réactivées
+    entrent dans les enveloppes (la réactivation de début de séquence est à revoir dans ce
+    cadre) ; **planning de passage** : seulement les jours où **seule l'enveloppe 1** est
+    révisée, **un élève par séance**, **ordre alphabétique** (les autres travaillent
+    l'enveloppe 1) ; l'élève présente les cartes sorties de son enveloppe 4, les cartes non
+    sues retournent dans son enveloppe 1 ; **barème sur 10** : maîtrise = 6 × k / n
+    (k cartes sues sur n présentées), régularité = 4 × min(1, n / n_attendu),
+    n_attendu = moitié des cartes distribuées à la classe depuis le dernier passage de
+    l'élève (depuis la rentrée pour le premier) ; au plus 12 cartes tirées au hasard si n
+    est grand ; n = 0 : à préciser (proposition : « aucune carte », régularité 0, maîtrise
+    non évaluée).
+  - **Progression de MER** : ses **tests courts** vont **les jours d'évaluation**.
+  - Temps libéré les jours d'évaluation (évaluations < 50 min, pas de test court en
+    Leitner) : **retour sur l'évaluation précédente** (correction avec le corrigé ou fiche
+    de remédiation).
+- **v0.62.0 — fait** (`doc/redemarrage_v0_62_0.md`) : format d'échange **1.8** (blocs
+  `evaluations`, `cartes`, `dependances` des référentiels internes au modèle Fiches ;
+  sujets A, B, C comme cibles distinctes, option « Sujet : A, B et C ») ; « Compléter la
+  publication (1.8) » d'un référentiel figé déjà publié ; dépendances entre parties d'un
+  niveau (atelier Référentiel › Dépendances ; `outils/importer_dependances.py`,
+  `outils/dependances_2027.json` : 95 dépendances des quatre référentiels) ; classe : trois
+  tables, rapport d'import, lecture par partie. Une appli de classe 1.7 refuse un paquet
+  1.8 (rien importé) : mettre à jour l'appli de classe d'abord.
+- **Suite** : v0.62.1 progression en semaines (mode `semaines`, budget 30 / 28, marge,
+  avertissements de dépendances) ; v0.62.2 séances d'évaluation par classe (case
+  d'évaluation, placement P5/P6, corrections, tests courts de MER les jours d'évaluation,
+  mention du cahier de textes) ; v0.62.3 Leitner par classe (enveloppes, planning de
+  passage oral, barème sur 10 — remplace « rituels » : plus de rappels collectifs) ;
+  v0.62.4 documents (calendrier annuel A3, feuille de séance d'évaluation, sujet C pour les
+  absents) ; v0.62.5 année réelle ; v0.62.6 ménage de `progression_rituels`.
+- Ouvert : contraintes entre le référentiel de mises en route et le principal (6e :
+  M02-12 avant C2, M02-22 avant A3-P4, cycle M06-02 ↔ C1-02 à trancher) — deux
+  référentiels, hors des dépendances entre parties d'un même référentiel ; n = 0 du
+  barème Leitner.
+
+**Notes du 18 novembre (gardées pour mémoire ; les décisions du 6 décembre priment)** :
 
 Le cadre « Rituels d'automatismes et séances d'évaluation (progression) » de l'atelier
 Référentiel (v0.60.0 à v0.60.1) n'y a pas sa place : il relève des **progressions**, donc

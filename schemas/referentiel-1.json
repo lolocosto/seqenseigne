@@ -116,9 +116,74 @@
       }
     },
     "documents_annuels": { "type": "array", "items": { "$ref": "#/$defs/document" } },
+    "evaluations": {
+      "description": "1.8 (v0.62.0) : évaluations et tests courts des parties.",
+      "type": "array", "items": { "$ref": "#/$defs/evaluation" }
+    },
+    "cartes": {
+      "description": "1.8 (v0.62.0) : cartes d'automatisme validées des parties.",
+      "type": "array", "items": { "$ref": "#/$defs/carte" }
+    },
+    "dependances": {
+      "description": "1.8 (v0.62.0) : dépendances entre parties du référentiel.",
+      "type": "array", "items": { "$ref": "#/$defs/dependance" }
+    },
     "publication_figee": { "type": "boolean" }
   },
   "$defs": {
+    "code_partie": { "type": "string", "pattern": "^[A-Z][0-9]{1,2}-P[0-9]+$" },
+    "code_objectif": { "type": "string", "pattern": "^[A-Z][0-9]{1,2}-[0-9A-Za-z]+$" },
+    "evaluation": {
+      "description": "1.8 (v0.62.0) : évaluation ou test court, rattaché à la partie de son dernier objectif ; sujets : ref du document publié de chaque sujet, ou null (pas de C pour un test court).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "titre", "type", "partie", "objectifs", "duree", "sujets"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "titre": { "type": "string" },
+        "type": { "enum": ["evaluation", "test_court"] },
+        "partie": { "$ref": "#/$defs/code_partie" },
+        "objectifs": { "type": "array", "items": { "$ref": "#/$defs/code_objectif" } },
+        "duree": { "type": "integer", "minimum": 1 },
+        "sujets": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["A", "B"],
+          "properties": {
+            "A": { "type": ["string", "null"] },
+            "B": { "type": ["string", "null"] },
+            "C": { "type": ["string", "null"] }
+          }
+        }
+      }
+    },
+    "carte": {
+      "description": "1.8 (v0.62.0) : carte d'automatisme validée rattachée aux objectifs d'une ou plusieurs parties ; réactivée = créée à un niveau inférieur.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "code", "titre", "niveau_creation", "parties", "reactivee"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "code": { "type": "string", "minLength": 1 },
+        "titre": { "type": "string" },
+        "niveau_creation": { "type": "string", "pattern": "^N[0-9]{2}$" },
+        "parties": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/code_partie" } },
+        "reactivee": { "type": "boolean" }
+      }
+    },
+    "dependance": {
+      "description": "1.8 (v0.62.0) : la partie « partie » suppose la partie « requiert » (objectifs en cause facultatifs).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["partie", "requiert", "commentaire"],
+      "properties": {
+        "partie": { "$ref": "#/$defs/code_partie" },
+        "requiert": { "$ref": "#/$defs/code_partie" },
+        "objectif": { "$ref": "#/$defs/code_objectif" },
+        "objectif_requis": { "$ref": "#/$defs/code_objectif" },
+        "commentaire": { "type": "string" }
+      }
+    },
     "empreinte": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
     "nombre": { "type": "number", "minimum": 0 },
     "titre": {

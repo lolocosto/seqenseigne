@@ -5,6 +5,8 @@ Import d'un paquet de publication (profil classe ; aussi en complet) :
   POST /api/import-publication/analyse   (multipart, champ « paquet ») → analyse
   POST /api/import-publication/importer  (multipart, champ « paquet ») → résultat
   GET  /api/import-publication/etat      → référentiels importés + journal
+  GET  /api/import-publication/referentiels/<id>/donnees-progression
+       → v0.62.0 : par partie, évaluations, cartes, dépendances (format 1.8)
 
 Voir services/import_publication.py et doc/format_paquet.md.
 """
@@ -64,3 +66,13 @@ def api_importer():
 def api_etat():
     with _store()._conn() as conn:
         return jsonify({"importes": imp.importes(conn), "journal": imp.journal(conn)})
+
+
+@bp.route("/api/import-publication/referentiels/<rid>/donnees-progression", methods=["GET"])
+def api_donnees_progression(rid):
+    """v0.62.0 — Lecture simple des données de progression reçues (format 1.8)."""
+    with _store()._conn() as conn:
+        try:
+            return jsonify(imp.donnees_progression(conn, rid))
+        except imp.ImportErreur as e:
+            return jsonify({"error": str(e), "code": e.code}), 404

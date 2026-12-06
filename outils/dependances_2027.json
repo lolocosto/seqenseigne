@@ -1,0 +1,738 @@
+{
+ "format": "seqenseigne.dependances",
+ "version": 1,
+ "description": "Dépendances entre parties d'un même niveau, référentiels 2027-2028 (6e, 5e, 4e) et 2028-2029 (3e), en codes de la base (parties A1-P1, objectifs A1-02) : la partie « partie » suppose la partie « requiert ». Sources : ref4e_v1.md, ref5e_v1.md, ref3e_v1.md (contraintes de progression), seances_6e.md (dépendances strictes). Import : outils/importer_dependances.py (essai à blanc, puis --apply).",
+ "cree_le": "2026-12-06",
+ "niveaux": {
+  "N09": [
+   {
+    "partie": "B4-P1",
+    "requiert": "B1-P2",
+    "commentaire": "dépendance stricte (B4 après B1-P2)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "B4-P2",
+    "requiert": "B1-P2",
+    "objectif": "B4-12",
+    "objectif_requis": "B1-12",
+    "commentaire": "dépendance stricte : cercle circonscrit : médiatrice",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "B4-P1",
+    "requiert": "B2-P1",
+    "commentaire": "dépendance stricte (B4 après B2)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "B4-P2",
+    "requiert": "B2-P1",
+    "objectif": "B4-12",
+    "objectif_requis": "B2-02",
+    "commentaire": "dépendance stricte : cercle circonscrit : cercle",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "B4-P2",
+    "requiert": "B2-P1",
+    "objectif": "B4-12",
+    "objectif_requis": "B2-03",
+    "commentaire": "dépendance stricte : cercle circonscrit : construction d'un triangle",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "B4-P1",
+    "requiert": "B3-P1",
+    "objectif": "B4-02",
+    "objectif_requis": "B3-03",
+    "commentaire": "dépendance stricte : calculer un angle d'un triangle : mesure des angles",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "B4-P2",
+    "requiert": "B3-P1",
+    "commentaire": "dépendance stricte (B4 après B3)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "B5-P1",
+    "requiert": "B1-P2",
+    "objectif": "B5-02",
+    "objectif_requis": "B1-12",
+    "commentaire": "dépendance stricte : symétrique d'un point défini par la médiatrice",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "A2-P1",
+    "requiert": "A1-P1",
+    "commentaire": "dépendance stricte (A2 après A1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "A2-P1",
+    "requiert": "A1-P2",
+    "commentaire": "dépendance stricte (A2 après A1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "A2-P2",
+    "requiert": "A1-P1",
+    "commentaire": "dépendance stricte (A2 après A1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "A2-P2",
+    "requiert": "A1-P2",
+    "commentaire": "dépendance stricte (A2 après A1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "A3-P1",
+    "requiert": "A1-P1",
+    "commentaire": "dépendance stricte (A3 après A1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "A3-P1",
+    "requiert": "A1-P2",
+    "commentaire": "dépendance stricte (A3 après A1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "A3-P2",
+    "requiert": "A1-P1",
+    "commentaire": "dépendance stricte (A3 après A1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "A3-P2",
+    "requiert": "A1-P2",
+    "commentaire": "dépendance stricte (A3 après A1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "A3-P3",
+    "requiert": "A1-P1",
+    "commentaire": "dépendance stricte (A3 après A1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "A3-P3",
+    "requiert": "A1-P2",
+    "commentaire": "dépendance stricte (A3 après A1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "A3-P4",
+    "requiert": "A1-P1",
+    "commentaire": "dépendance stricte (A3 après A1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "A3-P4",
+    "requiert": "A1-P2",
+    "commentaire": "dépendance stricte (A3 après A1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "C2-P1",
+    "requiert": "A1-P2",
+    "objectif": "C2-02",
+    "objectif_requis": "A1-12",
+    "commentaire": "dépendance stricte : probabilité écrite en fraction (quotient)",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "C2-P1",
+    "requiert": "A1-P2",
+    "objectif": "C2-02",
+    "objectif_requis": "A1-13",
+    "commentaire": "dépendance stricte : fractions égales",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "C2-P1",
+    "requiert": "A2-P1",
+    "objectif": "C2-02",
+    "objectif_requis": "A2-03",
+    "commentaire": "dépendance stricte : placer 1/4 et 3/4 sur l'échelle des probabilités",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "D1-P1",
+    "requiert": "A3-P3",
+    "objectif": "D1-02",
+    "objectif_requis": "A3-24",
+    "commentaire": "dépendance stricte : diviser un décimal par un entier (prix unitaire)",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "D1-P1",
+    "requiert": "A3-P3",
+    "objectif": "D1-03",
+    "objectif_requis": "A3-24",
+    "commentaire": "dépendance stricte : diviser un décimal par un entier (prix unitaire)",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "D1-P1",
+    "requiert": "A3-P3",
+    "objectif": "D1-04",
+    "objectif_requis": "A3-24",
+    "commentaire": "dépendance stricte : diviser un décimal par un entier (retour à l'unité)",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "C1-P1",
+    "requiert": "A1-P1",
+    "objectif": "C1-02",
+    "objectif_requis": "A1-03",
+    "commentaire": "dépendance stricte : lire de grands nombres",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "C1-P1",
+    "requiert": "A1-P2",
+    "commentaire": "dépendance stricte (C1 après A1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "C1-P1",
+    "requiert": "A2-P2",
+    "objectif": "C1-02",
+    "objectif_requis": "A2-12",
+    "commentaire": "dépendance stricte : comparer des nombres",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "C1-P1",
+    "requiert": "A4-P1",
+    "objectif": "C1-05",
+    "objectif_requis": "A4-03",
+    "commentaire": "dépendance stricte : prolonger une régularité",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "E1-P1",
+    "requiert": "B3-P1",
+    "objectif": "E1-03",
+    "objectif_requis": "B3-02",
+    "commentaire": "dépendance stricte : angles de 90°, 120°, 60° et demi-tour",
+    "source": "seances_6e.md, ref6e_v2.md"
+   },
+   {
+    "partie": "B3-P1",
+    "requiert": "B1-P1",
+    "commentaire": "dépendance stricte (B3 après B1-P1)",
+    "source": "seances_6e.md"
+   },
+   {
+    "partie": "B2-P1",
+    "requiert": "B3-P1",
+    "objectif": "B2-03",
+    "objectif_requis": "B3-04",
+    "commentaire": "dépendance stricte : construire un triangle, critère A : construire un angle de mesure donnée",
+    "source": "seances_6e.md, ref6e_v2.md"
+   }
+  ],
+  "N10": [
+   {
+    "partie": "A3-P1",
+    "requiert": "A1-P1",
+    "objectif": "A3-03",
+    "objectif_requis": "A1-04",
+    "commentaire": "priorités opératoires dans les expressions avec un carré",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A2-P1",
+    "requiert": "A1-P1",
+    "objectif": "A2-02",
+    "objectif_requis": "A1-03",
+    "commentaire": "sens de la division (division euclidienne)",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A4-P1",
+    "requiert": "A1-P1",
+    "objectif": "A4-03",
+    "objectif_requis": "A1-04",
+    "commentaire": "valeur d'une expression avec priorités et carrés",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A4-P1",
+    "requiert": "A3-P1",
+    "objectif": "A4-03",
+    "objectif_requis": "A3-03",
+    "commentaire": "valeur d'une expression avec priorités et carrés",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A4-P1",
+    "requiert": "A1-P1",
+    "objectif": "A4-04",
+    "objectif_requis": "A1-03",
+    "commentaire": "somme ou produit, termes et facteurs",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A4-P1",
+    "requiert": "A1-P1",
+    "objectif": "A4-05",
+    "objectif_requis": "A1-05",
+    "commentaire": "la distributivité littérale prolonge la distributivité numérique",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A4-P2",
+    "requiert": "A2-P1",
+    "objectif": "A4-12",
+    "objectif_requis": "A2-02",
+    "commentaire": "propriétés de multiples (somme d'entiers consécutifs)",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A4-P2",
+    "requiert": "A2-P2",
+    "objectif": "A4-14",
+    "objectif_requis": "A2-12",
+    "commentaire": "la solution c/a est un nombre quotient (cartes A11 et A25)",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "D1-P1",
+    "requiert": "A4-P1",
+    "objectif": "D1-02",
+    "objectif_requis": "A4-02",
+    "commentaire": "formules",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "D1-P1",
+    "requiert": "A4-P1",
+    "objectif": "D1-03",
+    "objectif_requis": "A4-03",
+    "commentaire": "calculer des valeurs par substitution",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "D1-P1",
+    "requiert": "A1-P2",
+    "objectif": "D1-04",
+    "objectif_requis": "A1-13",
+    "commentaire": "coordonnées relatives",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "D2-P1",
+    "requiert": "D1-P1",
+    "objectif": "D2-04",
+    "objectif_requis": "D1-04",
+    "commentaire": "placer des points dans un repère",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "D2-P1",
+    "requiert": "A2-P2",
+    "objectif": "D2-05",
+    "objectif_requis": "A2-12",
+    "commentaire": "proportion écrite sous forme de fraction, de décimal, de pourcentage",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "C2-P1",
+    "requiert": "A2-P2",
+    "objectif": "C2-02",
+    "objectif_requis": "A2-12",
+    "commentaire": "probabilité écrite sous forme de fraction",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "C2-P1",
+    "requiert": "C1-P1",
+    "objectif": "C2-03",
+    "objectif_requis": "C1-03",
+    "commentaire": "fréquences",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "C1-P1",
+    "requiert": "A1-P1",
+    "objectif": "C1-06",
+    "objectif_requis": "A1-03",
+    "commentaire": "choix des opérations et contrôle du résultat",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "E1-P1",
+    "requiert": "A4-P1",
+    "objectif": "E1-03",
+    "objectif_requis": "A4-03",
+    "commentaire": "valeur d'une formule pour une donnée saisie",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "B1-P2",
+    "requiert": "B1-P1",
+    "objectif": "B1-12",
+    "objectif_requis": "B1-03",
+    "commentaire": "centre de symétrie et diagonales du parallélogramme",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "B3-P1",
+    "requiert": "B1-P2",
+    "objectif": "B3-05",
+    "objectif_requis": "B1-15",
+    "commentaire": "aire d'une figure ; conversions d'aires",
+    "source": "ref5e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A1-P3",
+    "requiert": "A1-P2",
+    "objectif": "A1-22",
+    "objectif_requis": "A1-13",
+    "commentaire": "",
+    "source": "ref5e_v1.md, dépendances internes aux séquences"
+   },
+   {
+    "partie": "A1-P3",
+    "requiert": "A1-P1",
+    "objectif": "A1-24",
+    "objectif_requis": "A1-04",
+    "commentaire": "priorités",
+    "source": "ref5e_v1.md, dépendances internes aux séquences"
+   },
+   {
+    "partie": "A2-P2",
+    "requiert": "A2-P1",
+    "objectif": "A2-13",
+    "objectif_requis": "A2-02",
+    "commentaire": "multiple commun",
+    "source": "ref5e_v1.md, dépendances internes aux séquences"
+   },
+   {
+    "partie": "A2-P2",
+    "requiert": "A2-P1",
+    "objectif": "A2-13",
+    "objectif_requis": "A2-03",
+    "commentaire": "critères, pour simplifier le résultat",
+    "source": "ref5e_v1.md, dépendances internes aux séquences"
+   },
+   {
+    "partie": "A4-P2",
+    "requiert": "A4-P1",
+    "objectif": "A4-12",
+    "objectif_requis": "A4-04",
+    "commentaire": "",
+    "source": "ref5e_v1.md, dépendances internes aux séquences"
+   },
+   {
+    "partie": "A4-P1",
+    "requiert": "A1-P3",
+    "objectif": "A4-04",
+    "objectif_requis": "A1-24",
+    "commentaire": "N10/A4/A04 réduit des expressions à coefficients négatifs ; sans A1-24, garder les items à coefficients positifs",
+    "source": "ref5e_v1.md, dépendances relevées à l'inventaire de l'étape 3"
+   },
+   {
+    "partie": "A4-P1",
+    "requiert": "A1-P3",
+    "objectif": "A4-03",
+    "objectif_requis": "A1-24",
+    "commentaire": "N10/A4/F05 calcule des valeurs pour x négatif ; sans A1-P3, retirer ces valeurs",
+    "source": "ref5e_v1.md, dépendances relevées à l'inventaire de l'étape 3"
+   },
+   {
+    "partie": "B1-P2",
+    "requiert": "B2-P1",
+    "objectif": "B1-13",
+    "objectif_requis": "B2-03",
+    "commentaire": "N10/B1/F09 (ancien S12/F09) demande un calcul d'angle dans un losange ; sans B2-03, retirer la question",
+    "source": "ref5e_v1.md, dépendances relevées à l'inventaire de l'étape 3"
+   }
+  ],
+  "N11": [
+   {
+    "partie": "A2-P1",
+    "requiert": "A1-P1",
+    "objectif": "A2-03",
+    "objectif_requis": "A1-03",
+    "commentaire": "signe d'un quotient pour −a/b = −(a/b)",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A2-P1",
+    "requiert": "A1-P1",
+    "objectif": "A2-04",
+    "objectif_requis": "A1-02",
+    "commentaire": "signe d'un produit de fractions",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A2-P2",
+    "requiert": "A1-P1",
+    "objectif": "A2-12",
+    "objectif_requis": "A1-04",
+    "commentaire": "priorités et enchaînements",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A3-P1",
+    "requiert": "A1-P1",
+    "objectif": "A3-02",
+    "objectif_requis": "A1-02",
+    "commentaire": "puissances d'un nombre négatif",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A3-P1",
+    "requiert": "A2-P1",
+    "objectif": "A3-02",
+    "objectif_requis": "A2-04",
+    "commentaire": "puissance d'une fraction, ex. (2/3)² (décision du 17 novembre)",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A4-P1",
+    "requiert": "A1-P1",
+    "objectif": "A4-03",
+    "objectif_requis": "A1-02",
+    "commentaire": "développer avec des coefficients négatifs",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A4-P2",
+    "requiert": "A1-P1",
+    "objectif": "A4-12",
+    "objectif_requis": "A1-04",
+    "commentaire": "résoudre ax + b = c avec des relatifs",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "D2-P1",
+    "requiert": "A2-P1",
+    "objectif": "D2-03",
+    "objectif_requis": "A2-02",
+    "commentaire": "simplifier un rapport",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "D2-P1",
+    "requiert": "A4-P2",
+    "objectif": "D2-04",
+    "objectif_requis": "A4-12",
+    "commentaire": "a/b = c/d ⇔ ad = bc",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "C2-P1",
+    "requiert": "A2-P1",
+    "objectif": "C2-03",
+    "commentaire": "calculs de fractions",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "C2-P1",
+    "requiert": "A2-P2",
+    "objectif": "C2-03",
+    "commentaire": "calculs de fractions",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "C2-P1",
+    "requiert": "C1-P1",
+    "objectif": "C2-05",
+    "objectif_requis": "C1-02",
+    "commentaire": "fréquences ; simulation avec une variable qui compte",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "C2-P1",
+    "requiert": "E1-P1",
+    "objectif": "C2-05",
+    "objectif_requis": "E1-03",
+    "commentaire": "fréquences ; simulation avec une variable qui compte",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "D1-P1",
+    "requiert": "A1-P1",
+    "objectif": "D1-02",
+    "objectif_requis": "A1-04",
+    "commentaire": "vocabulaire d'un programme de calcul",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "D1-P1",
+    "requiert": "A4-P2",
+    "objectif": "D1-03",
+    "objectif_requis": "A4-12",
+    "commentaire": "remonter un programme par une équation",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "D1-P1",
+    "requiert": "A4-P1",
+    "objectif": "D1-04",
+    "objectif_requis": "A4-02",
+    "commentaire": "produire une formule",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "B2-P1",
+    "requiert": "B1-P1",
+    "objectif": "B2-02",
+    "objectif_requis": "B1-02",
+    "commentaire": "parallélogramme ; demi-tour (carte A22)",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "B2-P2",
+    "requiert": "A3-P1",
+    "objectif": "B2-12",
+    "objectif_requis": "A3-05",
+    "commentaire": "racine carrée",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "B3-P1",
+    "requiert": "B2-P2",
+    "objectif": "B3-03",
+    "objectif_requis": "B2-12",
+    "commentaire": "patron de la pyramide (Pythagore), patron du cône (proportionnalité, simplification par π)",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "B3-P1",
+    "requiert": "D2-P1",
+    "objectif": "B3-03",
+    "objectif_requis": "D2-04",
+    "commentaire": "patron de la pyramide (Pythagore), patron du cône (proportionnalité, simplification par π)",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "B3-P1",
+    "requiert": "A2-P1",
+    "objectif": "B3-03",
+    "objectif_requis": "A2-02",
+    "commentaire": "patron de la pyramide (Pythagore), patron du cône (proportionnalité, simplification par π)",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A4-P2",
+    "requiert": "E1-P1",
+    "objectif": "A4-14",
+    "objectif_requis": "E1-03",
+    "commentaire": "si la résolution approchée passe par un programme",
+    "source": "ref4e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A2-P2",
+    "requiert": "A2-P1",
+    "objectif": "A2-12",
+    "objectif_requis": "A2-04",
+    "commentaire": "",
+    "source": "ref4e_v1.md, dépendances internes aux séquences"
+   },
+   {
+    "partie": "A2-P2",
+    "requiert": "A2-P1",
+    "objectif": "A2-12",
+    "objectif_requis": "A2-05",
+    "commentaire": "",
+    "source": "ref4e_v1.md, dépendances internes aux séquences"
+   },
+   {
+    "partie": "B2-P1",
+    "requiert": "B1-P1",
+    "objectif": "B2-02",
+    "objectif_requis": "B1-03",
+    "commentaire": "parallélogramme",
+    "source": "ref4e_v1.md, dépendances internes aux séquences"
+   },
+   {
+    "partie": "B3-P1",
+    "requiert": "D2-P1",
+    "objectif": "B3-04",
+    "objectif_requis": "D2-02",
+    "commentaire": "N11/D2/E10 (cornet de glace) et la masse volumique (N11/D2/E11) relient volume et grandeur quotient, en prolongement seulement",
+    "source": "ref4e_v1.md, dépendances relevées à l'inventaire de l'étape 3"
+   }
+  ],
+  "N12": [
+   {
+    "partie": "D1-P2",
+    "requiert": "A4-P2",
+    "objectif": "D1-14",
+    "objectif_requis": "A4-14",
+    "commentaire": "inéquations résolues par le calcul avant la lecture graphique",
+    "source": "ref3e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "D2-P1",
+    "requiert": "D1-P1",
+    "objectif": "D2-03",
+    "objectif_requis": "D1-02",
+    "commentaire": "image, antécédent, notation f(x)",
+    "source": "ref3e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "D2-P1",
+    "requiert": "B2-P1",
+    "objectif": "D2-04",
+    "objectif_requis": "B2-02",
+    "commentaire": "théorème de Thalès",
+    "source": "ref3e_v1.md, dépendances entre séquences"
+   },
+   {
+    "partie": "A4-P2",
+    "requiert": "A4-P1",
+    "objectif": "A4-12",
+    "objectif_requis": "A4-02",
+    "commentaire": "",
+    "source": "ref3e_v1.md, dépendances internes aux séquences"
+   },
+   {
+    "partie": "A4-P2",
+    "requiert": "A4-P1",
+    "objectif": "A4-12",
+    "objectif_requis": "A4-03",
+    "commentaire": "",
+    "source": "ref3e_v1.md, dépendances internes aux séquences"
+   },
+   {
+    "partie": "A4-P2",
+    "requiert": "A4-P1",
+    "objectif": "A4-13",
+    "objectif_requis": "A4-03",
+    "commentaire": "a² − b²",
+    "source": "ref3e_v1.md, dépendances internes aux séquences"
+   },
+   {
+    "partie": "D1-P2",
+    "requiert": "D1-P1",
+    "objectif": "D1-12",
+    "objectif_requis": "D1-03",
+    "commentaire": "",
+    "source": "ref3e_v1.md, dépendances internes aux séquences"
+   },
+   {
+    "partie": "B2-P1",
+    "requiert": "A4-P1",
+    "objectif": "B2-02",
+    "commentaire": "exercice N12/B2/E01 (« ville carrée ») : double distributivité, équation produit nul (ajoutée le 1er décembre)",
+    "source": "ref3e_v1.md, entre séquences"
+   },
+   {
+    "partie": "B2-P1",
+    "requiert": "A4-P2",
+    "objectif": "B2-02",
+    "commentaire": "exercice N12/B2/E01 (« ville carrée ») : double distributivité, équation produit nul (ajoutée le 1er décembre)",
+    "source": "ref3e_v1.md, entre séquences"
+   }
+  ]
+ }
+}

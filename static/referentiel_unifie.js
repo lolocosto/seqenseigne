@@ -287,12 +287,52 @@ async function refuVerifierPublication() {
         ? `<br><span class="refu-pub-ko">${b.parties_ecart.length} partie(s) dont la durée`
           + ` saisie diffère de la somme des objectifs</span> (la durée publiée est la somme) :`
           + ` ${b.parties_ecart.slice(0, 4).map(_refuE).join(' ; ')}`
-          + `${b.parties_ecart.length > 4 ? '…' : ''}` : '');
+          + `${b.parties_ecart.length > 4 ? '…' : ''}` : '')
+      + refuDonneesProgressionHtml(b.donnees_progression);
   } catch (e) {
     res.textContent = e.message;
   }
 }
 window.refuVerifierPublication = refuVerifierPublication;
+
+// v0.62.0 (format 1.8) — Données de progression de la publication (évaluations,
+// cartes, dépendances), avertissements, et bouton « Compléter la publication
+// (1.8) » quand la publication figée ne les a pas encore.
+function refuDonneesProgressionHtml(dp) {
+  if (!dp) return '';
+  const n = (dp.evaluations || 0) + (dp.tests_courts || 0) + (dp.cartes || 0) + (dp.dependances || 0);
+  let h = `<br>Format ${_refuE(dp.format_version || '')} — données de progression : `
+    + (n ? `${dp.evaluations} évaluation(s), ${dp.tests_courts} test(s) court(s), `
+      + `${dp.cartes} carte(s) dont ${dp.reactivees} réactivée(s), ${dp.dependances} dépendance(s)`
+      : 'aucune');
+  (dp.avertissements || []).forEach(a => { h += `<br><span class="refu-pub-ko">${_refuE(a)}</span>`; });
+  if ((dp.a_completer || []).length) {
+    h += `<br><span class="refu-pub-ko">Publication figée à compléter (1.8) : `
+      + `${dp.a_completer.map(_refuE).join(' ; ')}</span> `
+      + `<button class="btn-sm" type="button" onclick="refuCompleterPublication()">`
+      + `Compléter la publication (1.8)</button>`;
+  }
+  return h;
+}
+
+async function refuCompleterPublication() {
+  if (!REFU.sel) return;
+  const url = '/api/referentiels/' + encodeURIComponent(REFU.sel.slice(2)) + '/publication-1-8';
+  try {
+    const ap = await (await fetch(url)).json();
+    if (ap.error) throw new Error(ap.error);
+    if (!ap.applicable || !(ap.changements || []).length) { alert(ap.texte); return; }
+    if (!confirm(ap.texte + '\n\nCompléter la publication figée de ce référentiel ?')) return;
+    const r = await fetch(url + '/completer', { method: 'POST' });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Erreur');
+    alert(d.texte + '\n\nLe prochain paquet porte ces données (tuile Publication).');
+    refuVerifierPublication();
+  } catch (e) {
+    alert('Échec : ' + (e.message || e));
+  }
+}
+window.refuCompleterPublication = refuCompleterPublication;
 window.refuChargerModeles = refuChargerModeles;
 window.refuApercuModele = refuApercuModele;
 

@@ -1666,6 +1666,14 @@ class SqliteStore:
             conn.commit()
         except Exception as _e:                       # pragma: no cover
             print(f"  [v0.60.1] migration impossible : {_e}")
+        # ── v0.62.0 — dépendances entre parties d'un même niveau (atelier : table
+        #    vide à la création, rien ne change) ─
+        try:
+            from services import dependances_parties as _dpp
+            _dpp.migrer(conn)
+            conn.commit()
+        except Exception as _e:                       # pragma: no cover
+            print(f"  [v0.62.0] migration impossible : {_e}")
         # ── v0.61.0 (A4) — Encarts devenus des atomes : colonnes `etat_code`
         #    et `ancre`, positions traduites en ancres (même place dans le
         #    livret, état de la séquence, mtime inchangé). En dernier : la

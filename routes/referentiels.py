@@ -464,6 +464,122 @@ def api_seances_actualiser(ref_id):
     return jsonify(e), 200
 
 
+# ── v0.62.0 — Dépendances entre parties d'un niveau (atelier) ──────────────
+
+def _ref_dependances(conn, ref_id):
+    """(référentiel, None) ou (None, réponse d'erreur)."""
+    r = conn.execute("SELECT id, niveau, etat, COALESCE(source, 'interne') AS source, "
+                     "COALESCE(type_ref, 'principal') AS type_ref FROM referentiel_niveaux "
+                     "WHERE id = ?", (ref_id,)).fetchone()
+    if r is None:
+        return None, (jsonify({"error": f"Référentiel introuvable : {ref_id}"}), 404)
+    return dict(r), None
+
+
+@bp.route("/api/referentiels/<ref_id>/dependances", methods=["GET"])
+def api_dependances(ref_id):
+    """v0.62.0 (DP1) — Parties du niveau du référentiel et leurs dépendances (onglet
+    « Dépendances » de l'atelier Référentiel). Données de niveau : les mêmes pour tous les
+    référentiels internes du niveau qui lisent l'atelier."""
+    from services import dependances_parties as dp
+    with _store()._conn() as conn:
+        ref, err = _ref_dependances(conn, ref_id)
+        if err:
+            return err
+        if ref["source"] == "externe":
+            return jsonify({"referentiel": ref, "disponible": False, "parties": [],
+                            "dependances": [],
+                            "message": "Les dépendances entre parties se saisissent pour les "
+                                       "référentiels internes (parties de l'atelier)."}), 200
+        dp.migrer(conn)
+        return jsonify({"referentiel": ref, "disponible": dp.disponible(conn),
+                        "parties": dp.parties_du_niveau(conn, ref["niveau"], ref["type_ref"]),
+                        "dependances": dp.lister(conn, ref["niveau"], ref["type_ref"]),
+                        "fige": ref["etat"] in ("verrouille", "utilise")}), 200
+
+
+@bp.route("/api/referentiels/<ref_id>/dependances", methods=["POST"])
+def api_dependances_ajouter(ref_id):
+    """v0.62.0 (DP2) — {partie_id, requise_id, objectif?, objectif_requis?, commentaire?}."""
+    from services import dependances_parties as dp
+    d = request.get_json(silent=True) or {}
+    with _store()._conn() as conn:
+        ref, err = _ref_dependances(conn, ref_id)
+        if err:
+            return err
+        try:
+            a = dp._partie(conn, d.get("partie_id") or "")
+            if a is not None and a["niveau"] != ref["niveau"]:
+                raise dp.DependanceErreur(f"{a['code']} n'est pas une partie du niveau "
+                                          f"{ref['niveau']}")
+            res = dp.ajouter(conn, d.get("partie_id") or "", d.get("requise_id") or "",
+                             d.get("objectif"), d.get("objectif_requis"), d.get("commentaire"))
+            conn.commit()
+        except dp.DependanceErreur as e:
+            conn.rollback()
+            return jsonify({"error": str(e), "code": e.code}), e.statut
+    return jsonify(res), 201
+
+
+@bp.route("/api/dependances-parties/<int:dep_id>", methods=["DELETE"])
+def api_dependances_retirer(dep_id):
+    from services import dependances_parties as dp
+    with _store()._conn() as conn:
+        try:
+            res = dp.retirer(conn, dep_id)
+            conn.commit()
+        except dp.DependanceErreur as e:
+            return jsonify({"error": str(e), "code": e.code}), e.statut
+    return jsonify({"retiree": res}), 200
+
+
+@bp.route("/api/dependances-parties/<int:dep_id>", methods=["PATCH"])
+def api_dependances_commentaire(dep_id):
+    from services import dependances_parties as dp
+    d = request.get_json(silent=True) or {}
+    with _store()._conn() as conn:
+        try:
+            res = dp.modifier_commentaire(conn, dep_id, d.get("commentaire"))
+            conn.commit()
+        except dp.DependanceErreur as e:
+            return jsonify({"error": str(e), "code": e.code}), e.statut
+    return jsonify(res), 200
+
+
+# ── v0.62.0 (E5) — Compléter la publication figée (format 1.8) ──────────────
+
+@bp.route("/api/referentiels/<ref_id>/publication-1-8", methods=["GET"])
+def api_publication_1_8_apercu(ref_id):
+    """Aperçu : évaluations, cartes et dépendances que la publication figée recevrait.
+    Rien n'est écrit."""
+    from services import donnees_progression as dpg
+    store = _store()
+    with store._conn() as conn:
+        try:
+            e = dpg.completer_publication(conn, ref_id, store.data_dir)
+        except dpg.DonneesErreur as ex:
+            return jsonify({"error": str(ex)}), 404
+    e["texte"] = dpg.texte_completer(e)
+    return jsonify(e), 200
+
+
+@bp.route("/api/referentiels/<ref_id>/publication-1-8/completer", methods=["POST"])
+def api_publication_1_8_completer(ref_id):
+    """Écrit les trois blocs dans la publication figée (copie gardée, empreinte
+    recalculée) ; 409 si le référentiel n'est pas concerné."""
+    from services import donnees_progression as dpg
+    store = _store()
+    with store._conn() as conn:
+        try:
+            e = dpg.completer_publication(conn, ref_id, store.data_dir, appliquer=True)
+        except dpg.DonneesErreur as ex:
+            return jsonify({"error": str(ex)}), 409
+    if not e["applicable"]:
+        return jsonify({**e, "error": e["raison"], "texte": dpg.texte_completer(e)}), 409
+    e["texte"] = dpg.texte_completer(e)
+    return jsonify(e), 200
+
+
 # ── v0.15.3 — Lecture des données verrouillées ──────────────────────────────
 
 

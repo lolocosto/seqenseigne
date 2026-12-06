@@ -176,6 +176,11 @@ SUJETS_6E = ("A", "B")                                   # v0.52.2 (tests courts
 # v0.61.1 (C3, C4) — Évaluations : trois sujets, C = rattrapage (décision du
 # 25 novembre) ; les tests courts gardent A et B.
 SUJETS_EVALUATION_6E = ("A", "B", "C")
+# v0.62.0 (E4) — valeurs de l'option « Sujet » des documents : plusieurs sujets = une
+# cible par sujet (services/referentiel_documents_compilation.SUJETS_MULTIPLES) ; les
+# générateurs ne reçoivent toujours qu'un sujet (A, B ou C).
+OPTION_SUJET_EVALUATION_6E = SUJETS_EVALUATION_6E + ("ABC",)
+OPTION_SUJET_TEST_COURT_6E = SUJETS_6E + ("AB",)
 # v0.52.8 (C2) — « selon_evaluation » (nouveau défaut) : chaque évaluation
 # suit son réglage, sinon le marquage de ses exercices (règle C1) ; les autres
 # valeurs imposent la mention à toutes les évaluations du niveau.
@@ -249,10 +254,11 @@ _CATALOGUE_SIXIEME = (
                      "sujet A, B ou C (C : rattrapage ; un test court n'a que A et B)."),
         options={"actif": False, "sujet": "A", "version": "eleve",
                  "calculatrice": "selon_evaluation"},
-        valeurs={"sujet": SUJETS_EVALUATION_6E, "version": VERSIONS_6E,
+        valeurs={"sujet": OPTION_SUJET_EVALUATION_6E, "version": VERSIONS_6E,
                  "calculatrice": CALCULATRICE_6E},
         generateur="services.render_evaluation.generer_tex_evaluation_6e",
-        champs=(("sujet", "Sujet", (("A", "A"), ("B", "B"), ("C", "C (rattrapage)"))),
+        champs=(("sujet", "Sujet", (("A", "A"), ("B", "B"), ("C", "C (rattrapage)"),
+                                    ("ABC", "A, B et C (un PDF par sujet)"))),
                 ("version", "Version", (("eleve", "élève"), ("corrigee", "corrigée"))),
                 ("calculatrice", "Calculatrice",
                  (("selon_evaluation", "selon l'évaluation"), ("interdite", "interdite"),
@@ -342,9 +348,10 @@ _CATALOGUE_MER_FICHES = (
         libelle="Tests courts",
         description="Un par test court sur 10 (un par partie) : sujet A ou B.",
         options={"actif": False, "version": "eleve", "sujet": "A", "exemplaires": "1"},
-        valeurs={"version": VERSIONS_6E, "sujet": SUJETS_6E, "exemplaires": EXEMPLAIRES_MER},
+        valeurs={"version": VERSIONS_6E, "sujet": OPTION_SUJET_TEST_COURT_6E,
+                 "exemplaires": EXEMPLAIRES_MER},
         generateur="services.mises_en_route_6e.generer_test_court",
-        champs=(("sujet", "Sujet", (("A", "A"), ("B", "B"))),
+        champs=(("sujet", "Sujet", (("A", "A"), ("B", "B"), ("AB", "A et B (un PDF par sujet)"))),
                 ("version", "Version", (("eleve", "élève"), ("corrigee", "corrigée"))),
                 ("exemplaires", "Par A4", (("1", "1 (A4)"), ("2", "2 (A5)")))),
     ),
@@ -439,9 +446,9 @@ TYPE_TESTS_COURTS = TypeDocument(
     description=("Un par partie (QCM sur les cartes d'automatisme de la partie, 1 pt "
                  "par carte) : sujet A ou B ; la version corrigée liste les cartes évaluées."),
     options={"actif": False, "sujet": "A", "version": "eleve"},
-    valeurs={"sujet": SUJETS_6E, "version": VERSIONS_6E},
+    valeurs={"sujet": OPTION_SUJET_TEST_COURT_6E, "version": VERSIONS_6E},
     generateur="services.documents_evaluation_v2.generer_test_court",
-    champs=(("sujet", "Sujet", (("A", "A"), ("B", "B"))),
+    champs=(("sujet", "Sujet", (("A", "A"), ("B", "B"), ("AB", "A et B (un PDF par sujet)"))),
             ("version", "Version", (("eleve", "élève"),
                                     ("corrigee", "corrigée (cartes évaluées)")))),
 )

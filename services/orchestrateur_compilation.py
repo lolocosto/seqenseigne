@@ -207,6 +207,11 @@ def compiler(conn: sqlite3.Connection,
             duree_ms=int((time.monotonic() - t_debut) * 1000),
         )
 
+    # v0.62.0 (E4) — Option « Sujet » à plusieurs valeurs (A, B et C) : une cible
+    # par sujet ; le sujet de la cible remplace celui des options du document.
+    if cible.get('sujet'):
+        options = {**(options or {}), 'sujet': cible['sujet']}
+
     # 2. Producteur du .tex
     try:
         tex_source = producteur(
