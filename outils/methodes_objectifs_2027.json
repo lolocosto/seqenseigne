@@ -1,0 +1,1943 @@
+{
+ "version": 1,
+ "objet": "Méthodes (atomes de l'ancienne structure, rangés en archive Xnn) que chaque objectif du référentiel 2027-2028 reprend dans sa fiche de cours (décision « méthode = objectif » du 6 décembre 2026, 16 h 49). Lu par outils/methodes_vers_fiches.py (v0.62.2).",
+ "sources": "col4/ref4e_etape3_inventaire.md, col4/5e/ref5e_etape3_inventaire.md, col4/3e/ref3e_etape3_inventaire.md : rubrique « Fiche de cours » de chaque objectif (méthodes réutilisables). Codes des inventaires = codes après la migration v0.58 ; archive = « X + numéro de l'ancien code » (outils/correspondance_codes_2027.json, archivage v0.59).",
+ "regles": {
+  "evidente": "méthode citée par un seul objectif : reprise",
+  "a_trancher": "méthode citée par plusieurs objectifs : ajouter \"principale\": true à la citation retenue (ou retirer les autres), puis relancer l'outil",
+  "sans_perte": "fiche de cours existante jamais modifiée ; objectif sans fiche : fiche créée à partir de la méthode"
+ },
+ "niveaux": {
+  "N11": [
+   {
+    "sequence": "A1",
+    "objectif": "02",
+    "intitule": "Multiplier deux nombres relatifs",
+    "methodes": [
+     {
+      "code_inventaire": "N11/A1/M1",
+      "niveau": "N11",
+      "archive": "X03",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "A1",
+    "objectif": "03",
+    "intitule": "Diviser deux nombres relatifs",
+    "methodes": [
+     {
+      "code_inventaire": "N11/A1/M1",
+      "niveau": "N11",
+      "archive": "X03",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "A1",
+    "objectif": "04",
+    "intitule": "Calculer un enchaînement d'opérations avec des relatifs",
+    "methodes": []
+   },
+   {
+    "sequence": "A2",
+    "objectif": "02",
+    "intitule": "Simplifier une fraction",
+    "methodes": [
+     {
+      "code_inventaire": "N11/A2/M1",
+      "niveau": "N11",
+      "archive": "X15",
+      "num": 1
+     },
+     {
+      "code_inventaire": "N11/A2/M2",
+      "niveau": "N11",
+      "archive": "X15",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "A2",
+    "objectif": "03",
+    "intitule": "Écrire un nombre rationnel et son opposé",
+    "methodes": []
+   },
+   {
+    "sequence": "A2",
+    "objectif": "04",
+    "intitule": "Multiplier des fractions",
+    "methodes": [
+     {
+      "code_inventaire": "N11/A1/M3",
+      "niveau": "N11",
+      "archive": "X03",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "A2",
+    "objectif": "05",
+    "intitule": "Diviser des fractions",
+    "methodes": [
+     {
+      "code_inventaire": "N11/A1/M3",
+      "niveau": "N11",
+      "archive": "X03",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "A2",
+    "objectif": "12",
+    "intitule": "Calculer une expression avec des fractions",
+    "methodes": [
+     {
+      "code_inventaire": "N11/A1/M2",
+      "niveau": "N11",
+      "archive": "X03",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N11/A2/M3",
+      "niveau": "N11",
+      "archive": "X15",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "A2",
+    "objectif": "13",
+    "intitule": "Résoudre un problème avec des fractions",
+    "methodes": []
+   },
+   {
+    "sequence": "A3",
+    "objectif": "02",
+    "intitule": "Calculer une puissance d'exposant positif",
+    "methodes": [
+     {
+      "code_inventaire": "N11/A3/M1",
+      "niveau": "N11",
+      "archive": "X01",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "A3",
+    "objectif": "03",
+    "intitule": "Multiplier des puissances",
+    "methodes": []
+   },
+   {
+    "sequence": "A3",
+    "objectif": "04",
+    "intitule": "Résoudre un problème avec des puissances",
+    "methodes": []
+   },
+   {
+    "sequence": "A3",
+    "objectif": "05",
+    "intitule": "Déterminer la racine carrée d'un nombre positif",
+    "methodes": [
+     {
+      "code_inventaire": "N11/A3/M4",
+      "niveau": "N11",
+      "archive": "X01",
+      "num": 4
+     },
+     {
+      "code_inventaire": "N11/A1/M4",
+      "niveau": "N11",
+      "archive": "X03",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "A3",
+    "objectif": "06",
+    "intitule": "Encadrer la racine carrée d'un entier",
+    "methodes": [
+     {
+      "code_inventaire": "N11/A3/M6",
+      "niveau": "N11",
+      "archive": "X01",
+      "num": 6
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "02",
+    "intitule": "Produire une formule et tester sa vraisemblance",
+    "methodes": []
+   },
+   {
+    "sequence": "A4",
+    "objectif": "03",
+    "intitule": "Développer, factoriser et réduire une expression",
+    "methodes": [
+     {
+      "code_inventaire": "N11/A4/M2",
+      "niveau": "N11",
+      "archive": "X05",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N11/A4/M3",
+      "niveau": "N11",
+      "archive": "X05",
+      "num": 3
+     },
+     {
+      "code_inventaire": "N11/A4/M1",
+      "niveau": "N11",
+      "archive": "X05",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "04",
+    "intitule": "Démontrer avec le calcul littéral",
+    "methodes": [
+     {
+      "code_inventaire": "N11/A4/M6",
+      "niveau": "N11",
+      "archive": "X05",
+      "num": 6
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "12",
+    "intitule": "Résoudre une équation du type ax + b = c",
+    "methodes": [
+     {
+      "code_inventaire": "N11/A4/M7",
+      "niveau": "N11",
+      "archive": "X05",
+      "num": 7
+     },
+     {
+      "code_inventaire": "N11/A4/M5",
+      "niveau": "N11",
+      "archive": "X05",
+      "num": 5
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "13",
+    "intitule": "Mettre un problème en équation et le résoudre",
+    "methodes": [
+     {
+      "code_inventaire": "N11/A4/M4",
+      "niveau": "N11",
+      "archive": "X05",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "14",
+    "intitule": "Résoudre une équation avec un tableur ou un algorithme",
+    "methodes": []
+   },
+   {
+    "sequence": "B1",
+    "objectif": "02",
+    "intitule": "Transformer une figure par une translation",
+    "methodes": [
+     {
+      "code_inventaire": "N11/B1/M1",
+      "niveau": "N11",
+      "archive": "X11",
+      "num": 1
+     },
+     {
+      "code_inventaire": "N11/B1/M2",
+      "niveau": "N11",
+      "archive": "X11",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "B1",
+    "objectif": "03",
+    "intitule": "Relier translation et parallélogramme",
+    "methodes": [
+     {
+      "code_inventaire": "N11/B1/M6",
+      "niveau": "N11",
+      "archive": "X11",
+      "num": 6
+     }
+    ]
+   },
+   {
+    "sequence": "B1",
+    "objectif": "04",
+    "intitule": "Utiliser les propriétés de conservation de la translation",
+    "methodes": []
+   },
+   {
+    "sequence": "B2",
+    "objectif": "02",
+    "intitule": "Utiliser les théorèmes de la droite des milieux",
+    "methodes": []
+   },
+   {
+    "sequence": "B2",
+    "objectif": "03",
+    "intitule": "Caractériser un triangle rectangle par son cercle circonscrit",
+    "methodes": []
+   },
+   {
+    "sequence": "B2",
+    "objectif": "04",
+    "intitule": "Construire un rectangle sans équerre",
+    "methodes": []
+   },
+   {
+    "sequence": "B2",
+    "objectif": "12",
+    "intitule": "Calculer une longueur avec le théorème de Pythagore",
+    "methodes": [
+     {
+      "code_inventaire": "N11/B2/M1",
+      "niveau": "N11",
+      "archive": "X12",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "B2",
+    "objectif": "13",
+    "intitule": "Démontrer qu'un triangle est rectangle ou non",
+    "methodes": [
+     {
+      "code_inventaire": "N11/B2/M2",
+      "niveau": "N11",
+      "archive": "X12",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "B3",
+    "objectif": "02",
+    "intitule": "Reconnaître une pyramide et un cône de révolution",
+    "methodes": []
+   },
+   {
+    "sequence": "B3",
+    "objectif": "03",
+    "intitule": "Relier perspective cavalière et patron d'un solide",
+    "methodes": [
+     {
+      "code_inventaire": "N11/B3/M2",
+      "niveau": "N11",
+      "archive": "X13",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N11/B3/M4",
+      "niveau": "N11",
+      "archive": "X13",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "B3",
+    "objectif": "04",
+    "intitule": "Calculer le volume d'une pyramide et d'un cône",
+    "methodes": [
+     {
+      "code_inventaire": "N11/B3/M5",
+      "niveau": "N11",
+      "archive": "X13",
+      "num": 5
+     }
+    ]
+   },
+   {
+    "sequence": "C1",
+    "objectif": "02",
+    "intitule": "Calculer une moyenne pondérée",
+    "methodes": []
+   },
+   {
+    "sequence": "C1",
+    "objectif": "03",
+    "intitule": "Déterminer une médiane et une étendue",
+    "methodes": [
+     {
+      "code_inventaire": "N11/C1/M1",
+      "niveau": "N11",
+      "archive": "X06",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "C1",
+    "objectif": "04",
+    "intitule": "Prévoir l'effet d'une valeur extrême",
+    "methodes": []
+   },
+   {
+    "sequence": "C1",
+    "objectif": "05",
+    "intitule": "Résoudre un problème avec des indicateurs",
+    "methodes": []
+   },
+   {
+    "sequence": "C1",
+    "objectif": "06",
+    "intitule": "Calculer des indicateurs avec un tableur",
+    "methodes": []
+   },
+   {
+    "sequence": "C2",
+    "objectif": "02",
+    "intitule": "Décrire des évènements avec les notations ensemblistes",
+    "methodes": [
+     {
+      "code_inventaire": "N11/C2/M1",
+      "niveau": "N11",
+      "archive": "X07",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "C2",
+    "objectif": "03",
+    "intitule": "Calculer la probabilité d'un évènement et de son contraire",
+    "methodes": [
+     {
+      "code_inventaire": "N11/C2/M2",
+      "niveau": "N11",
+      "archive": "X07",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N11/C2/M3",
+      "niveau": "N11",
+      "archive": "X07",
+      "num": 3
+     },
+     {
+      "code_inventaire": "N11/C2/M4",
+      "niveau": "N11",
+      "archive": "X07",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "C2",
+    "objectif": "04",
+    "intitule": "Calculer des probabilités dans une expérience à deux épreuves",
+    "methodes": []
+   },
+   {
+    "sequence": "C2",
+    "objectif": "05",
+    "intitule": "Comparer fréquences observées et probabilité",
+    "methodes": []
+   },
+   {
+    "sequence": "D1",
+    "objectif": "02",
+    "intitule": "Appliquer un programme de calcul",
+    "methodes": []
+   },
+   {
+    "sequence": "D1",
+    "objectif": "03",
+    "intitule": "Retrouver le nombre de départ d'un programme de calcul",
+    "methodes": []
+   },
+   {
+    "sequence": "D1",
+    "objectif": "04",
+    "intitule": "Exprimer une grandeur en fonction d'une autre",
+    "methodes": [
+     {
+      "code_inventaire": "N11/D1/M1",
+      "niveau": "N11",
+      "archive": "X09",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "D1",
+    "objectif": "05",
+    "intitule": "Représenter et interpréter la dépendance de deux grandeurs",
+    "methodes": [
+     {
+      "code_inventaire": "N11/D1/M2",
+      "niveau": "N11",
+      "archive": "X09",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N11/D1/M3",
+      "niveau": "N11",
+      "archive": "X09",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "D2",
+    "objectif": "02",
+    "intitule": "Calculer avec des grandeurs quotients",
+    "methodes": [
+     {
+      "code_inventaire": "N11/D2/M5",
+      "niveau": "N11",
+      "archive": "X08",
+      "num": 5
+     },
+     {
+      "code_inventaire": "N11/D2/M6",
+      "niveau": "N11",
+      "archive": "X08",
+      "num": 6
+     },
+     {
+      "code_inventaire": "N11/D2/M3",
+      "niveau": "N11",
+      "archive": "X08",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "D2",
+    "objectif": "03",
+    "intitule": "Comparer deux grandeurs avec un rapport ou un ratio",
+    "methodes": []
+   },
+   {
+    "sequence": "D2",
+    "objectif": "04",
+    "intitule": "Déterminer une quatrième proportionnelle",
+    "methodes": [
+     {
+      "code_inventaire": "N11/D2/M2",
+      "niveau": "N11",
+      "archive": "X08",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N11/D2/M4",
+      "niveau": "N11",
+      "archive": "X08",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "D2",
+    "objectif": "05",
+    "intitule": "Partager une quantité proportionnellement",
+    "methodes": []
+   },
+   {
+    "sequence": "D2",
+    "objectif": "12",
+    "intitule": "Calculer avec des pourcentages",
+    "methodes": []
+   },
+   {
+    "sequence": "D2",
+    "objectif": "13",
+    "intitule": "Utiliser un coefficient multiplicateur",
+    "methodes": [
+     {
+      "code_inventaire": "N12/D2/M2",
+      "niveau": "N12",
+      "archive": "X08",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "E1",
+    "objectif": "02",
+    "intitule": "Écrire une instruction conditionnelle",
+    "methodes": []
+   },
+   {
+    "sequence": "E1",
+    "objectif": "03",
+    "intitule": "Utiliser une variable dans un programme",
+    "methodes": [
+     {
+      "code_inventaire": "N11/E1/M2",
+      "niveau": "N11",
+      "archive": "X14",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "E1",
+    "objectif": "04",
+    "intitule": "Écrire un programme pour résoudre un problème",
+    "methodes": [
+     {
+      "code_inventaire": "N11/E1/M1",
+      "niveau": "N11",
+      "archive": "X14",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "E1",
+    "objectif": "05",
+    "intitule": "Modifier un programme pour changer son comportement",
+    "methodes": []
+   }
+  ],
+  "N10": [
+   {
+    "sequence": "A1",
+    "objectif": "02",
+    "intitule": "Diviser par un nombre décimal",
+    "methodes": [
+     {
+      "code_inventaire": "N11/X03/M1",
+      "niveau": "N11",
+      "archive": "X03",
+      "num": 1
+     },
+     {
+      "code_inventaire": "N11/X03/M5",
+      "niveau": "N11",
+      "archive": "X03",
+      "num": 5
+     }
+    ]
+   },
+   {
+    "sequence": "A1",
+    "objectif": "03",
+    "intitule": "Traduire un problème ou un enchaînement d'opérations par une expression",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A1/M1",
+      "niveau": "N10",
+      "archive": "X03",
+      "num": 1
+     },
+     {
+      "code_inventaire": "N10/A1/M5",
+      "niveau": "N10",
+      "archive": "X03",
+      "num": 5
+     }
+    ]
+   },
+   {
+    "sequence": "A1",
+    "objectif": "04",
+    "intitule": "Calculer une expression en respectant les priorités",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A1/M2",
+      "niveau": "N10",
+      "archive": "X03",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "A1",
+    "objectif": "05",
+    "intitule": "Utiliser la distributivité sur des exemples numériques",
+    "methodes": [
+     {
+      "code_inventaire": "N11/X05/M3",
+      "niveau": "N11",
+      "archive": "X05",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "A1",
+    "objectif": "12",
+    "intitule": "Utiliser un nombre relatif, son opposé et sa distance à zéro",
+    "methodes": []
+   },
+   {
+    "sequence": "A1",
+    "objectif": "13",
+    "intitule": "Repérer et comparer des nombres relatifs",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A3/M3",
+      "niveau": "N10",
+      "archive": "X01",
+      "num": 3
+     },
+     {
+      "code_inventaire": "N10/A1/M6",
+      "niveau": "N10",
+      "archive": "X03",
+      "num": 6
+     }
+    ]
+   },
+   {
+    "sequence": "A1",
+    "objectif": "22",
+    "intitule": "Additionner des nombres relatifs",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A1/M3",
+      "niveau": "N10",
+      "archive": "X03",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "A1",
+    "objectif": "23",
+    "intitule": "Soustraire un nombre relatif",
+    "methodes": []
+   },
+   {
+    "sequence": "A1",
+    "objectif": "24",
+    "intitule": "Calculer une somme algébrique",
+    "methodes": []
+   },
+   {
+    "sequence": "A1",
+    "objectif": "25",
+    "intitule": "Résoudre un problème avec des sommes de relatifs",
+    "methodes": []
+   },
+   {
+    "sequence": "A2",
+    "objectif": "02",
+    "intitule": "Déterminer les multiples et les diviseurs d'un entier",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A2/M3",
+      "niveau": "N10",
+      "archive": "X15",
+      "num": 3
+     },
+     {
+      "code_inventaire": "N10/A2/M4",
+      "niveau": "N10",
+      "archive": "X15",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "A2",
+    "objectif": "03",
+    "intitule": "Utiliser les critères de divisibilité par 2, 3, 5, 9 et 10",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A2/M5",
+      "niveau": "N10",
+      "archive": "X15",
+      "num": 5
+     }
+    ]
+   },
+   {
+    "sequence": "A2",
+    "objectif": "12",
+    "intitule": "Comparer des fractions",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A2/M1",
+      "niveau": "N10",
+      "archive": "X15",
+      "num": 1
+     },
+     {
+      "code_inventaire": "N10/A2/M2",
+      "niveau": "N10",
+      "archive": "X15",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N11/X15/M3",
+      "niveau": "N11",
+      "archive": "X15",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "A2",
+    "objectif": "13",
+    "intitule": "Additionner et soustraire des fractions",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A1/M4",
+      "niveau": "N10",
+      "archive": "X03",
+      "num": 4
+     },
+     {
+      "code_inventaire": "N10/A2/M6",
+      "niveau": "N10",
+      "archive": "X15",
+      "num": 6
+     },
+     {
+      "code_inventaire": "N11/X03/M2",
+      "niveau": "N11",
+      "archive": "X03",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "A2",
+    "objectif": "14",
+    "intitule": "Résoudre un problème avec des fractions",
+    "methodes": []
+   },
+   {
+    "sequence": "A3",
+    "objectif": "02",
+    "intitule": "Écrire un nombre sous la forme d'un carré ou d'un cube",
+    "methodes": [
+     {
+      "code_inventaire": "N11/X01/M1",
+      "niveau": "N11",
+      "archive": "X01",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "A3",
+    "objectif": "03",
+    "intitule": "Calculer une expression contenant un carré ou un cube",
+    "methodes": []
+   },
+   {
+    "sequence": "A4",
+    "objectif": "02",
+    "intitule": "Produire une formule",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A4/M1",
+      "niveau": "N10",
+      "archive": "X05",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "03",
+    "intitule": "Calculer la valeur d'une expression et tester une égalité",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A4/M4",
+      "niveau": "N10",
+      "archive": "X05",
+      "num": 4
+     },
+     {
+      "code_inventaire": "N11/X05/M5",
+      "niveau": "N11",
+      "archive": "X05",
+      "num": 5
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "04",
+    "intitule": "Réduire une expression et reconnaître une somme ou un produit",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A4/M3",
+      "niveau": "N10",
+      "archive": "X05",
+      "num": 3
+     },
+     {
+      "code_inventaire": "N11/X05/M1",
+      "niveau": "N11",
+      "archive": "X05",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "05",
+    "intitule": "Développer et factoriser avec k(a + b)",
+    "methodes": [
+     {
+      "code_inventaire": "N11/X05/M3",
+      "niveau": "N11",
+      "archive": "X05",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "12",
+    "intitule": "Conjecturer puis démontrer une propriété",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A4/M2",
+      "niveau": "N10",
+      "archive": "X05",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "13",
+    "intitule": "Mettre un problème en équation",
+    "methodes": [
+     {
+      "code_inventaire": "N11/X05/M4",
+      "niveau": "N11",
+      "archive": "X05",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "14",
+    "intitule": "Résoudre une équation du type ax = c ou x + b = c",
+    "methodes": [
+     {
+      "code_inventaire": "N11/X05/M7",
+      "niveau": "N11",
+      "archive": "X05",
+      "num": 7
+     }
+    ]
+   },
+   {
+    "sequence": "B1",
+    "objectif": "02",
+    "intitule": "Construire l'image d'une figure par un demi-tour",
+    "methodes": [
+     {
+      "code_inventaire": "N10/B1/M2",
+      "niveau": "N10",
+      "archive": "X11",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N10/B1/M4",
+      "niveau": "N10",
+      "archive": "X11",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "B1",
+    "objectif": "03",
+    "intitule": "Utiliser les propriétés du demi-tour",
+    "methodes": [
+     {
+      "code_inventaire": "N10/B1/M5",
+      "niveau": "N10",
+      "archive": "X11",
+      "num": 5
+     }
+    ]
+   },
+   {
+    "sequence": "B1",
+    "objectif": "12",
+    "intitule": "Définir et construire un parallélogramme",
+    "methodes": [
+     {
+      "code_inventaire": "N10/B2/M3",
+      "niveau": "N10",
+      "archive": "X12",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "B1",
+    "objectif": "13",
+    "intitule": "Utiliser les propriétés caractéristiques du parallélogramme",
+    "methodes": [
+     {
+      "code_inventaire": "N10/B2/M4",
+      "niveau": "N10",
+      "archive": "X12",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "B1",
+    "objectif": "14",
+    "intitule": "Reconnaître un parallélogramme particulier",
+    "methodes": []
+   },
+   {
+    "sequence": "B1",
+    "objectif": "15",
+    "intitule": "Calculer l'aire d'un parallélogramme et d'une figure complexe",
+    "methodes": [
+     {
+      "code_inventaire": "N10/B1/M6",
+      "niveau": "N10",
+      "archive": "X11",
+      "num": 6
+     },
+     {
+      "code_inventaire": "N10/B1/M7",
+      "niveau": "N10",
+      "archive": "X11",
+      "num": 7
+     }
+    ]
+   },
+   {
+    "sequence": "B2",
+    "objectif": "02",
+    "intitule": "Utiliser les angles alternes-internes et correspondants",
+    "methodes": [
+     {
+      "code_inventaire": "N10/B2/M1",
+      "niveau": "N10",
+      "archive": "X12",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "B2",
+    "objectif": "03",
+    "intitule": "Démontrer et utiliser la somme des angles d'un triangle",
+    "methodes": []
+   },
+   {
+    "sequence": "B2",
+    "objectif": "12",
+    "intitule": "Construire un triangle à partir de données partielles",
+    "methodes": [
+     {
+      "code_inventaire": "N10/B2/M5",
+      "niveau": "N10",
+      "archive": "X12",
+      "num": 5
+     }
+    ]
+   },
+   {
+    "sequence": "B2",
+    "objectif": "13",
+    "intitule": "Utiliser les médiatrices et le cercle circonscrit d'un triangle",
+    "methodes": []
+   },
+   {
+    "sequence": "B2",
+    "objectif": "14",
+    "intitule": "Tracer les hauteurs et les médianes d'un triangle",
+    "methodes": [
+     {
+      "code_inventaire": "N10/B2/M2",
+      "niveau": "N10",
+      "archive": "X12",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "B2",
+    "objectif": "15",
+    "intitule": "Calculer l'aire d'un triangle",
+    "methodes": [
+     {
+      "code_inventaire": "N10/B1/M6",
+      "niveau": "N10",
+      "archive": "X11",
+      "num": 6
+     }
+    ]
+   },
+   {
+    "sequence": "B2",
+    "objectif": "16",
+    "intitule": "Démontrer qu'une médiane partage un triangle en deux triangles de même aire",
+    "methodes": []
+   },
+   {
+    "sequence": "B3",
+    "objectif": "02",
+    "intitule": "Représenter un solide en perspective cavalière et par un patron",
+    "methodes": [
+     {
+      "code_inventaire": "N10/B3/M1",
+      "niveau": "N10",
+      "archive": "X13",
+      "num": 1
+     },
+     {
+      "code_inventaire": "N10/B3/M2",
+      "niveau": "N10",
+      "archive": "X13",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "B3",
+    "objectif": "03",
+    "intitule": "Calculer le volume d'un cube, d'un pavé droit ou d'un prisme droit",
+    "methodes": [
+     {
+      "code_inventaire": "N10/B3/M5",
+      "niveau": "N10",
+      "archive": "X13",
+      "num": 5
+     }
+    ]
+   },
+   {
+    "sequence": "B3",
+    "objectif": "04",
+    "intitule": "Convertir des unités de volume et de capacité",
+    "methodes": [
+     {
+      "code_inventaire": "N10/B3/M6",
+      "niveau": "N10",
+      "archive": "X13",
+      "num": 6
+     },
+     {
+      "code_inventaire": "N10/B3/M7",
+      "niveau": "N10",
+      "archive": "X13",
+      "num": 7
+     }
+    ]
+   },
+   {
+    "sequence": "B3",
+    "objectif": "05",
+    "intitule": "Calculer l'aire d'un disque et le volume d'un cylindre",
+    "methodes": []
+   },
+   {
+    "sequence": "C1",
+    "objectif": "02",
+    "intitule": "Recueillir et organiser des données",
+    "methodes": [
+     {
+      "code_inventaire": "N10/C1/M1",
+      "niveau": "N10",
+      "archive": "X06",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "C1",
+    "objectif": "03",
+    "intitule": "Calculer des effectifs et des fréquences",
+    "methodes": [
+     {
+      "code_inventaire": "N10/C1/M3",
+      "niveau": "N10",
+      "archive": "X06",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "C1",
+    "objectif": "04",
+    "intitule": "Lire et interpréter un tableau, un diagramme ou un graphique",
+    "methodes": []
+   },
+   {
+    "sequence": "C1",
+    "objectif": "05",
+    "intitule": "Représenter des données par une représentation adaptée",
+    "methodes": [
+     {
+      "code_inventaire": "N10/C1/M5",
+      "niveau": "N10",
+      "archive": "X06",
+      "num": 5
+     },
+     {
+      "code_inventaire": "N11/X06/M2",
+      "niveau": "N11",
+      "archive": "X06",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "C1",
+    "objectif": "06",
+    "intitule": "Calculer et interpréter une moyenne",
+    "methodes": [
+     {
+      "code_inventaire": "N10/C1/M4",
+      "niveau": "N10",
+      "archive": "X06",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "C2",
+    "objectif": "02",
+    "intitule": "Calculer une probabilité en situation d'équiprobabilité",
+    "methodes": [
+     {
+      "code_inventaire": "N10/C2/M1",
+      "niveau": "N10",
+      "archive": "X07",
+      "num": 1
+     },
+     {
+      "code_inventaire": "N10/C2/M2",
+      "niveau": "N10",
+      "archive": "X07",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "C2",
+    "objectif": "03",
+    "intitule": "Comparer une probabilité aux fréquences d'une expérience répétée",
+    "methodes": []
+   },
+   {
+    "sequence": "D1",
+    "objectif": "02",
+    "intitule": "Exprimer une grandeur en fonction d'une autre",
+    "methodes": [
+     {
+      "code_inventaire": "N11/X09/M1",
+      "niveau": "N11",
+      "archive": "X09",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "D1",
+    "objectif": "03",
+    "intitule": "Produire et lire un tableau de valeurs",
+    "methodes": [
+     {
+      "code_inventaire": "N10/D1/M1",
+      "niveau": "N10",
+      "archive": "X09",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "D1",
+    "objectif": "04",
+    "intitule": "Placer des points dans un repère du plan",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A3/M3",
+      "niveau": "N10",
+      "archive": "X01",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "D1",
+    "objectif": "05",
+    "intitule": "Lire et interpréter un graphique cartésien",
+    "methodes": [
+     {
+      "code_inventaire": "N11/X09/M2",
+      "niveau": "N11",
+      "archive": "X09",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N11/X09/M3",
+      "niveau": "N11",
+      "archive": "X09",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "D2",
+    "objectif": "02",
+    "intitule": "Reconnaître une situation de proportionnalité",
+    "methodes": [
+     {
+      "code_inventaire": "N10/D2/M1",
+      "niveau": "N10",
+      "archive": "X08",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "D2",
+    "objectif": "03",
+    "intitule": "Utiliser un coefficient de proportionnalité",
+    "methodes": [
+     {
+      "code_inventaire": "N10/D2/M2",
+      "niveau": "N10",
+      "archive": "X08",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N10/D2/M4",
+      "niveau": "N10",
+      "archive": "X08",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "D2",
+    "objectif": "04",
+    "intitule": "Représenter une situation de proportionnalité par un graphique",
+    "methodes": [
+     {
+      "code_inventaire": "N11/X08/M1",
+      "niveau": "N11",
+      "archive": "X08",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "D2",
+    "objectif": "05",
+    "intitule": "Calculer avec des proportions et des pourcentages",
+    "methodes": [
+     {
+      "code_inventaire": "N10/A3/M2",
+      "niveau": "N10",
+      "archive": "X01",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N10/D2/M5",
+      "niveau": "N10",
+      "archive": "X08",
+      "num": 5
+     }
+    ]
+   },
+   {
+    "sequence": "E1",
+    "objectif": "02",
+    "intitule": "Écrire une séquence d'instructions et identifier ses entrées et ses sorties",
+    "methodes": [
+     {
+      "code_inventaire": "N10/E1/M1",
+      "niveau": "N10",
+      "archive": "X14",
+      "num": 1
+     },
+     {
+      "code_inventaire": "N10/E1/M2",
+      "niveau": "N10",
+      "archive": "X14",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "E1",
+    "objectif": "03",
+    "intitule": "Calculer une formule avec un programme par blocs",
+    "methodes": []
+   },
+   {
+    "sequence": "E1",
+    "objectif": "04",
+    "intitule": "Répéter des instructions avec une boucle",
+    "methodes": [
+     {
+      "code_inventaire": "N10/E1/M3",
+      "niveau": "N10",
+      "archive": "X14",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "E1",
+    "objectif": "05",
+    "intitule": "Modifier les paramètres d'un programme donné",
+    "methodes": []
+   }
+  ],
+  "N12": [
+   {
+    "sequence": "A2",
+    "objectif": "02",
+    "intitule": "Décomposer un entier en produit de facteurs premiers",
+    "methodes": [
+     {
+      "code_inventaire": "N12/A2/M1",
+      "niveau": "N12",
+      "archive": "X15",
+      "num": 1
+     },
+     {
+      "code_inventaire": "N12/A2/M2",
+      "niveau": "N12",
+      "archive": "X15",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "A2",
+    "objectif": "03",
+    "intitule": "Rendre une fraction irréductible",
+    "methodes": [
+     {
+      "code_inventaire": "N12/A2/M4",
+      "niveau": "N12",
+      "archive": "X15",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "A2",
+    "objectif": "04",
+    "intitule": "Résoudre des problèmes avec des fractions",
+    "methodes": []
+   },
+   {
+    "sequence": "A3",
+    "objectif": "02",
+    "intitule": "Calculer avec des puissances d'exposant entier relatif",
+    "methodes": [
+     {
+      "code_inventaire": "N11/X01/M2",
+      "niveau": "N11",
+      "archive": "X01",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "A3",
+    "objectif": "03",
+    "intitule": "Utiliser la notation scientifique",
+    "methodes": [
+     {
+      "code_inventaire": "N11/X01/M3",
+      "niveau": "N11",
+      "archive": "X01",
+      "num": 3
+     },
+     {
+      "code_inventaire": "N12/A3/M1",
+      "niveau": "N12",
+      "archive": "X01",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "A3",
+    "objectif": "04",
+    "intitule": "Résoudre des problèmes avec la racine carrée",
+    "methodes": [
+     {
+      "code_inventaire": "N12/A3/M2",
+      "niveau": "N12",
+      "archive": "X01",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "02",
+    "intitule": "Développer avec la double distributivité",
+    "methodes": [
+     {
+      "code_inventaire": "N12/A4/M1",
+      "niveau": "N12",
+      "archive": "X05",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "03",
+    "intitule": "Utiliser les identités remarquables",
+    "methodes": [
+     {
+      "code_inventaire": "N12/A4/M2",
+      "niveau": "N12",
+      "archive": "X05",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N12/A4/M3",
+      "niveau": "N12",
+      "archive": "X05",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "04",
+    "intitule": "Simplifier un produit ou un rapport à facteurs communs",
+    "methodes": []
+   },
+   {
+    "sequence": "A4",
+    "objectif": "12",
+    "intitule": "Résoudre une équation produit nul",
+    "methodes": [
+     {
+      "code_inventaire": "N12/A4/M4",
+      "niveau": "N12",
+      "archive": "X05",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "A4",
+    "objectif": "13",
+    "intitule": "Résoudre une équation x² = a",
+    "methodes": []
+   },
+   {
+    "sequence": "A4",
+    "objectif": "14",
+    "intitule": "Résoudre une inéquation ax ⩾ b",
+    "methodes": []
+   },
+   {
+    "sequence": "A4",
+    "objectif": "15",
+    "intitule": "Raisonner par analyse-synthèse pour résoudre une équation",
+    "methodes": []
+   },
+   {
+    "sequence": "B1",
+    "objectif": "02",
+    "intitule": "Définir la translation à l'aide d'un parallélogramme",
+    "methodes": [
+     {
+      "code_inventaire": "N11/X11/M1",
+      "niveau": "N11",
+      "archive": "X11",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "B1",
+    "objectif": "03",
+    "intitule": "Utiliser les vecteurs égaux, le vecteur nul et le vecteur opposé",
+    "methodes": []
+   },
+   {
+    "sequence": "B1",
+    "objectif": "04",
+    "intitule": "Construire la somme de deux vecteurs",
+    "methodes": []
+   },
+   {
+    "sequence": "B1",
+    "objectif": "05",
+    "intitule": "Utiliser la relation de Chasles",
+    "methodes": []
+   },
+   {
+    "sequence": "B2",
+    "objectif": "02",
+    "intitule": "Calculer une longueur avec le théorème de Thalès",
+    "methodes": [
+     {
+      "code_inventaire": "N12/B2/M1",
+      "niveau": "N12",
+      "archive": "X12",
+      "num": 1
+     },
+     {
+      "code_inventaire": "N11/X12/M3",
+      "niveau": "N11",
+      "archive": "X12",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "B2",
+    "objectif": "03",
+    "intitule": "Démontrer que deux droites sont parallèles ou non",
+    "methodes": [
+     {
+      "code_inventaire": "N12/B2/M2",
+      "niveau": "N12",
+      "archive": "X12",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N11/X12/M4",
+      "niveau": "N11",
+      "archive": "X12",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "B2",
+    "objectif": "04",
+    "intitule": "Choisir la propriété adaptée pour démontrer dans un triangle",
+    "methodes": [
+     {
+      "code_inventaire": "N12/B2/M4",
+      "niveau": "N12",
+      "archive": "X12",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "B2",
+    "objectif": "12",
+    "intitule": "Calculer une longueur avec le cosinus, le sinus ou la tangente",
+    "methodes": [
+     {
+      "code_inventaire": "N12/B2/M3",
+      "niveau": "N12",
+      "archive": "X12",
+      "num": 3
+     },
+     {
+      "code_inventaire": "N11/X12/M5",
+      "niveau": "N11",
+      "archive": "X12",
+      "num": 5
+     }
+    ]
+   },
+   {
+    "sequence": "B2",
+    "objectif": "13",
+    "intitule": "Calculer la mesure d'un angle avec la trigonométrie",
+    "methodes": []
+   },
+   {
+    "sequence": "B3",
+    "objectif": "02",
+    "intitule": "Définir la sphère, la boule et les grands cercles",
+    "methodes": [
+     {
+      "code_inventaire": "N12/B3/M2",
+      "niveau": "N12",
+      "archive": "X13",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "B3",
+    "objectif": "03",
+    "intitule": "Représenter des sections de solides",
+    "methodes": [
+     {
+      "code_inventaire": "N12/B3/M3",
+      "niveau": "N12",
+      "archive": "X13",
+      "num": 3
+     },
+     {
+      "code_inventaire": "N11/X13/M3",
+      "niveau": "N11",
+      "archive": "X13",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "B3",
+    "objectif": "04",
+    "intitule": "Calculer le volume d'une boule",
+    "methodes": [
+     {
+      "code_inventaire": "N12/B3/M5",
+      "niveau": "N12",
+      "archive": "X13",
+      "num": 5
+     }
+    ]
+   },
+   {
+    "sequence": "C1",
+    "objectif": "02",
+    "intitule": "Calculer des effectifs cumulés croissants",
+    "methodes": []
+   },
+   {
+    "sequence": "C1",
+    "objectif": "03",
+    "intitule": "Déterminer la médiane et les quartiles",
+    "methodes": [
+     {
+      "code_inventaire": "N12/C1/M1",
+      "niveau": "N12",
+      "archive": "X06",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "C1",
+    "objectif": "04",
+    "intitule": "Construire et utiliser une boîte à moustaches",
+    "methodes": []
+   },
+   {
+    "sequence": "C1",
+    "objectif": "05",
+    "intitule": "Interpréter des données statistiques avec le tableur",
+    "methodes": [
+     {
+      "code_inventaire": "N12/C1/M3",
+      "niveau": "N12",
+      "archive": "X06",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "C2",
+    "objectif": "02",
+    "intitule": "Calculer la probabilité d'une réunion d'évènements",
+    "methodes": []
+   },
+   {
+    "sequence": "C2",
+    "objectif": "03",
+    "intitule": "Simuler des expériences aléatoires indépendantes",
+    "methodes": []
+   },
+   {
+    "sequence": "C2",
+    "objectif": "04",
+    "intitule": "Relier fréquence et probabilité",
+    "methodes": [
+     {
+      "code_inventaire": "N12/C2/M2",
+      "niveau": "N12",
+      "archive": "X07",
+      "num": 2
+     },
+     {
+      "code_inventaire": "N12/C2/M3",
+      "niveau": "N12",
+      "archive": "X07",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "D1",
+    "objectif": "02",
+    "intitule": "Déterminer une image et un antécédent",
+    "methodes": [
+     {
+      "code_inventaire": "N12/D1/M1",
+      "niveau": "N12",
+      "archive": "X09",
+      "num": 1
+     },
+     {
+      "code_inventaire": "N12/D1/M2",
+      "niveau": "N12",
+      "archive": "X09",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "D1",
+    "objectif": "03",
+    "intitule": "Passer d'une représentation d'une fonction à une autre",
+    "methodes": []
+   },
+   {
+    "sequence": "D1",
+    "objectif": "04",
+    "intitule": "Représenter la fonction carré",
+    "methodes": []
+   },
+   {
+    "sequence": "D1",
+    "objectif": "12",
+    "intitule": "Définir et représenter une fonction affine",
+    "methodes": [
+     {
+      "code_inventaire": "N12/D1/M3",
+      "niveau": "N12",
+      "archive": "X09",
+      "num": 3
+     }
+    ]
+   },
+   {
+    "sequence": "D1",
+    "objectif": "13",
+    "intitule": "Déterminer graphiquement les coefficients d'une fonction affine",
+    "methodes": [
+     {
+      "code_inventaire": "N12/D1/M4",
+      "niveau": "N12",
+      "archive": "X09",
+      "num": 4
+     }
+    ]
+   },
+   {
+    "sequence": "D1",
+    "objectif": "14",
+    "intitule": "Résoudre graphiquement des équations et des inéquations",
+    "methodes": [
+     {
+      "code_inventaire": "N12/D1/M5",
+      "niveau": "N12",
+      "archive": "X09",
+      "num": 5
+     }
+    ]
+   },
+   {
+    "sequence": "D2",
+    "objectif": "02",
+    "intitule": "Traduire une évolution en pourcentage par un coefficient multiplicateur",
+    "methodes": [
+     {
+      "code_inventaire": "N12/D2/M2",
+      "niveau": "N12",
+      "archive": "X08",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "D2",
+    "objectif": "03",
+    "intitule": "Modéliser une situation de proportionnalité par une fonction linéaire",
+    "methodes": [
+     {
+      "code_inventaire": "N12/D2/M1",
+      "niveau": "N12",
+      "archive": "X08",
+      "num": 1
+     }
+    ]
+   },
+   {
+    "sequence": "D2",
+    "objectif": "04",
+    "intitule": "Relier le graphique d'une situation de proportionnalité au théorème de Thalès",
+    "methodes": []
+   },
+   {
+    "sequence": "E1",
+    "objectif": "02",
+    "intitule": "Utiliser plusieurs variables et des conditions composées",
+    "methodes": []
+   },
+   {
+    "sequence": "E1",
+    "objectif": "03",
+    "intitule": "Utiliser une boucle conditionnelle",
+    "methodes": []
+   },
+   {
+    "sequence": "E1",
+    "objectif": "04",
+    "intitule": "Structurer un programme en sous-programmes",
+    "methodes": [
+     {
+      "code_inventaire": "N12/E1/M1",
+      "niveau": "N12",
+      "archive": "X14",
+      "num": 1
+     },
+     {
+      "code_inventaire": "N12/E1/M2",
+      "niveau": "N12",
+      "archive": "X14",
+      "num": 2
+     }
+    ]
+   },
+   {
+    "sequence": "E1",
+    "objectif": "05",
+    "intitule": "Écrire un programme pour résoudre un problème",
+    "methodes": [
+     {
+      "code_inventaire": "N12/E1/M3",
+      "niveau": "N12",
+      "archive": "X14",
+      "num": 3
+     }
+    ]
+   }
+  ]
+ }
+}

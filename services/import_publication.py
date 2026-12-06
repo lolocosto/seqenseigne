@@ -129,6 +129,25 @@ CREATE TABLE IF NOT EXISTS referentiel_dependances_publiees (
     PRIMARY KEY (referentiel_id, seq_code, partie_numero, requis_seq_code, requis_partie,
                  objectif, objectif_requis)
 );
+-- v0.62.2 (format 1.9) — objectifs que le référentiel traite en mise en route (sortis des
+-- documents de leur séquence) et tests courts rattachés à un objectif.
+CREATE TABLE IF NOT EXISTS referentiel_objectifs_mer_publies (
+    referentiel_id TEXT NOT NULL,
+    objectif       TEXT NOT NULL,                        -- « A1-03 »
+    seq_code       TEXT NOT NULL,
+    partie_numero  INTEGER NOT NULL,
+    nb_seances     REAL NOT NULL DEFAULT 0,              -- séances de mise en route
+    test_court     TEXT NOT NULL DEFAULT '',             -- id d'évaluation, '' sans
+    ordre          INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (referentiel_id, objectif)
+);
+CREATE TABLE IF NOT EXISTS referentiel_tests_courts_publies (
+    referentiel_id TEXT NOT NULL,
+    evaluation_id  TEXT NOT NULL,
+    objectif       TEXT NOT NULL,                        -- « B1-02 »
+    ordre          INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (referentiel_id, evaluation_id)
+);
 CREATE TABLE IF NOT EXISTS imports_publication (
     id             TEXT PRIMARY KEY,
     importe_le     TEXT NOT NULL,
@@ -296,10 +315,22 @@ def _analyser_un(conn, data_dir: Path, rid: str, doc: dict, aujourd_hui: date) -
 def _compter_donnees(doc: dict) -> dict:
     ev = doc.get("evaluations") or []
     ca = doc.get("cartes") or []
-    return {"evaluations": sum(1 for e in ev if e.get("type") != "test_court"),
-            "tests_courts": sum(1 for e in ev if e.get("type") == "test_court"),
-            "cartes": len(ca), "reactivees": sum(1 for c in ca if c.get("reactivee")),
-            "dependances": len(doc.get("dependances") or [])}
+    c = {"evaluations": sum(1 for e in ev if e.get("type") != "test_court"),
+         "tests_courts": sum(1 for e in ev if e.get("type") == "test_court"),
+         "cartes": len(ca), "reactivees": sum(1 for c in ca if c.get("reactivee")),
+         "dependances": len(doc.get("dependances") or [])}
+    return _avec_1_9(c, len(doc.get("objectifs_mer") or []),
+                     len(doc.get("tests_courts_objectifs") or []))
+
+
+def _avec_1_9(c: dict, n_mer: int, n_tests: int) -> dict:
+    """v0.62.2 (format 1.9) — compteurs des deux blocs nouveaux, seulement quand ils ne
+    sont pas nuls (rapport d'un document 1.8 inchangé)."""
+    if n_mer:
+        c["objectifs_mer"] = n_mer
+    if n_tests:
+        c["tests_courts_objectifs"] = n_tests
+    return c
 
 
 def _compter_actuel(conn, rid: str) -> dict:
@@ -308,7 +339,7 @@ def _compter_actuel(conn, rid: str) -> dict:
             return conn.execute(sql, (rid,)).fetchone()[0] or 0
         except Exception:
             return 0
-    return {"evaluations": n("SELECT COUNT(*) FROM referentiel_evaluations_publiees WHERE "
+    c = {"evaluations": n("SELECT COUNT(*) FROM referentiel_evaluations_publiees WHERE "
                              "referentiel_id=? AND type <> 'test_court'"),
             "tests_courts": n("SELECT COUNT(*) FROM referentiel_evaluations_publiees WHERE "
                               "referentiel_id=? AND type = 'test_court'"),
@@ -318,12 +349,21 @@ def _compter_actuel(conn, rid: str) -> dict:
                             "WHERE referentiel_id=? AND reactivee=1"),
             "dependances": n("SELECT COUNT(*) FROM referentiel_dependances_publiees WHERE "
                              "referentiel_id=?")}
+    return _avec_1_9(c, n("SELECT COUNT(*) FROM referentiel_objectifs_mer_publies WHERE "
+                          "referentiel_id=?"),
+                     n("SELECT COUNT(*) FROM referentiel_tests_courts_publies WHERE "
+                       "referentiel_id=?"))
 
 
 def _texte_donnees(c: dict) -> str:
-    return (f"{c['evaluations']} évaluation(s), {c['tests_courts']} test(s) court(s), "
-            f"{c['cartes']} carte(s) d'automatisme dont {c['reactivees']} réactivée(s), "
-            f"{c['dependances']} dépendance(s) entre parties")
+    t = (f"{c['evaluations']} évaluation(s), {c['tests_courts']} test(s) court(s), "
+         f"{c['cartes']} carte(s) d'automatisme dont {c['reactivees']} réactivée(s), "
+         f"{c['dependances']} dépendance(s) entre parties")
+    if c.get("objectifs_mer"):                                    # v0.62.2 (format 1.9)
+        t += f", {c['objectifs_mer']} objectif(s) traité(s) en mise en route"
+    if c.get("tests_courts_objectifs"):
+        t += f", {c['tests_courts_objectifs']} test(s) court(s) rattaché(s) à un objectif"
+    return t
 
 
 def _rapport_donnees(conn, rid: str, doc: dict, res: dict, nouveau: bool) -> None:
@@ -374,6 +414,18 @@ def _appliquer_donnees_progression(conn, rid: str, doc: dict) -> None:
                 "VALUES (?,?,?,?,?,?,?,?,?)",
                 (rid, c["id"], seq, p, c.get("code") or "", c.get("titre") or "",
                  c.get("niveau_creation") or "", int(bool(c.get("reactivee"))), i))
+    for i, m in enumerate(doc.get("objectifs_mer") or []):        # v0.62.2 (format 1.9)
+        seq, p = num(m["partie"])
+        conn.execute(
+            "INSERT OR REPLACE INTO referentiel_objectifs_mer_publies (referentiel_id, objectif, "
+            "seq_code, partie_numero, nb_seances, test_court, ordre) VALUES (?,?,?,?,?,?,?)",
+            (rid, m["objectif"], seq, p, float(m.get("nb_seances") or 0),
+             m.get("test_court") or "", i))
+    for i, t in enumerate(doc.get("tests_courts_objectifs") or []):
+        conn.execute(
+            "INSERT OR REPLACE INTO referentiel_tests_courts_publies (referentiel_id, "
+            "evaluation_id, objectif, ordre) VALUES (?,?,?,?)",
+            (rid, t["evaluation"], t["objectif"], i))
     for i, d in enumerate(doc.get("dependances") or []):
         seq, p = num(d["partie"])
         rseq, rp = num(d["requiert"])
@@ -440,10 +492,20 @@ def donnees_progression(conn, referentiel_id: str) -> dict:
         partie(d["requis_seq_code"], d["requis_partie"])["suppose_par"].append(
             {"partie": f"{d['seq_code']}-P{d['partie_numero']}", **lien})
     liste = [parties[k] for k in ordre]
+    # v0.62.2 (format 1.9) — objectifs traités en MER, tests courts par objectif.
+    objectifs_mer = [{"objectif": m["objectif"], "partie": f"{m['seq_code']}-P{m['partie_numero']}",
+                      "nb_seances": m["nb_seances"], "test_court": m["test_court"] or None}
+                     for m in conn.execute("SELECT * FROM referentiel_objectifs_mer_publies "
+                                           "WHERE referentiel_id=? ORDER BY ordre",
+                                           (referentiel_id,)).fetchall()]
+    tests = {t["evaluation_id"]: t["objectif"] for t in conn.execute(
+        "SELECT * FROM referentiel_tests_courts_publies WHERE referentiel_id=? ORDER BY ordre",
+        (referentiel_id,)).fetchall()}
     return {"referentiel": {"id": referentiel_id, "nom": nom_calcule(dict(r)),
                             "niveau": r["niveau"], "type": r["type_ref"] or "principal"},
             "mise_en_route": mer, "totaux": _compter_actuel(conn, referentiel_id),
-            "parties": liste}
+            "parties": liste, "objectifs_mer": objectifs_mer,
+            "tests_courts_objectifs": tests}
 
 
 def _fmt(v) -> str:
@@ -497,7 +559,8 @@ def _appliquer(conn, data_dir: Path, rid: str, doc: dict, z: zipfile.ZipFile,
               "referentiel_themes", "referentiel_fichiers", "referentiel_docs_publies",
               "referentiel_titres_publies", "referentiel_materiel_publie",
               "referentiel_evaluations_publiees", "referentiel_cartes_publiees",
-              "referentiel_dependances_publiees"):
+              "referentiel_dependances_publiees", "referentiel_objectifs_mer_publies",
+              "referentiel_tests_courts_publies"):
         conn.execute(f"DELETE FROM {t} WHERE referentiel_id=?", (rid,))
     existe = conn.execute("SELECT 1 FROM referentiel_niveaux WHERE id=?", (rid,)).fetchone()
     valeurs = (ref["niveau"], ref["version"], ref["description"], ref["etat"], ref["source"],

@@ -222,6 +222,14 @@ async function atelRefMajDiagValidation(refId, etat) {
         (diag.raisons || []).map(r =>
           `<li>${atelRefEscape(r)}</li>`).join('');
     }
+    // v0.62.2 (FM5, FM6) — avertissements (non bloquants) : TP, AC, AT et cartes
+    // mentales qui touchent une partie seulement de leurs objectifs en MER.
+    const avert = diag.avertissements || [];
+    if (avert.length) {
+      raisons.innerHTML += `<li style="list-style:none;margin-top:6px;color:#8d6e00">`
+        + `<strong>Avertissements (objectifs traités en MER)</strong> :</li>`
+        + avert.map(a => `<li style="color:#8d6e00">${atelRefEscape(a)}</li>`).join('');
+    }
   } catch (e) {
     console.error('[atelRefMajDiagValidation]', e);
     cont.style.display = 'none';

@@ -664,6 +664,8 @@ def parties_evaluation_6e(conn: sqlite3.Connection, evaluation_id: str,
     reg = ev2.duree_reglee(conn, evaluation_id) if ev2.colonnes_presentes(conn) else None
     duree_ev = int(reg) if reg is not None else ev2.duree_auto(
         conn, evaluation_id, nb_objectifs=n_obj)
+    if st.get("allegee") and st["allegee"].get("duree"):     # v0.62.2 (FM4)
+        duree_ev = int(st["allegee"]["duree"])
     auto = ev2.duree_partie1_par_objectifs(parties, duree_ev)
     return {"parties": parties, "numeros": numeros, "points": points, "bonus": bonus,
             "duree_auto": auto, "duree_reglee": reglee, "duree_evaluation": duree_ev,
@@ -745,6 +747,8 @@ def mention_duree(conn: sqlite3.Connection, st: dict) -> str:
         return ""
     if ev2.type_evaluation(conn, st["id"]) == "test_court":
         return ""
+    if st.get("allegee") and st["allegee"].get("duree"):     # v0.62.2 (FM4)
+        return f"{st['allegee']['duree']} min"
     return f"{ev2.duree(conn, st['id'], 'evaluation')} min"
 
 
@@ -833,15 +837,24 @@ def corps_evaluation_6e(conn: sqlite3.Connection, st: dict, opts: dict,
 def generer_tex_evaluation_6e(conn: sqlite3.Connection, evaluation_id: str,
                               options: dict | None = None,
                               tikz_libraries: list[str] | None = None,
-                              tblr_libraries: list[str] | None = None) -> str:
+                              tblr_libraries: list[str] | None = None,
+                              exclus=frozenset()) -> str:
     """Évaluation au gabarit de l'équipe de 6e (options : sujet A|B,
-    version eleve|corrigee, calculatrice)."""
+    version eleve|corrigee, calculatrice). v0.62.2 (FM4) : `exclus` =
+    objectifs traités en MER par le référentiel du document (version allégée ;
+    refus si tous ses objectifs y sont)."""
     from services.livret_sequence_6e import document
     opts = options_evaluation_6e(options)
     if opts["calculatrice"] == "selon_evaluation":                  # v0.52.8 (C1)
         from services.marqueurs_exercices import calculatrice_evaluation
         opts["calculatrice"] = calculatrice_evaluation(conn, evaluation_id)["valeur"]
     st = structure_evaluation_6e(conn, evaluation_id)
+    if exclus:                                                       # v0.62.2 (FM4)
+        from services.filtrage_mer import alleger_pour
+        st = alleger_pour(conn, st, exclus)
+        if st is None:
+            raise Evaluation6eErreur("tous les objectifs de cette évaluation sont traités en "
+                                     "mise en route par ce référentiel")
     from services import sujet_c as sc                               # v0.61.1 (C4)
     if not sc.sujet_valide_pour(conn, evaluation_id, opts["sujet"]):
         raise Evaluation6eErreur("pas de sujet C pour un test court (sujets A et B)")

@@ -1,4 +1,4 @@
-r"""services/objectifs_mer.py — v0.62.1
+r"""services/objectifs_mer.py — v0.62.1, v0.62.2
 
 Objectifs traités en mise en route (MER), modèle à un seul référentiel
 (décisions de Laurent du 6 décembre, 16 h 47 et 16 h 49,
@@ -39,6 +39,15 @@ Décisions :
     ou de tous les objectifs en MER d'un référentiel avec la mise en forme
     LaTeX existante « Exercices de séance » (planche `seqPlancheFiches` /
     `seqBande`, 2, 3 ou 4 par A4, demi-A4 à 2 par A4, version corrigée).
+  - **OM8 Document de MER du référentiel** (v0.62.2) — « Documents à publier » d'un
+    référentiel qui coche des objectifs traités en MER : pour chacun, sa **fiche de
+    cours** (`generer_fiche_mer`, élève à compléter / complète), ses **exercices de
+    séance** (`generer_exercices_seance`, OM6) et son **test court** (sujets A, B ;
+    rendu des évaluations de 6e) — catalogue `gabarits_documents._CATALOGUE_OBJECTIFS_MER`,
+    une cible par objectif rattachée à sa partie.
+  - **OM9 Péremption** (v0.62.2) — cocher ou décocher « traité en MER » date le changement
+    (`referentiel_objectifs_mer_maj`) : les documents du référentiel compilés avant sont
+    « périmés » (à recompiler), comme après la modification d'un atome.
   - **OM7 Conversion des tests courts de 6e** — chaque test court de 6e
     (niveau du cycle 3) relié à des objectifs est rattaché à son objectif
     (le premier dans l'ordre des codes quand il en a plusieurs ; les autres
@@ -79,6 +88,16 @@ CREATE TABLE IF NOT EXISTS referentiel_objectifs_mer (
     PRIMARY KEY (referentiel_id, objectif_id)
 );
 """
+# v0.62.2 (OM9) — date de la dernière modification de la liste d'un référentiel : ses
+# documents compilés avant deviennent « périmés » (les objectifs en MER sortent des
+# documents de la séquence, FM2 à FM8).
+SCHEMA_MAJ = """
+CREATE TABLE IF NOT EXISTS referentiel_objectifs_mer_maj (
+    referentiel_id TEXT PRIMARY KEY
+                   REFERENCES referentiel_niveaux(id) ON DELETE CASCADE,
+    date           TEXT NOT NULL DEFAULT ''
+);
+"""
 
 
 def _cols(conn, table: str) -> set:
@@ -110,7 +129,22 @@ def migrer(conn) -> list[str]:
     if "referentiel_objectifs_mer" not in tables and {"referentiel_niveaux", "objectifs"} <= tables:
         conn.executescript(SCHEMA)
         faits.append("referentiel_objectifs_mer")
+    if ("referentiel_objectifs_mer_maj" not in tables
+            and {"referentiel_niveaux", "objectifs"} <= tables):
+        conn.executescript(SCHEMA_MAJ)                               # v0.62.2 (OM9)
+        faits.append("referentiel_objectifs_mer_maj")
     return faits
+
+
+def date_maj(conn, ref_id: str) -> str | None:
+    """OM9 — date (UTC, « AAAA-MM-JJ HH:MM:SS », comme `compile_date`) de la dernière
+    modification de la liste des objectifs en MER du référentiel ; None sinon."""
+    try:
+        r = conn.execute("SELECT date FROM referentiel_objectifs_mer_maj WHERE "
+                         "referentiel_id = ?", (ref_id,)).fetchone()
+    except sqlite3.Error:
+        return None
+    return (r[0] or None) if r else None
 
 
 # ── Objectifs ────────────────────────────────────────────────────────────────
@@ -437,6 +471,10 @@ def definir_traite_en_mer(conn, ref_id: str, objectif_id: str, traite: bool) -> 
     else:
         conn.execute("DELETE FROM referentiel_objectifs_mer WHERE referentiel_id = ? AND "
                      "objectif_id = ?", (ref_id, objectif_id))
+    # v0.62.2 (OM9) — les documents compilés avant ce changement sont périmés.
+    conn.execute("INSERT INTO referentiel_objectifs_mer_maj (referentiel_id, date) VALUES "
+                 "(?, strftime('%Y-%m-%d %H:%M:%S', 'now')) ON CONFLICT(referentiel_id) DO "
+                 "UPDATE SET date = excluded.date", (ref_id,))
     return {"referentiel_id": ref_id, "objectif_id": objectif_id, "traite_en_mer": bool(traite),
             "objectifs": objectifs_traites_en_mer(conn, ref_id)}
 
@@ -483,6 +521,10 @@ def manques_objectif(conn, objectif_id: str) -> list[str]:
 def raisons_validation(conn, ref_id: str) -> list[str]:
     """OM4 — une raison par objectif traité en MER incomplet (vide sinon)."""
     raisons = []
+    from services.mise_en_route_referentiel import raison_objectifs_mer   # v0.62.2 (D18e)
+    r = raison_objectifs_mer(conn, ref_id)
+    if r:
+        raisons.append(r)
     for d in objectifs_traites_en_mer(conn, ref_id):
         if not d["present"]:
             raisons.append(f"objectif traité en MER {d['etiquette']} absent de l'atelier")
@@ -662,3 +704,29 @@ def generer_exercices_seance(conn, *, objectif_id: str | None = None,
              else f"Exercices de séance — objectifs en MER ({ref_id})") + f" — {par_page} par A4"
     return document(conn, niveau, titre, corps, version == "corrigee",
                     tikz_libraries, tblr_libraries)
+
+
+# ── OM8 Fiche de cours d'un objectif traité en MER (document du référentiel) ──
+
+def generer_fiche_mer(conn, objectif_id: str, version: str = "eleve", tikz_libraries=None,
+                      tblr_libraries=None) -> str:
+    """OM8 — .tex de la fiche de cours d'un objectif traité en MER : version élève
+    (à compléter) ou complète (`corrigee`), mise en forme des fiches de cours du
+    modèle Fiches (`livret_sequence_6e`)."""
+    from services.livret_sequence_6e import _emettre_fiche, _fiche, document, niveau_court
+    from services.mises_en_route_6e import _echapper
+    o = _exiger_objectif(conn, objectif_id)
+    f = fiche_de_cours(conn, objectif_id)
+    fiche = _fiche(conn, f["id"]) if f else None
+    if fiche is None:
+        raise ObjectifMerErreur(f"l'objectif {o['etiquette']} n'a pas de fiche de cours",
+                                "fiche_absente")
+    complete = version in ("corrigee", "complete")
+    titre_page = f"Mise en route {o['etiquette']}"
+    L = [r"\seqVersionComplete" if complete else r"\seqVersionACompleter",
+         r"\fancyhead[R]{\small\bfseries " + _echapper(titre_page) + r" -- page \thepage}",
+         r"\seqTitreFicheSix{" + _echapper(titre_page) + "}"]
+    _emettre_fiche(L, fiche)
+    titre = (f"Fiche de cours (MER) {niveau_court(conn, o['niveau'])} — {o['etiquette']}"
+             + (" — complète" if complete else ""))
+    return document(conn, o["niveau"], titre, L, False, tikz_libraries, tblr_libraries)

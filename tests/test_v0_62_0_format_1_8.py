@@ -335,7 +335,7 @@ def test_validation_refuse_les_blocs_incoherents(b62):
 def test_version_mineure_plus_recente_refus_net_sans_liste_de_champs(b62):
     db, data = b62
     doc = _doc(db, data)
-    doc["format_version"] = "1.9"
+    doc["format_version"] = "1.10"         # v0.62.2 : la 1.9 est la version de l'appli
     doc["nouveau_bloc"] = []
     erreurs = fmt.valider(doc)
     assert len(erreurs) == 1 and "plus récent que cette appli" in erreurs[0]

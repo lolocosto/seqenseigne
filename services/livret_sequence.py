@@ -810,8 +810,15 @@ def generer_livret_sequence(conn: sqlite3.Connection,
                               sequence_code: str,
                               options: dict | None = None,
                               tikz_libraries: list[str] | None = None,
-                              tblr_libraries: list[str] | None = None) -> str:
+                              tblr_libraries: list[str] | None = None,
+                              methodes_depuis_fiches: bool = False) -> str:
     """Génère le source .tex complet du livret pour une séquence.
+
+    v0.62.2 (MF5, `services/methodes_fiches.py`) — `methodes_depuis_fiches`
+    (référentiel 2027-2028 et suivants) : « Savoir-faire » = les fiches de
+    cours des objectifs (« méthode = objectif »), à la place des atomes
+    Méthode ; la section « Fiches de cours » n'est alors pas répétée. Faux
+    (défaut) : livret d'avant.
 
     Parameters
     ----------
@@ -853,9 +860,13 @@ def generer_livret_sequence(conn: sqlite3.Connection,
         for nid in _lire_notions_de_sequence(conn, niveau, sequence_code):
             atome = charger_atome(conn, "notion", nid)
             notions_tex.append((atome.titre, _generer_corps_notion_continu(atome)))
-        for mid in _lire_methodes_de_sequence(conn, niveau, sequence_code):
-            atome = charger_atome(conn, "methode", mid)
-            methodes_tex.append((atome.titre, _generer_corps_methode_continu(atome)))
+        if methodes_depuis_fiches:                       # v0.62.2 (MF5)
+            from services.methodes_fiches import methodes_depuis_fiches as _mdf
+            methodes_tex = _mdf(conn, niveau, sequence_code)
+        else:
+            for mid in _lire_methodes_de_sequence(conn, niveau, sequence_code):
+                atome = charger_atome(conn, "methode", mid)
+                methodes_tex.append((atome.titre, _generer_corps_methode_continu(atome)))
 
     # v0.11.6 — Détection et accumulation de la remédiation.
     # On note les exos qui ont une remédiation non vide pour pouvoir
@@ -901,7 +912,8 @@ def generer_livret_sequence(conn: sqlite3.Connection,
 
     # Fiches de cours
     fiches_tex: list[tuple[str, str]] = []   # (titre, tex_corps)
-    if opts["cours"]["inclure"] and opts["cours"]["fiches_resume"]["inclure"]:
+    if (opts["cours"]["inclure"] and opts["cours"]["fiches_resume"]["inclure"]
+            and not methodes_depuis_fiches):             # v0.62.2 (MF5) : déjà en méthodes
         for fid in _lire_fiches_de_sequence(conn, niveau, sequence_code):
             atome = charger_atome(conn, "fiche", fid)
             fiches_tex.append((atome.titre or atome.objectif_nom, generer_corps_fiche(atome)))
@@ -966,6 +978,10 @@ def generer_livret_sequence(conn: sqlite3.Connection,
     paquets_manquants_etendus = list(dict.fromkeys(
         list(paquets_manquants) + ["datetime", "tabularx"]
     ))
+    if methodes_depuis_fiches and methodes_tex:          # v0.62.2 (MF5)
+        from services.methodes_fiches import PAQUET_FICHES
+        paquets_manquants_etendus = list(dict.fromkeys(paquets_manquants_etendus
+                                                       + [PAQUET_FICHES]))
 
     # v0.11.2 — Bibliothèques tabularray par défaut. Aligné sur
     # configuration.py 'tblr_libraries': 'booktabs,varwidth'. Sans
@@ -1211,6 +1227,9 @@ def generer_livret_sequence(conn: sqlite3.Connection,
             L.append(r"\clearpage")
             L.append(r"\seqTitreSection{Savoir-faire}")
             L.append("")
+            if methodes_depuis_fiches:                   # v0.62.2 (MF5) : fiches complètes
+                from services.methodes_fiches import PREAMBULE_FICHES
+                L.append(PREAMBULE_FICHES)
             for _, tex in methodes_tex:
                 L.append(tex)
                 L.append("")

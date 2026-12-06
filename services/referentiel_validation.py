@@ -312,10 +312,15 @@ def evaluer_eligibilite_validation(conn: sqlite3.Connection,
         raisons.append(f"{docs['perimes']} document(s) périmé(s)")
 
     eligible = (len(raisons) == 0)
+    # v0.62.2 (FM5, FM6) — avertissements (non bloquants) : TP, AC, AT et cartes
+    # mentales qui touchent une partie seulement de leurs objectifs en MER.
+    from services.filtrage_mer import avertissements as _avert_mer
+    avertissements = _avert_mer(conn, ref_id)
 
     return {
         'eligible':     eligible,
         'raisons':      raisons,
+        'avertissements': avertissements,
         'details': {
             'atomes_non_valides':      atomes,
             'evaluations_non_valides': evals,

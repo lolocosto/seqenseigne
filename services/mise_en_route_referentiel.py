@@ -27,6 +27,11 @@ MER), soit aucune.
   - **D18d Format d'échange** — `referentiel.mise_en_route` = {"mode",
     "mer"?} seulement si renseigné (version 1.7) ; absent : document et
     empreinte inchangés (`format_referentiel.construire`).
+  - **D18e** (v0.62.2, objectifs traités en MER, modèle à un seul référentiel) —
+    un principal qui coche des objectifs « traités en MER » est en mode
+    « progression de mise en route » **sans référentiel de MER séparé** (`mer`
+    vide : la MER, ce sont ses objectifs) ; dans un autre mode, sa validation
+    le signale (`raison_objectifs_mer`). Sans objectif en MER : inchangé.
 """
 from __future__ import annotations
 
@@ -138,9 +143,12 @@ def valider(conn, ref_id: str | None, mode, mer, niveau: str | None = None) -> t
     mer = (mer or "").strip() if isinstance(mer, str) or mer is None else ""
     if mode != "progression":
         return mode, ""
+    if not mer and ref_id and _traite_des_objectifs_en_mer(conn, ref_id):
+        return mode, ""                    # v0.62.2 (D18e) — MER portée par le référentiel
     if not mer:
         raise MiseEnRouteErreur("progression de mise en route : choisir le référentiel de "
-                                "mise en route")
+                                "mise en route (ou cocher des objectifs « traités en MER » "
+                                "dans ce référentiel)")
     niv = (niveau,) if niveau else conn.execute(
         "SELECT niveau FROM referentiel_niveaux WHERE id = ?", (ref_id,)).fetchone()
     m = conn.execute("SELECT niveau, COALESCE(type_ref, 'principal'), etat FROM "
@@ -149,6 +157,28 @@ def valider(conn, ref_id: str | None, mode, mer, niveau: str | None = None) -> t
         raise MiseEnRouteErreur(f"{mer} n'est pas un référentiel de mise en route du même "
                                 "niveau")
     return mode, mer
+
+
+def _traite_des_objectifs_en_mer(conn, ref_id: str) -> bool:
+    try:
+        return conn.execute("SELECT 1 FROM referentiel_objectifs_mer WHERE referentiel_id = ? "
+                            "LIMIT 1", (ref_id,)).fetchone() is not None
+    except sqlite3.Error:
+        return False
+
+
+def raison_objectifs_mer(conn, ref_id: str) -> str:
+    """v0.62.2 (D18e) — Raison de non-validation d'un principal qui traite des
+    objectifs en MER sans être en mode « progression de mise en route » (le choix
+    Leitner / MER vaut pour tout le référentiel, décision du 6 décembre) ; ''
+    sinon."""
+    if not _traite_des_objectifs_en_mer(conn, ref_id):
+        return ""
+    m = lire(conn, ref_id)
+    if m["mode"] == "progression":
+        return ""
+    return ("objectifs traités en MER : mode de mise en route « progression de mise en "
+            f"route » attendu (actuel : {m['libelle']})")
 
 
 def poser(conn, ref_id: str, mode, mer=None, creation: bool = False) -> dict:
@@ -191,7 +221,9 @@ def editeur(conn, ref_id: str) -> dict:
         return {**lire(conn, ref_id), "modifiable": False, "mers": [], "type_ref": ""}
     return {**lire(conn, ref_id), "type_ref": r[2],
             "modifiable": r[2] == "principal" and r[1] not in ETATS_FIGES and r[1] != "annule",
-            "mers": referentiels_mer(conn, r[0])}
+            "mers": referentiels_mer(conn, r[0]),
+            # v0.62.2 (D18e) — la MER peut être celle des objectifs cochés du référentiel.
+            "objectifs_mer": _traite_des_objectifs_en_mer(conn, ref_id)}
 
 
 def referentiels_mer(conn, niveau: str) -> list[dict]:

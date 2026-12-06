@@ -197,7 +197,8 @@ def lister_documents(conn: sqlite3.Connection, referentiel_id: str,
         initialiser_documents_defaut(conn, referentiel_id)
         rows = _lire()
     elif (_types_cartes_manquants(conn, referentiel_id, types_gabarit, rows)
-          or _vue_ensemble_manquante(conn, referentiel_id, types_gabarit, rows)):
+          or _vue_ensemble_manquante(conn, referentiel_id, types_gabarit, rows)
+          or _types_mer_manquants(conn, referentiel_id, types_gabarit, rows)):
         # v0.59.1 — Référentiel Fiches avec l'option cartes créé en v0.59.0 :
         # ses lignes du modèle existent déjà, seuls le récap et les planches
         # manquent (INSERT OR IGNORE : rien d'autre ne change).
@@ -253,6 +254,20 @@ def _types_cartes_manquants(conn, referentiel_id: str, types_gabarit, rows) -> b
         return False
     if not perimetre_cartes_objectifs(conn, referentiel_id):
         return False                    # cycle 4 : liste historique, inchangée
+    r = conn.execute("SELECT etat FROM referentiel_niveaux WHERE id = ?",
+                     (referentiel_id,)).fetchone()
+    return r is not None and r[0] in ETATS_MODIFIABLES
+
+
+def _types_mer_manquants(conn, referentiel_id: str, types_gabarit, rows) -> bool:
+    """v0.62.2 — Vrai si le catalogue compte le document de MER (le référentiel
+    coche des objectifs traités en MER) sans ligne en base, et que le
+    référentiel est encore modifiable : les lignes manquantes sont posées en fin
+    de liste (INSERT OR IGNORE : rien d'autre ne change)."""
+    from services.gabarits_documents import ETATS_MODIFIABLES, TYPES_OBJECTIFS_MER
+    presents = {r['type_document'] for r in rows}
+    if not any(t in types_gabarit and t not in presents for t in TYPES_OBJECTIFS_MER):
+        return False
     r = conn.execute("SELECT etat FROM referentiel_niveaux WHERE id = ?",
                      (referentiel_id,)).fetchone()
     return r is not None and r[0] in ETATS_MODIFIABLES

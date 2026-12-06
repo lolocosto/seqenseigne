@@ -1684,6 +1684,15 @@ class SqliteStore:
             conn.commit()
         except Exception as _e:                       # pragma: no cover
             print(f"  [v0.62.1] migration impossible : {_e}")
+        # ── v0.62.2 — « méthode = objectif » : table vide des méthodes reprises
+        #    dans les fiches de cours (outil outils/methodes_vers_fiches.py,
+        #    essai à blanc puis --apply) ; aucune donnée ne change ─
+        try:
+            from services import methodes_fiches as _mf
+            _mf.migrer(conn)
+            conn.commit()
+        except Exception as _e:                       # pragma: no cover
+            print(f"  [v0.62.2] migration impossible : {_e}")
         # ── v0.61.0 (A4) — Encarts devenus des atomes : colonnes `etat_code`
         #    et `ancre`, positions traduites en ancres (même place dans le
         #    livret, état de la séquence, mtime inchangé). En dernier : la

@@ -128,9 +128,39 @@
       "description": "1.8 (v0.62.0) : dépendances entre parties du référentiel.",
       "type": "array", "items": { "$ref": "#/$defs/dependance" }
     },
+    "objectifs_mer": {
+      "description": "1.9 (v0.62.2) : objectifs que le référentiel traite en mise en route (sortis des documents de leur séquence).",
+      "type": "array", "items": { "$ref": "#/$defs/objectif_mer" }
+    },
+    "tests_courts_objectifs": {
+      "description": "1.9 (v0.62.2) : tests courts rattachés à un objectif.",
+      "type": "array", "items": { "$ref": "#/$defs/test_court_objectif" }
+    },
     "publication_figee": { "type": "boolean" }
   },
   "$defs": {
+    "objectif_mer": {
+      "description": "1.9 (v0.62.2) : objectif traité en mise en route : sa partie, ses séances (de mise en route, hors de la durée de la partie), l'id de son test court (null s'il n'en a pas).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["objectif", "partie", "nb_seances", "test_court"],
+      "properties": {
+        "objectif": { "$ref": "#/$defs/code_objectif" },
+        "partie": { "$ref": "#/$defs/code_partie" },
+        "nb_seances": { "$ref": "#/$defs/nombre" },
+        "test_court": { "type": ["string", "null"] }
+      }
+    },
+    "test_court_objectif": {
+      "description": "1.9 (v0.62.2) : test court (id d'une évaluation de type test_court) rattaché à un objectif.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["objectif", "evaluation"],
+      "properties": {
+        "objectif": { "$ref": "#/$defs/code_objectif" },
+        "evaluation": { "type": "string", "minLength": 1 }
+      }
+    },
     "code_partie": { "type": "string", "pattern": "^[A-Z][0-9]{1,2}-P[0-9]+$" },
     "code_objectif": { "type": "string", "pattern": "^[A-Z][0-9]{1,2}-[0-9A-Za-z]+$" },
     "evaluation": {

@@ -43,6 +43,20 @@ Décisions :
     `outils/completer_publication_1_8.py`), qui ne touche qu'aux trois blocs (données de
     progression, comme les séances en v0.61.3), recalcule l'empreinte et garde une copie.
     Les `ref` des sujets se limitent aux documents de la publication figée.
+
+v0.62.2 — **format 1.9** (objectifs traités en mise en route, modèle à un seul référentiel ;
+`doc/redemarrage_v0_62_2.md`) :
+
+  - **E6 Deux blocs facultatifs de plus** — `objectifs_mer` (objectifs que le référentiel
+    traite en MER : partie, séances de MER, id de son test court ou null) et
+    `tests_courts_objectifs` (tout test court rattaché à un objectif du document, OM3 :
+    `{objectif, evaluation}`). Absents quand vides : document, version (1.8 au plus) et
+    empreinte inchangés.
+  - **E7 Évaluations d'un référentiel qui traite des objectifs en MER** — bloc
+    `evaluations` : une évaluation allégée (FM4) ne liste plus les objectifs en MER et dure
+    10 min par objectif restant ; une évaluation dont tous les objectifs sont en MER n'y est
+    plus, **sauf le test court rattaché à un objectif en MER** (il est programmé les jours
+    d'évaluation ; ses sujets : document « Mise en route — tests courts »).
 """
 from __future__ import annotations
 
@@ -50,9 +64,22 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-BLOCS = ("evaluations", "cartes", "dependances")
+BLOCS_1_8 = ("evaluations", "cartes", "dependances")
+BLOCS_1_9 = ("objectifs_mer", "tests_courts_objectifs")                   # v0.62.2 (E6)
+BLOCS = BLOCS_1_8 + BLOCS_1_9
 FORMAT_VERSION_BLOCS = "1.8"
-TYPES_DOCUMENTS_EVALUATION = ("evaluation_6e", "tests_courts_6e", "mer_tests_courts_6e")
+FORMAT_VERSION_OBJECTIFS_MER = "1.9"
+
+
+def version_des_blocs(doc_ou_blocs: dict) -> str:
+    """'1.9' avec un bloc 1.9, '1.8' avec un bloc 1.8 seulement, '' sans bloc."""
+    if any(doc_ou_blocs.get(n) for n in BLOCS_1_9):
+        return FORMAT_VERSION_OBJECTIFS_MER
+    if any(doc_ou_blocs.get(n) for n in BLOCS_1_8):
+        return FORMAT_VERSION_BLOCS
+    return ""
+TYPES_DOCUMENTS_EVALUATION = ("evaluation_6e", "tests_courts_6e", "mer_tests_courts_6e",
+                              "objectifs_mer_tests_courts_6e")          # v0.62.2
 ETATS_FIGES = ("verrouille", "utilise")
 
 
@@ -156,6 +183,9 @@ def evaluations(conn, ref: dict, doc: dict) -> list[dict]:
     ordre_parties = {pp: i for i, pp in enumerate(_parties_du_doc(doc))}
     sujets, parties_cibles = _sujets_publies(conn, ref, _refs_du_doc(doc))
     parties_mer = None
+    from services.filtrage_mer import MINUTES_PAR_OBJECTIF, objectifs_exclus   # v0.62.2 (E7)
+    exclus = objectifs_exclus(conn, ref["id"])
+    tests_mer = _tests_courts_rattaches(conn, exclus) if exclus else {}
     out = []
     for rang, (eid, titre) in enumerate(conn.execute(
             "SELECT id, titre FROM evaluations WHERE niveau = ? ORDER BY ordre, numero, id",
@@ -178,17 +208,94 @@ def evaluations(conn, ref: dict, doc: dict) -> list[dict]:
             "WHERE eo.evaluation_id = ? ORDER BY sn.sequence_code, o.code", (eid,))]
         lettres = ("A", "B") if type_ev == "test_court" else ("A", "B", "C")
         publies = sujets.get(eid, {})
+        duree = int(ev2.duree(conn, eid, type_ev))
+        if exclus and eid not in tests_mer:                         # v0.62.2 (E7, FM4)
+            ids = [r[0] for r in conn.execute("SELECT objectif_id FROM evaluation_objectifs "
+                                              "WHERE evaluation_id = ?", (eid,))]
+            restants = [i for i in ids if i not in exclus]
+            if ids and not restants:
+                continue
+            if len(restants) < len(ids):
+                retires = {_etiquette_objectif(conn, i) for i in ids if i in exclus}
+                objectifs = [o for o in objectifs if o not in retires]
+                if type_ev != "test_court":
+                    duree = MINUTES_PAR_OBJECTIF * len(restants)
         out.append((ordre_parties[pp], rang, {
             "id": eid, "titre": _texte(titre), "type": type_ev,
             "partie": f"{pp[0]}-P{pp[1]}", "objectifs": objectifs,
-            "duree": int(ev2.duree(conn, eid, type_ev)),
+            "duree": duree,
             "sujets": {s: publies.get(s) for s in lettres}}))
     return [e for *_, e in sorted(out, key=lambda x: (x[0], x[1]))]
+
+
+def _etiquette_objectif(conn, objectif_id: str) -> str:
+    r = conn.execute("SELECT sn.sequence_code, o.code FROM objectifs o JOIN sequence_parties p "
+                     "ON p.id = o.partie_id JOIN sequences_par_niveau sn ON "
+                     "sn.id = p.sequence_par_niveau_id WHERE o.id = ?", (objectif_id,)).fetchone()
+    return f"{r[0]}-{r[1]}" if r else objectif_id
+
+
+def _tests_courts_rattaches(conn, objectifs: set | frozenset | None = None) -> dict:
+    """{eval_id: objectif_id} des tests courts rattachés à un objectif (OM3) ; restreint
+    aux objectifs donnés."""
+    try:
+        rows = conn.execute("SELECT id, objectif_id FROM evaluations WHERE objectif_id IS NOT "
+                            "NULL").fetchall()
+    except Exception:                            # colonne absente (base d'avant la v0.62.1)
+        return {}
+    return {r[0]: r[1] for r in rows if objectifs is None or r[1] in objectifs}
+
+
+def objectifs_mer(conn, ref: dict, doc: dict) -> list[dict]:
+    """E6 — Bloc `objectifs_mer` : objectifs que le référentiel traite en MER (codes
+    figés au verrouillage), dans l'ordre des parties du document ; séances de
+    l'instantané ; test court rattaché (id) ou null."""
+    from services.objectifs_mer import objectifs_traites_en_mer
+    liste = objectifs_traites_en_mer(conn, ref["id"])
+    if not liste:
+        return []
+    seances, parties = {}, {}
+    for s in doc.get("sequences", []):
+        for p in s.get("parties", []):
+            for o in p.get("objectifs", []):
+                cle = (s["code"], str(o["code"]))
+                seances[cle] = o.get("nb_seances", 0)
+                parties[cle] = f"{s['code']}-P{p['numero']}"
+    tests = {v: k for k, v in _tests_courts_rattaches(conn).items()}
+    ordre = {pp: i for i, pp in enumerate(f"{a}-P{b}" for a, b in _parties_du_doc(doc))}
+    out = []
+    for d in liste:
+        cle = (d["seq_code"], str(d["objectif_code"]))
+        if cle not in parties:
+            continue
+        out.append((ordre.get(parties[cle], 0), d["etiquette"], {
+            "objectif": d["etiquette"], "partie": parties[cle],
+            "nb_seances": seances.get(cle, 0),
+            "test_court": tests.get(d["objectif_id"]) if d["present"] else None}))
+    return [e for *_, e in sorted(out, key=lambda x: (x[0], x[1]))]
+
+
+def tests_courts_objectifs(conn, ref: dict, doc: dict) -> list[dict]:
+    """E6 — Bloc `tests_courts_objectifs` : tests courts rattachés à un objectif du
+    document (OM3), dans l'ordre des objectifs."""
+    codes = [f"{s['code']}-{o['code']}" for s in doc.get("sequences", [])
+             for p in s.get("parties", []) for o in p.get("objectifs", [])]
+    connus = set(codes)
+    rang = {c: i for i, c in enumerate(codes)}
+    out = []
+    for eid, oid in _tests_courts_rattaches(conn).items():
+        etiq = _etiquette_objectif(conn, oid)
+        if etiq in connus:
+            out.append((rang[etiq], {"objectif": etiq, "evaluation": eid}))
+    return [e for _, e in sorted(out, key=lambda x: (x[0], x[1]["evaluation"]))]
 
 
 def cartes(conn, ref: dict, doc: dict) -> list[dict]:
     """Bloc `cartes` : cartes validées des parties, dans l'ordre de leur première partie."""
     from services.cartes_partie import cartes_de_partie, partie_id
+    from services.filtrage_mer import objectifs_exclus
+    if objectifs_exclus(conn, ref["id"]):        # v0.62.2 (FM7) — pas de cartes en MER
+        return []
     niveau = ref["niveau"]
     rang_ref = _rang_niveau(niveau)
     par_id: dict = {}
@@ -222,7 +329,8 @@ def blocs(conn, ref: dict, doc: dict) -> dict:
         return {}
     out = {}
     for nom, fn in (("evaluations", evaluations), ("cartes", cartes),
-                    ("dependances", dependances)):
+                    ("dependances", dependances), ("objectifs_mer", objectifs_mer),
+                    ("tests_courts_objectifs", tests_courts_objectifs)):
         try:
             liste = fn(conn, ref, doc)
         except Exception:                        # base sans les tables d'atelier
@@ -301,7 +409,7 @@ def completer_publication(conn, ref_id: str, data_dir, appliquer: bool = False) 
         return e
     poser(doc, nouveaux)
     if any(doc.get(n) for n in BLOCS):
-        doc["format_version"] = FORMAT_VERSION_BLOCS
+        doc["format_version"] = version_des_blocs(doc)              # v0.62.2 : 1.8 ou 1.9
     doc["empreinte"] = fmt.empreinte(doc)
     erreurs = fmt.valider(doc)
     if erreurs:

@@ -299,11 +299,14 @@ def emettre(L: list, carte: dict, numero: int) -> None:
 
 def generer_cartes_mentales_6e(conn: sqlite3.Connection, niveau: str,
                                sequence: str | None = None, options: dict | None = None,
-                               tikz_libraries=None, tblr_libraries=None) -> str:
+                               tikz_libraries=None, tblr_libraries=None,
+                               exclus=frozenset()) -> str:
     r"""Document « Cartes mentales » : les cartes d'une séquence (ou de toutes
     les séquences du niveau, `sequence=None`), une par page. Option `version` :
     `eleve` (à compléter, défaut) ou `corrigee` / `complete` (complète) ;
-    option `partie` (numéro) : la carte de cette partie seulement."""
+    option `partie` (numéro) : la carte de cette partie seulement.
+    v0.62.2 (FM6) : `exclus` = objectifs traités en MER par le référentiel du
+    document ; la carte d'une partie dont tous les objectifs y sont est retirée."""
     from services.livret_sequence_6e import (Livret6eErreur, _nom_sequence, _sequences_cible,
                                              document)
     o = options or {}
@@ -312,8 +315,12 @@ def generer_cartes_mentales_6e(conn: sqlite3.Connection, niveau: str,
         raise Livret6eErreur(f"version invalide : {version!r}")
     partie = int(o["partie"]) if str(o.get("partie") or "").strip() not in ("", "0") else None
     corps: list[str] = []
-    for code in _sequences_cible(conn, niveau, sequence):
+    for code in _sequences_cible(conn, niveau, sequence, exclus):
         cartes = cartes_de_sequence(conn, niveau, code)
+        if exclus:
+            from services.filtrage_mer import numeros_parties_retirees
+            retirees = numeros_parties_retirees(conn, niveau, code, exclus)
+            cartes = {n: c for n, c in cartes.items() if n not in retirees}
         if not cartes:
             continue
         # v0.55.0 — tout modèle de référentiel (Fiches et Notions et méthodes) :

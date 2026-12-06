@@ -200,6 +200,10 @@ def test_om3_creer_puis_detacher_le_test_court_redevient_une_ressource(base):
 def test_om4_objectif_en_mer_exige_fiche_test_et_exercice_mer(base):
     om.definir_traite_en_mer(base, "2027_N11", "ob02", True)
     om.definir_traite_en_mer(base, "2027_N11", "ob03", True)
+    # v0.62.2 (D18e) — un référentiel en MER est en mode « progression de mise en route »
+    # (sinon une raison de plus, testée dans test_v0_62_2_objectifs_mer_documents.py).
+    from services.mise_en_route_referentiel import poser
+    poser(base, "2027_N11", "progression", "")
     r = om.raisons_validation(base, "2027_N11")
     assert r == ["objectif traité en MER A1-02 sans test court, exercice MER",
                  "objectif traité en MER A1-03 sans fiche de cours, test court, exercice MER"]

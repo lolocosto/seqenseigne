@@ -138,6 +138,14 @@ def _methode(conn, objectif_id: str) -> dict | None:
             "etat_code": r[3] or "en_cours"}
 
 
+def _reprises(conn, objectif_id: str) -> list[dict]:
+    from services.methodes_fiches import reprises_de_l_objectif
+    try:
+        return reprises_de_l_objectif(conn, objectif_id)
+    except Exception:                                  # base sans la table
+        return []
+
+
 def _exercices_a_copier(conn, objectif_id: str) -> list[dict]:
     """Exercices de l'objectif hors catégorie MER (F/A/E, activités…), pour
     « Copier en MER »."""
@@ -163,6 +171,8 @@ def lire(conn, objectif_id: str) -> dict:
         "notions": _notions(conn, objectif_id),
         "notions_disponibles": notions_disponibles(conn, o["niveau"], o["sequence"]),
         "methode": _methode(conn, objectif_id),
+        # v0.62.2 (MF6) — méthodes reprises dans la fiche de cours (pour mémoire).
+        "methodes_reprises": _reprises(conn, objectif_id),
         "exercices_mer": om.exercices_mer(conn, objectif_id),
         "exercices_a_copier": _exercices_a_copier(conn, objectif_id),
         "tests_courts_libres": om.tests_courts_libres(conn, o["niveau"]),

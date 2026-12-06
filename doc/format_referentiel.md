@@ -1,8 +1,10 @@
 # Format d'échange d'un référentiel — `seqenseigne.referentiel` v1
 
-> Version du format : **1.8** (seqenseigne v0.62.0 : blocs facultatifs
-> `evaluations`, `cartes`, `dependances` — données de progression d'un référentiel
-> au modèle « Fiches »). Version 1.7 : seqenseigne v0.60.1, champ facultatif
+> Version du format : **1.9** (seqenseigne v0.62.2 : blocs facultatifs
+> `objectifs_mer` et `tests_courts_objectifs` — objectifs qu'un référentiel traite en
+> mise en route, tests courts rattachés à un objectif). Version 1.8 (seqenseigne v0.62.0 :
+> blocs facultatifs `evaluations`, `cartes`, `dependances` — données de progression d'un
+> référentiel au modèle « Fiches »). Version 1.7 : seqenseigne v0.60.1, champ facultatif
 > `referentiel.mise_en_route`, mode de mise en route d'un référentiel principal.
 > Version 1.6 : seqenseigne v0.56.0, champ facultatif
 > `partie.facultatifs`, exercices de mention F. Version 1.5 : seqenseigne v0.55.0,
@@ -67,6 +69,7 @@ modèle de MER ne l'est pas : il faut d'abord le recréer.
 | `sequences` | Détail de chaque séquence du découpage : parties, objectifs, documents. |
 | `documents_annuels` | Documents rattachés à l'année (ni séquence ni partie). |
 | `evaluations`, `cartes`, `dependances` | Facultatifs (1.8) : données de progression (voir « Données de progression »). |
+| `objectifs_mer`, `tests_courts_objectifs` | Facultatifs (1.9) : objectifs traités en mise en route, tests courts par objectif (voir « Objectifs traités en mise en route »). |
 | `publication_figee` | Facultatif : `true` si le document vient d'une publication conservée. |
 
 ## `referentiel`
@@ -322,6 +325,53 @@ méthodes » ou externe n'en publie aucun.
   (Système › Administration › Import de référentiels › « Évaluations, cartes,
   dépendances »).
 
+## Objectifs traités en mise en route (1.9)
+
+seqenseigne v0.62.2 (`services/donnees_progression.py`, décisions E6, E7 ;
+`services/filtrage_mer.py`, FM1 à FM8 ; décisions de Laurent du 6 décembre 2026, 15 h 25 et
+16 h 47 : un seul référentiel, qui coche les objectifs qu'il traite en mise en route). Deux
+blocs facultatifs de plus, **absents quand ils sont vides** (document, version — 1.8 au
+plus — et empreinte inchangés) :
+
+```json
+"objectifs_mer": [
+  { "objectif": "A1-03", "partie": "A1-P1", "nb_seances": 1, "test_court": "0d94e9ec…" }
+],
+"tests_courts_objectifs": [
+  { "objectif": "A1-03", "evaluation": "0d94e9ec…" }
+]
+```
+
+- **`objectifs_mer`** — objectifs que le référentiel traite en MER (codes figés au
+  verrouillage) : `partie` de l'objectif, `nb_seances` (séances de **mise en route**, celles
+  de l'objectif dans l'atelier), `test_court` = id de l'évaluation (type `test_court`)
+  rattachée à l'objectif, ou `null`. Ces objectifs restent dans `sequences` (même structure,
+  mêmes codes) mais **sortent des documents de leur séquence** (livret, plan de travail,
+  fiches de cours, corrigés, évaluations allégées, TP/AC/AT dont tous les objectifs sont en
+  MER) ; leurs documents propres sont publiés dans leur **partie** : « Mise en route —
+  fiches de cours » (`objectifs_mer_fiches_6e`), « — exercices de séance »
+  (`objectifs_mer_seances_6e`), « — tests courts » (`objectifs_mer_tests_courts_6e`, sujets
+  A et B), une cible par objectif (« N11/A1/A1-03 »).
+- **Durée d'une partie** — `partie.nb_seances` = séances des objectifs **restants** (une
+  partie dont tous les objectifs de capacité sont en MER : 0, « Cours » compris) ; la
+  validation contrôle cette somme d'après `objectifs_mer`.
+- **`evaluations`** (E7) — une évaluation allégée ne liste plus les objectifs en MER et dure
+  10 min par objectif restant ; une évaluation dont tous les objectifs sont en MER n'y est
+  plus, sauf le **test court d'un objectif en MER** (programmé les jours d'évaluation ; ses
+  sujets : document « Mise en route — tests courts ») ; `cartes` : vide (les cartes ne
+  servent qu'avec Leitner).
+- **`tests_courts_objectifs`** — tout test court rattaché à un objectif du document
+  (atelier Objectif, `evaluations.objectif_id`), objectif en MER ou non (6e : tests courts
+  convertis par `outils/convertir_tests_courts_6e.py`).
+- **Mode de mise en route** — un principal qui coche des objectifs en MER est en mode
+  `progression` **sans** `mer` (pas de référentiel de MER séparé : `{"mode": "progression"}`).
+- **Côté classe** — tables `referentiel_objectifs_mer_publies` et
+  `referentiel_tests_courts_publies` ; rapport d'import (« … objectif(s) traité(s) en mise en
+  route », « … test(s) court(s) rattaché(s) à un objectif ») ; lecture
+  (`donnees_progression` : clés `objectifs_mer`, `tests_courts_objectifs`). La programmation
+  (tests courts les jours d'évaluation, blocs de séances de MER) vient avec les progressions
+  (v0.62.3 et suivantes).
+
 ## `types_documents`
 
 Types utilisés par les fichiers du référentiel : `{ "id": "td_x", "libelle":
@@ -373,7 +423,8 @@ externe est toujours exporté à partir de son état du moment.
   (`{"mode": "aucune" | "cartes" | "progression", "mer": id}`, `mer` pour une
   progression seulement ; absent quand le mode n'est pas renseigné : document et
   empreinte inchangés) ; 1.8 (v0.62.0) ajoute `evaluations`, `cartes`,
-  `dependances` (référentiels internes au modèle Fiches ; absents quand vides).
+  `dependances` (référentiels internes au modèle Fiches ; absents quand vides) ;
+  1.9 (v0.62.2) ajoute `objectifs_mer`, `tests_courts_objectifs` (absents quand vides).
   Une publication figée produite en 1.0 est resservie telle quelle (sans le
   champ, donc lue `cycle4`).
 - Un document déclare la plus petite version qui décrit son contenu : un
@@ -387,7 +438,8 @@ externe est toujours exporté à partir de son état du moment.
   carte : document et empreinte inchangés) ; un référentiel dont au moins un exercice est
   de mention F est en 1.6 (tout à O : document et empreinte inchangés) ; un référentiel
   principal dont le mode de mise en route est renseigné est en 1.7 ; un référentiel qui
-  publie au moins un des trois blocs de données de progression est en 1.8.
+  publie au moins un des trois blocs de données de progression est en 1.8 ; un référentiel
+  qui publie `objectifs_mer` ou `tests_courts_objectifs` est en 1.9.
 - `format_version` = `majeure.mineure`. Ajout d'un champ **facultatif** :
   version mineure (1.1, 1.2…) ; changement incompatible : version majeure
   (2.0).
@@ -402,6 +454,9 @@ externe est toujours exporté à partir de son état du moment.
   (1.9…) est refusée avec un seul message clair (« format_version 1.9 plus récent que
   cette appli (format 1.8) : mettre à jour l'appli avant d'importer ce référentiel »),
   avant le schéma. **Mettre à jour l'appli de classe avant de publier en 1.8.**
+- **1.9 (v0.62.2)** : une appli de classe 1.8 (v0.62.0, v0.62.1) refuse un document 1.9
+  avec le message « format_version 1.9 plus récent que cette appli (format 1.8) … » (rien
+  n'est importé). **Mettre à jour l'appli de classe avant de publier en 1.9.**
 
 ## Validation
 
@@ -416,7 +471,9 @@ externe est toujours exporté à partir de son état du moment.
    présentes dans le découpage, types de documents déclarés, empreintes
    exactes ; 1.8 : parties, objectifs et documents des trois blocs connus, ids
    uniques, pas de sujet C pour un test court, pas de dépendance d'une partie
-   sur elle-même.
+   sur elle-même ; 1.9 : objectifs et parties de `objectifs_mer` connus, sans
+   doublon ; objectifs de `tests_courts_objectifs` connus, une évaluation une fois ;
+   durée des parties sans les objectifs en MER.
 
 ## Dans l'appli
 

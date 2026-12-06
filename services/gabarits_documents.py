@@ -474,19 +474,74 @@ TYPE_PLANCHES_PARTIES = TypeDocument(
 TYPES_AJOUTES_OPTION_CARTES = TYPES_CARTES + ("tests_courts_6e", "planches_parties_6e")
 
 
-def catalogue_type(gabarit: str, type_ref: str | None, cartes: bool = False) -> tuple:
+# ── v0.62.2 — Document de MER d'un référentiel qui traite des objectifs en MER ──
+#
+# Modèle à un seul référentiel (décisions du 6 décembre, 16 h 47) : le principal
+# publie lui-même, pour chaque objectif qu'il traite en mise en route, sa fiche de
+# cours, ses exercices de séance (catégorie MER, série MR) et son test court (sujets A
+# et B). Trois clés nouvelles (G3), une cible par objectif, rattachée à la partie de
+# l'objectif (côté classe : documents de la partie) ; ajoutées en fin de catalogue,
+# seulement quand le référentiel coche au moins un objectif « traité en MER » (sans :
+# catalogue inchangé). Générateurs : services/objectifs_mer.py (OM8).
+_CATALOGUE_OBJECTIFS_MER = (
+    TypeDocument(
+        cle="objectifs_mer_fiches_6e",
+        libelle="Mise en route — fiches de cours",
+        description=("Une par objectif traité en mise en route : sa fiche de cours "
+                     "(élève : à compléter ; corrigée : complète), à coller dans le cahier."),
+        options={"actif": False, "version": "eleve"},
+        valeurs={"version": VERSIONS_6E},
+        generateur="services.objectifs_mer.generer_fiche_mer",
+        champs=(("version", "Version", (("eleve", "élève (à compléter)"),
+                                        ("corrigee", "complète"))),),
+    ),
+    TypeDocument(
+        cle="objectifs_mer_seances_6e",
+        libelle="Mise en route — exercices de séance",
+        description=("Une planche par objectif traité en mise en route : ses exercices de "
+                     "la catégorie MER, un par séance, 2, 3 ou 4 par A4 avec traits de coupe."),
+        options={"actif": False, "version": "eleve", "par_page": "4"},
+        valeurs={"version": VERSIONS_6E, "par_page": PAR_PAGE_MER},
+        generateur="services.objectifs_mer.generer_exercices_seance",
+        champs=(("version", "Version", (("eleve", "élève"), ("corrigee", "corrigée"))),
+                ("par_page", "Par A4", (("2", "2"), ("3", "3"), ("4", "4")))),
+    ),
+    TypeDocument(
+        cle="objectifs_mer_tests_courts_6e",
+        libelle="Mise en route — tests courts",
+        description=("Un par objectif traité en mise en route : son test court, sujet A "
+                     "ou B (ou les deux), programmé un jour d'évaluation."),
+        options={"actif": False, "version": "eleve", "sujet": "A"},
+        valeurs={"version": VERSIONS_6E, "sujet": OPTION_SUJET_TEST_COURT_6E},
+        generateur="services.render_evaluation.generer_tex_evaluation_6e",
+        champs=(("sujet", "Sujet", (("A", "A"), ("B", "B"), ("AB", "A et B (un PDF par sujet)"))),
+                ("version", "Version", (("eleve", "élève"), ("corrigee", "corrigée")))),
+    ),
+)
+TYPES_OBJECTIFS_MER = tuple(t.cle for t in _CATALOGUE_OBJECTIFS_MER)
+
+
+def catalogue_type(gabarit: str, type_ref: str | None, cartes: bool = False,
+                   objectifs_mer: bool = False) -> tuple:
     """v0.54.0 (RI6) — Catalogue d'un référentiel selon son modèle **et son
     type** : une mise en route au modèle « Fiches » publie les documents de
     mise en route ; tout le reste est inchangé (gabarit seul).
     v0.59.1 — `cartes` (option du référentiel) : un principal au modèle Fiches
-    publie en plus le récap et les planches de cartes d'automatisme."""
+    publie en plus le récap et les planches de cartes d'automatisme.
+    v0.62.2 — `objectifs_mer` (le référentiel coche des objectifs traités en
+    MER) : un principal au modèle Fiches publie en plus le document de MER."""
     tr = type_ref or "principal"
     if tr == "mer" and normaliser(gabarit) == "sixieme":
         return _avec_vue(_CATALOGUE_MER_FICHES)                      # v0.59.2
+    mer = (_CATALOGUE_OBJECTIFS_MER if objectifs_mer and tr == "principal"
+           and normaliser(gabarit) == "sixieme" else ())
     if cartes and tr == "principal" and normaliser(gabarit) == "sixieme":
         return _avec_vue(_CATALOGUE_SIXIEME + _types_cartes()        # v0.59.2
                          + (TYPE_TESTS_COURTS,)                      # v0.60.1 (D17a)
-                         + (TYPE_PLANCHES_PARTIES,))                 # v0.61.1 (P1)
+                         + (TYPE_PLANCHES_PARTIES,)                  # v0.61.1 (P1)
+                         + mer)                                      # v0.62.2
+    if mer:
+        return catalogue(gabarit) + mer
     return catalogue(gabarit)
 
 
@@ -502,6 +557,8 @@ def tous_les_types() -> dict:
         for t in catalogue(g):
             out[t.cle] = t
     for t in _CATALOGUE_MER_FICHES:
+        out[t.cle] = t
+    for t in _CATALOGUE_OBJECTIFS_MER:                              # v0.62.2
         out[t.cle] = t
     out[TYPE_TESTS_COURTS.cle] = TYPE_TESTS_COURTS                  # v0.60.1
     out[TYPE_PLANCHES_PARTIES.cle] = TYPE_PLANCHES_PARTIES          # v0.61.1 (P1)
@@ -523,7 +580,17 @@ def catalogue_du_referentiel(conn, ref_id: str) -> tuple:
     from services.fiches_cycle4 import option_cartes
     return catalogue_type(gabarit_du_referentiel(conn, ref_id),
                           type_du_referentiel_ref(conn, ref_id),
-                          option_cartes(conn, ref_id))
+                          option_cartes(conn, ref_id),
+                          _a_objectifs_mer(conn, ref_id))                # v0.62.2
+
+
+def _a_objectifs_mer(conn, ref_id: str) -> bool:
+    """v0.62.2 — le référentiel coche-t-il au moins un objectif traité en MER ?"""
+    try:
+        return conn.execute("SELECT 1 FROM referentiel_objectifs_mer WHERE referentiel_id = ? "
+                            "LIMIT 1", (ref_id,)).fetchone() is not None
+    except Exception:
+        return False
 
 
 def type_document(cle: str) -> TypeDocument | None:

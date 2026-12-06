@@ -38,6 +38,11 @@ Décisions (doc/redemarrage_v0_59_2.md) :
   - V6 (v0.61.3) Référentiel figé dont l'atelier a d'autres séances que son
     instantané (verrouillé avant l'import des séances) : le document le dit
     et renvoie à « Actualiser les séances » (`services/seances_referentiel`).
+  - V7 (v0.62.2, FM8 de `services/filtrage_mer.py`) Objectifs traités en MER
+    par le référentiel : marqués « MER », leurs séances (entre parenthèses)
+    ne comptent plus dans la partie ; une partie dont tous les objectifs sont
+    en MER ne compte plus de séance (« Cours » compris). Sans objectif en MER :
+    document inchangé.
 """
 
 from __future__ import annotations
@@ -206,15 +211,29 @@ def structure(conn: sqlite3.Connection, ref_id: str) -> dict:
     themes, seqs = (_lire_instantane if instantane else _lire_atelier)(conn, ref)
     seqs.sort(key=lambda s: cs.cle_tri(s["code"]))
     niveau, type_ref = ref["niveau"], ref.get("type_ref") or "principal"
+    mer = _codes_mer(conn, ref_id)                                  # v0.62.2 (V7)
+    nb_mer = 0
     for s in seqs:
         for p in s["parties"]:
-            p["seances"] = sum(o["seances"] for o in p["objectifs"]) + p["rae"]
+            if mer:
+                for o in p["objectifs"]:
+                    o["mer"] = (s["code"], str(o["code"])) in mer
+                    nb_mer += 1 if o["mer"] else 0
+                capa = [o for o in p["objectifs"] if not o["cours"]]
+                p["mer"] = bool(capa) and all(o["mer"] for o in capa)
+                if p["mer"]:
+                    p["seances"] = 0.0
+                else:
+                    p["seances"] = sum(o["seances"] for o in p["objectifs"]
+                                       if not o["mer"]) + p["rae"]
+            else:
+                p["seances"] = sum(o["seances"] for o in p["objectifs"]) + p["rae"]
             p["semaines"] = semaines(p["seances"], niveau, type_ref)
             p["multiple"] = multiple_semaine(p["seances"], niveau, type_ref)
         s["seances"] = sum(p["seances"] for p in s["parties"])
         s["semaines"] = sum(p["semaines"] for p in s["parties"])
         s["nb_objectifs"] = sum(1 for p in s["parties"] for o in p["objectifs"]
-                                if not o["cours"])
+                                if not o["cours"] and not o.get("mer"))
     par_code = {t["code"]: t for t in themes}
     domaines = []
     codes = sorted({s["theme"] for s in seqs},
@@ -249,7 +268,19 @@ def structure(conn: sqlite3.Connection, ref_id: str) -> dict:
         "seances_par_semaine": rythme.seances_par_semaine(niveau, type_ref),
         "semaines_annee": rythme.semaines_annee(niveau),
         "seances_a_actualiser": _a_actualiser(conn, ref_id) if instantane else 0,
+        "nb_objectifs_mer": nb_mer,                                 # v0.62.2 (V7)
     }
+
+
+def _codes_mer(conn, ref_id: str) -> set:
+    """V7 — {(séquence, code)} des objectifs traités en MER par le référentiel (codes
+    de l'atelier, ou figés au verrouillage)."""
+    try:
+        from services.objectifs_mer import objectifs_traites_en_mer
+        return {(d["seq_code"], str(d["objectif_code"]))
+                for d in objectifs_traites_en_mer(conn, ref_id)}
+    except sqlite3.Error:
+        return set()
 
 
 def _a_actualiser(conn, ref_id: str) -> int:
@@ -333,6 +364,9 @@ def generer_vue_ensemble(conn: sqlite3.Connection, ref_id: str) -> str:
           + (" (mises en route)" if st["type_ref"] == "mer" else "") + r" \\"]
     if st.get("mise_en_route"):                                     # v0.60.1 (D18c)
         L.append(r"Mise en route & " + _t(st["mise_en_route"]) + r" \\")
+    if st.get("nb_objectifs_mer"):                                  # v0.62.2 (V7)
+        L.append(r"Objectifs en MER & %d (marqués MER ; leurs séances, entre parenthèses, "
+                 r"se font en mise en route) \\" % st["nb_objectifs_mer"])
     L += [
           r"État & " + _t(_ETATS.get(st["etat"], st["etat"])) + " ; " + source + r" \\",
           r"Contenu & %d séquence(s), %d partie(s), %d objectif(s) \\"
@@ -395,6 +429,8 @@ def generer_vue_ensemble(conn: sqlite3.Connection, ref_id: str) -> str:
                 L.append(r" & \textit{aucune partie} & & \\")
             for p in s["parties"]:
                 lib = f"Partie {p['numero']}" + (f" — {p['libelle']}" if p["libelle"] else "")
+                if p.get("mer"):                                    # v0.62.2 (V7)
+                    lib += " (traitée en mise en route)"
                 if not p["seances"]:
                     sem = r"---"
                 else:
@@ -406,6 +442,11 @@ def generer_vue_ensemble(conn: sqlite3.Connection, ref_id: str) -> str:
                     intitule = _t(o["nom"])
                     if o["cours"]:
                         intitule = r"\textcolor{black!60}{\textit{" + intitule + r"}}"
+                    if o.get("mer"):                                # v0.62.2 (V7)
+                        L.append(r"\hspace{0.6em}{\small %s} & \hspace{0.8em}%s "
+                                 r"\textbf{(MER)} & \textcolor{black!55}{(%s)} & \\"
+                                 % (_t(code), intitule, _fmt(o["seances"])))
+                        continue
                     L.append(r"\hspace{0.6em}{\small %s} & \hspace{0.8em}%s & %s & \\"
                              % (_t(code), intitule, _fmt(o["seances"]) if o["seances"]
                                 else r"\textcolor{black!45}{0}"))

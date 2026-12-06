@@ -58,8 +58,12 @@ INSERT INTO objectif_exos (objectif_id, serie, exercice_id, ordre) VALUES
 def _golden2(conn):
     """Documents GOLDEN_2 dans un second référentiel N11 (une ligne par type
     et par référentiel)."""
+    # v0.62.2 — version « 2026b » (avant : « 2027 ») : ce second référentiel « Notions et
+    # méthodes » représente un référentiel d'avant 2027-2028, dont les livrets lisent les
+    # méthodes ; en 2027-2028 et après, « méthode = objectif » (MF5) les remplace par les
+    # fiches de cours (tests/test_v0_62_2_methodes_fiches.py).
     conn.execute("INSERT INTO referentiel_niveaux (id, niveau, version, etat) "
-                 "VALUES ('R11B', 'N11', '2027', 'en_cours')")
+                 "VALUES ('R11B', 'N11', '2026b', 'en_cours')")
     for i, (t, _, o) in enumerate(GOLDEN_2, start=1):
         conn.execute("INSERT INTO referentiel_documents (id, referentiel_id, type_document, "
                      "options, ordre) VALUES (?, 'R11B', ?, ?, ?)",

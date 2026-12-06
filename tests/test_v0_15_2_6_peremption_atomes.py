@@ -94,6 +94,10 @@ def test_mapping_decisions_laurent_v0_15_2_6():
         'mer_tests_courts_6e':    ['exercices', 'evaluations'],
         'mer_activites_6e':       ['exercices'],
         'mer_dossiers_6e':        ['exercices', 'fiches_resume', 'evaluations'],
+        # v0.62.2 (OM8) — document de MER d'un référentiel (objectifs traités en MER).
+        'objectifs_mer_fiches_6e':       ['fiches_resume'],
+        'objectifs_mer_seances_6e':      ['exercices'],
+        'objectifs_mer_tests_courts_6e': ['exercices', 'evaluations'],
         'vue_ensemble':           [],   # v0.59.2 (V1) : structure, tables sans mtime
     }
     assert ATOMES_PAR_TYPE_DOCUMENT == attendu

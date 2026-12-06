@@ -21,6 +21,27 @@ Versionnement : [Semantic Versioning](https://semver.org/lang/fr/)
 
 ---
 
+## Appli v0.62.2 — 2026-12-06 : objectifs traités en mise en route (documents, publication 1.9), « méthode = objectif » (paquet inchangé)
+
+- Aucun changement du paquet LaTeX ; format d'échange **1.9** (blocs facultatifs
+  `objectifs_mer`, `tests_courts_objectifs` ; absents : document et empreinte inchangés).
+- Un référentiel qui coche des objectifs « traités en MER » les **sort de ses documents** :
+  livret de séquence, corrigés, fiches de cours, plan de travail, évaluations **allégées**
+  (barème ramené à 20 par proportion, bonus inchangé, 10 min par objectif restant ; retirées
+  si tous leurs objectifs sont en MER), TP / AC / AT retirés seulement si tous leurs objectifs
+  sont en MER (avertissement sinon), cartes mentales des parties toutes en MER, cartes
+  d'automatisme non publiées ; vue d'ensemble : objectifs marqués « MER ». Sans objectif en
+  MER : documents identiques au caractère près.
+- **Document de MER** du référentiel (« Documents à publier ») : fiche de cours, exercices de
+  séance et test court (A/B) de chaque objectif traité en MER.
+- Mode « progression de mise en route » **sans référentiel de MER séparé** ; la validation
+  signale un référentiel en MER dans un autre mode.
+- **« Méthode = objectif »** : outil `outils/methodes_vers_fiches.py` (essai à blanc /
+  `--apply`, sans perte : aucune fiche existante modifiée ; rapport des méthodes à trancher) ;
+  livrets « Notions et méthodes » des référentiels 2027-2028 et suivants lus sur les fiches de
+  cours ; méthodes reprises affichées dans l'atelier Objectif. Anciens référentiels et PDF
+  figés inchangés.
+
 ## Appli v0.62.1 — 2026-12-06 : objectifs traités en mise en route (un seul référentiel), atelier Objectif, « fiche de cours » (paquet inchangé)
 
 - Aucun changement du paquet LaTeX ; format d'échange inchangé (1.8).

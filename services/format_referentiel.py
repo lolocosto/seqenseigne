@@ -40,7 +40,7 @@ from pathlib import Path
 from services.texte_latex import vers_texte
 
 FORMAT = "seqenseigne.referentiel"
-FORMAT_VERSION = "1.8"   # v0.52.1 : + referentiel.gabarit_documents (facultatif)
+FORMAT_VERSION = "1.9"   # v0.52.1 : + referentiel.gabarit_documents (facultatif)
 #                          v0.52.4 : + partie.fiches (modèle « Fiches de cours »)
 #                          v0.52.7 : + partie.materiel (exercices marqués)
 #                          v0.54.0 : documents compilés rattachés à une partie
@@ -50,6 +50,9 @@ FORMAT_VERSION = "1.8"   # v0.52.1 : + referentiel.gabarit_documents (facultatif
 #                          v0.60.1 : + referentiel.mise_en_route (facultatif, D18)
 #                          v0.62.0 : + evaluations, cartes, dependances (facultatifs,
 #                                    services/donnees_progression.py)
+#                          v0.62.2 : + objectifs_mer, tests_courts_objectifs (facultatifs,
+#                                    objectifs traités en mise en route)
+FORMAT_VERSION_DONNEES_PROGRESSION = "1.8"
 FORMAT_VERSION_MISE_EN_ROUTE = "1.7"
 FORMAT_VERSION_FACULTATIFS = "1.6"
 FORMAT_VERSION_CARTES = "1.5"
@@ -219,7 +222,8 @@ def _structure(conn, ref: dict) -> dict:
 
 
 def _notions_methodes(conn, niveau: str, seq: str, numero: int,
-                      modele_fiches: bool = False) -> tuple[list, list, list]:
+                      modele_fiches: bool = False,
+                      fusion: bool = False) -> tuple[list, list, list]:
     """Titres des notions et méthodes rattachées aux objectifs de la partie
     (mêmes règles que la synthèse Pronote). Vide pour un référentiel externe.
 
@@ -249,6 +253,16 @@ def _notions_methodes(conn, niveau: str, seq: str, numero: int,
         return [], [], []
     notions = [{"id": n["id"], "titre": n["titre"]} for n in c.get("notions", [])]
     methodes = [{"id": m["id"], "titre": m["titre"]} for m in c.get("methodes", [])]
+    if fusion:
+        # v0.62.2 (MF5) — « méthode = objectif » (référentiel 2027-2028 et suivants) : les
+        # méthodes de la partie sont les fiches de cours de ses objectifs.
+        ids = [r[0] for r in conn.execute(
+            "SELECT o.id FROM objectifs o JOIN sequence_parties p ON p.id=o.partie_id "
+            "JOIN sequences_par_niveau s ON s.id=p.sequence_par_niveau_id "
+            "WHERE s.niveau=? AND s.sequence_code=? AND p.numero=? ORDER BY o.code",
+            (niveau, seq, numero)).fetchall()]
+        methodes = [{"id": f["id"], "titre": f["titre"]}
+                    for f in _fiches_des_objectifs(conn, ids)]
     return notions, methodes, []
 
 
@@ -509,6 +523,15 @@ def construire(conn, rid: str, data_dir: Path | None = None,
     compiles = _documents_compiles(conn, ref, data_dir, omis)
     cols_obj = _colonnes(conn, "referentiel_objectifs")
     par_serie = _table_existe(conn, "referentiel_parties_seances")
+    from services.methodes_fiches import fusion as _fusion           # v0.62.2 (MF5)
+    fusion = not modele_fiches and _fusion(conn, rid)
+    # v0.62.2 (format 1.9) — objectifs traités en MER par le référentiel (codes figés au
+    # verrouillage) : leurs séances ne comptent plus dans la durée de leur partie (elles
+    # se font en mise en route, bloc `objectifs_mer`) ; une partie dont tous les objectifs
+    # sont en MER ne compte plus de séance. Sans objectif en MER : rien ne change.
+    from services.objectifs_mer import objectifs_traites_en_mer as _om
+    codes_mer = ({(d["seq_code"], str(d["objectif_code"])) for d in _om(conn, rid)}
+                 if source == "interne" else set())
     sequences = []
     for s in structure["decoupage"]:
         code = s["code"]
@@ -557,7 +580,15 @@ def construire(conn, rid: str, data_dir: Path | None = None,
             # v0.51.2 — Durée d'une partie = somme des séances de ses objectifs
             # (règle de l'auteur) ; la valeur saisie sur la partie est gardée
             # pour information, l'écart est signalé dans le rapport.
-            partie["nb_seances"] = _nombre(sum(o["nb_seances"] for o in objectifs))
+            if codes_mer:                                            # v0.62.2
+                en_mer = {str(o["code"]) for o in objectifs
+                          if (code, str(o["code"])) in codes_mer}
+                capa = [o for o in objectifs if o["type"] != "connaissance"]
+                toute = bool(capa) and all(str(o["code"]) in en_mer for o in capa)
+                partie["nb_seances"] = _nombre(0 if toute else sum(
+                    o["nb_seances"] for o in objectifs if str(o["code"]) not in en_mer))
+            else:
+                partie["nb_seances"] = _nombre(sum(o["nb_seances"] for o in objectifs))
             partie["nb_seances_saisie"] = saisie
             partie["objectifs"] = objectifs
             if par_serie and ref.get("mode_seances") == "par_serie":
@@ -569,7 +600,7 @@ def construire(conn, rid: str, data_dir: Path | None = None,
                         "AND seq_code=? AND partie_numero=? ORDER BY niveau_cible, serie",
                         (rid, code, num)).fetchall()]
             notions, methodes, fiches = (
-                _notions_methodes(conn, ref["niveau"], code, num, modele_fiches)
+                _notions_methodes(conn, ref["niveau"], code, num, modele_fiches, fusion)
                 if source == "interne" else ([], [], []))
             partie["notions"] = notions
             partie["methodes"] = methodes
@@ -625,7 +656,7 @@ def construire(conn, rid: str, data_dir: Path | None = None,
     # vides (document et empreinte inchangés).
     from services import donnees_progression as _dp
     blocs = _dp.blocs(conn, ref, {"sequences": sequences, "documents_annuels": annuels})
-    version = (FORMAT_VERSION if blocs else
+    version = (_dp.version_des_blocs(blocs) if blocs else          # v0.62.2 : 1.8 ou 1.9
                FORMAT_VERSION_MISE_EN_ROUTE if mise_en_route else
                FORMAT_VERSION_FACULTATIFS if avec_facultatifs else
                FORMAT_VERSION_CARTES if avec_cartes else
@@ -737,6 +768,7 @@ def valider(doc: dict) -> list[str]:
     vus_seq = set()
     refs = []
     types = {t["id"] for t in doc["types_documents"]}
+    en_mer = {m["objectif"] for m in doc.get("objectifs_mer") or []}       # v0.62.2
 
     def _docs(chemin, docs):
         for d in docs:
@@ -755,7 +787,13 @@ def valider(doc: dict) -> list[str]:
             erreurs.append(f"sequences {s['code']} : numéros de partie en double")
         _docs(f"sequences {s['code']}", s["documents"])
         for p in s["parties"]:
-            somme = sum(o["nb_seances"] for o in p["objectifs"])
+            # v0.62.2 (format 1.9) — sans les objectifs traités en MER (bloc
+            # `objectifs_mer`) ; partie dont tous les objectifs y sont : 0.
+            objs = [o for o in p["objectifs"] if f"{s['code']}-{o['code']}" not in en_mer]
+            capa = [o for o in p["objectifs"] if o.get("type") != "connaissance"]
+            toute = bool(en_mer) and bool(capa) and all(
+                f"{s['code']}-{o['code']}" in en_mer for o in capa)
+            somme = 0 if toute else sum(o["nb_seances"] for o in objs)
             if abs(p["nb_seances"] - somme) > 1e-9:
                 erreurs.append(f"{s['code']} partie {p['numero']} : nb_seances ({p['nb_seances']}) "
                                f"≠ somme des objectifs ({somme})")
@@ -823,6 +861,23 @@ def _valider_donnees_progression(doc: dict, refs: set) -> list[str]:
         for p in c["parties"]:
             if p not in parties:
                 erreurs.append(f"cartes {c['code']} : partie {p} inconnue")
+    # v0.62.2 (format 1.9) — objectifs traités en MER et tests courts par objectif.
+    vus = set()
+    for m in doc.get("objectifs_mer") or []:
+        if m["objectif"] in vus:
+            erreurs.append(f"objectifs_mer : {m['objectif']} en double")
+        vus.add(m["objectif"])
+        if m["objectif"] not in objectifs:
+            erreurs.append(f"objectifs_mer : objectif {m['objectif']} inconnu")
+        if m["partie"] not in parties:
+            erreurs.append(f"objectifs_mer {m['objectif']} : partie {m['partie']} inconnue")
+    vus = set()
+    for t in doc.get("tests_courts_objectifs") or []:
+        if t["evaluation"] in vus:
+            erreurs.append(f"tests_courts_objectifs : évaluation {t['evaluation']} en double")
+        vus.add(t["evaluation"])
+        if t["objectif"] not in objectifs:
+            erreurs.append(f"tests_courts_objectifs : objectif {t['objectif']} inconnu")
     vus = set()
     for d in doc.get("dependances") or []:
         cle = (d["partie"], d["requiert"], d.get("objectif", ""), d.get("objectif_requis", ""))

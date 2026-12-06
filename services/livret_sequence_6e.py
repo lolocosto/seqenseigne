@@ -139,10 +139,17 @@ def _fiche(conn, fiche_id: str) -> dict | None:
         return None
 
 
-def lire_sequence_6e(conn: sqlite3.Connection, niveau: str, sequence_code: str) -> dict:
+def lire_sequence_6e(conn: sqlite3.Connection, niveau: str, sequence_code: str,
+                     exclus=frozenset()) -> dict:
     """Structure du livret : {code, nom, numero, parties: [{numero,
-    activites: [ex], fiches: [fiche], objectifs: [{code, nom, activites,
-    fiches, series: {F,A,E: [ex]}}]}]}."""
+    activites: [ex], fiches: [fiche], objectifs: [{id, code, nom, activites,
+    fiches, series: {F,A,E: [ex]}}]}]}.
+
+    v0.62.2 (FM2, `services/filtrage_mer.py`) — `exclus` : identifiants des
+    objectifs traités en MER par le référentiel du document ; leurs sections
+    (et les parties dont tous les objectifs y sont) ne sont pas lues. Un
+    exercice relié aussi à un objectif restant reste (premier objectif restant,
+    L4). Vide (défaut) : structure d'avant."""
     if (sequence_code or "").startswith("X"):
         raise Livret6eErreur(f"{sequence_code} est une séquence d'archive (cycle 3).")
     from services.v2_lecture import lire_sequence_par_niveau
@@ -151,8 +158,14 @@ def lire_sequence_6e(conn: sqlite3.Connection, niveau: str, sequence_code: str) 
     vus: set[str] = set()                      # L4
     fiches_vues: set[str] = set()
     parties = []
+    retirees: set = set()
+    if exclus:
+        from services.filtrage_mer import numeros_parties_retirees
+        retirees = numeros_parties_retirees(conn, niveau, sequence_code, exclus)
     for p in data["parties"]:
         numero = p["numero"]
+        if numero in retirees:                 # FM2 — partie entière en MER
+            continue
         # L1 (v0.52.2) — Une activité rattachée à un objectif de la partie
         # (objectif_exos, série AE) s'affiche sous le bandeau de cet objectif
         # et seulement là, même si elle reste aussi rattachée à la partie
@@ -173,6 +186,8 @@ def lire_sequence_6e(conn: sqlite3.Connection, niveau: str, sequence_code: str) 
         for o in p.get("objectifs", []):
             if _est_objectif_cours(o["code"], numero):
                 cours_ids.append(o["id"])
+                continue
+            if exclus and o["id"] in exclus:   # FM2 — objectif traité en MER
                 continue
             eps = o.get("exos_par_serie") or {}
             act_obj = []
@@ -197,7 +212,8 @@ def lire_sequence_6e(conn: sqlite3.Connection, niveau: str, sequence_code: str) 
                 if f and fid not in fiches_vues:
                     fiches_vues.add(fid)
                     fiches.append(f)
-            objectifs.append({"code": o["code"], "nom": o["nom"] or "", "activites": act_obj,
+            objectifs.append({"id": o["id"], "code": o["code"], "nom": o["nom"] or "",
+                              "activites": act_obj,
                               "fiches": fiches, "series": series})
         fiches_partie = []                     # L2 — fiches du Cours sans objectif
         for cid in cours_ids:
@@ -693,24 +709,31 @@ def document(conn: sqlite3.Connection, niveau: str, titre: str, corps: list[str]
 
 def generer_livret_sequence_6e(conn: sqlite3.Connection, niveau: str, sequence_code: str,
                                options: dict | None = None, tikz_libraries=None,
-                               tblr_libraries=None) -> str:
+                               tblr_libraries=None, exclus=frozenset()) -> str:
     """Livret de séquence 6e (options : version, inclure_activites,
-    inclure_serie_E, remediations)."""
+    inclure_serie_E, remediations). v0.62.2 (FM2) : `exclus` = objectifs
+    traités en MER par le référentiel du document."""
     opts = normaliser_options(options)
-    seq = lire_sequence_6e(conn, niveau, sequence_code)
+    seq = lire_sequence_6e(conn, niveau, sequence_code, exclus)
     return document(conn, niveau, f"Livret de séquence {niveau_court(conn, niveau)} — {sequence_code} — "
                     f"{seq['nom']}",
                     corps_livret(seq, opts), opts["version"] == "corrigee",
                     tikz_libraries, tblr_libraries)
 
 
-def _sequences_cible(conn, niveau: str, sequence: str | None) -> list[str]:
-    return [sequence] if sequence else sequences_du_niveau(conn, niveau)
+def _sequences_cible(conn, niveau: str, sequence: str | None, exclus=frozenset()) -> list[str]:
+    if sequence:
+        return [sequence]
+    seqs = sequences_du_niveau(conn, niveau)
+    if exclus:                                   # v0.62.2 (FM2) — séquence sans rien
+        from services.filtrage_mer import sequence_vide
+        seqs = [s for s in seqs if not sequence_vide(conn, niveau, s, exclus)]
+    return seqs
 
 
 def generer_corriges_6e(conn: sqlite3.Connection, niveau: str, sequence: str | None = None,
                         options: dict | None = None, tikz_libraries=None,
-                        tblr_libraries=None) -> str:
+                        tblr_libraries=None, exclus=frozenset()) -> str:
     """Corrigés enseignant : le livret en version corrigée, remédiations
     comprises (après chaque exercice), d'une séquence ou de toutes
     (`sequence=None` : recueil annuel, une couverture par séquence)."""
@@ -719,8 +742,8 @@ def generer_corriges_6e(conn: sqlite3.Connection, niveau: str, sequence: str | N
                                "inclure_activites": o.get("inclure_activites", True),
                                "inclure_serie_E": o.get("inclure_serie_E", True)})
     corps: list[str] = []
-    for code in _sequences_cible(conn, niveau, sequence):
-        seq = lire_sequence_6e(conn, niveau, code)
+    for code in _sequences_cible(conn, niveau, sequence, exclus):
+        seq = lire_sequence_6e(conn, niveau, code, exclus)
         if corps:
             corps.append(r"\clearpage")
         corps += corps_livret(seq, opts)
@@ -732,12 +755,13 @@ def generer_corriges_6e(conn: sqlite3.Connection, niveau: str, sequence: str | N
 
 def generer_fiches_cours_6e(conn: sqlite3.Connection, niveau: str,
                             sequence: str | None = None, options: dict | None = None,
-                            tikz_libraries=None, tblr_libraries=None) -> str:
+                            tikz_libraries=None, tblr_libraries=None,
+                            exclus=frozenset()) -> str:
     r"""Fiches de cours : les fiches de cours en version complète
     (\seqVersionComplete), d'une séquence ou de toutes."""
     corps: list[str] = []
-    for code in _sequences_cible(conn, niveau, sequence):
-        lignes = corps_fiches(lire_sequence_6e(conn, niveau, code))
+    for code in _sequences_cible(conn, niveau, sequence, exclus):
+        lignes = corps_fiches(lire_sequence_6e(conn, niveau, code, exclus))
         if lignes:
             if corps:
                 corps.append(r"\clearpage")

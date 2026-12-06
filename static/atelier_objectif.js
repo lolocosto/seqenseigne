@@ -1,5 +1,5 @@
 /**
- * static/atelier_objectif.js — v0.62.1
+ * static/atelier_objectif.js — v0.62.1, v0.62.2 (méthodes reprises, MF6)
  *
  * Atelier atomique « Objectif » (portée Séquence). Décisions de Laurent du
  * 6 décembre 2026 (16 h 47 et 16 h 49) : un atelier « Objectif » avec une section
@@ -66,6 +66,12 @@ const ObjectifPur = {
     const t = (o.tags || []).slice();
     if ((o.traite_en_mer || []).length) t.push('en MER');
     return t;
+  },
+
+  /** v0.62.2 (MF6) — Infobulle d'une méthode reprise dans la fiche de cours. */
+  libelleReprise(m) {
+    const action = (m && m.libelle_action) || 'reprise dans la fiche de cours';
+    return `${(m && m.code) || ''} : ${action}`.trim();
   },
 
   /** Paramètres du rendu. */
@@ -233,6 +239,12 @@ class AtelierObjectif extends AtelierEditeur {
       ? `<a href="#" class="atl-obj-chip atome-etat--${a.etat_code === 'valide' ? 'valide' : 'en_cours'}" `
         + `data-verrou-exempt onclick="${attr(onclick)};return false" title="${attr(titre || '')}">`
         + `${esc(a.code || '')} ${esc(a.titre || '')}</a>` : '';
+    // v0.62.2 (MF6) — méthodes reprises dans la fiche de cours (« méthode = objectif »).
+    const methodesReprisesHtml = (liste) => (liste && liste.length)
+      ? `<div class="atl-obj-ligne" title="Atomes Méthode de l'ancienne structure repris dans cette fiche de cours (outil methodes_vers_fiches.py) ; ils restent lus par les référentiels d'avant 2027-2028">
+           Méthodes reprises (pour mémoire) : ${liste.map(m => chip({ code: m.code, titre: m.titre, etat_code: 'valide' },
+             `ATELIER_OBJECTIF.ouvrirAtome('methode', '${attr(m.id)}')`, ObjectifPur.libelleReprise(m))).join(' ')}</div>`
+      : '';
 
     // Fiche de cours (= méthode de l'objectif) + notions utiles
     const f = o.fiche;
@@ -248,10 +260,10 @@ class AtelierObjectif extends AtelierEditeur {
       ? dispo.map(n => `<label class="atl-obj-notion"><input type="checkbox" data-notion="${attr(n.id)}"`
           + `${coches.has(n.id) ? ' checked' : ''}> ${esc(n.code || '')} ${esc(n.titre || '')}</label>`).join('')
       : '<span class="atl-obj-vide">aucune notion dans cette séquence</span>';
-    const methodeHtml = o.methode
-      ? `<div class="atl-obj-ligne" title="Ancienne méthode liée (modèle « Notions et méthodes ») : la fusion dans la fiche de cours est prévue en v0.62.2 ; les référentiels d'avant 2027-2028 ne changent pas">
+    const methodeHtml = (o.methode
+      ? `<div class="atl-obj-ligne" title="Ancienne méthode liée (modèle « Notions et méthodes ») : les référentiels d'avant 2027-2028 la lisent toujours">
            Ancienne méthode (pour mémoire) : ${chip(o.methode, `ATELIER_OBJECTIF.ouvrirAtome('methode', '${attr(o.methode.id)}')`, "Ouvrir dans l'atelier Méthode")}</div>`
-      : '';
+      : '') + methodesReprisesHtml(o.methodes_reprises);
 
     // Test court
     const t = o.test_court;

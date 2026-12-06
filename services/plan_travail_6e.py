@@ -135,14 +135,19 @@ def _objectifs_ids(conn, niveau: str, sequence: str) -> dict[str, str]:
         "WHERE s.niveau = ? AND s.sequence_code = ?", (niveau, sequence))}
 
 
-def _documents(conn, niveau: str, sequence: str) -> list[dict]:
+def _documents(conn, niveau: str, sequence: str, exclus=frozenset()) -> list[dict]:
     """Atomes TP, AC, AT de la séquence avec les codes des objectifs reliés
-    (et leurs marqueurs, v0.52.7)."""
+    (et leurs marqueurs, v0.52.7). v0.62.2 (FM5) : sans ceux dont tous les
+    objectifs sont traités en MER par le référentiel."""
     docs = []
     for r in conn.execute("SELECT id, serie_code, num, titre" + _mq.sql_colonnes(conn)
                           + " FROM exercices WHERE niveau = ? "
                           "AND sequence = ? AND serie_code IN ('TP', 'AC', 'AT') "
-                          "ORDER BY serie_code DESC, num, id", (niveau, sequence)):
+                          "ORDER BY serie_code DESC, num, id", (niveau, sequence)).fetchall():
+        if exclus:
+            from services.filtrage_mer import sort_atome
+            if sort_atome(conn, r[0], exclus) == "retirer":
+                continue
         codes = [x[0] for x in conn.execute(
             "SELECT o.code FROM objectif_exos oe JOIN objectifs o ON o.id = oe.objectif_id "
             "WHERE oe.exercice_id = ?", (r[0],))]
@@ -151,14 +156,17 @@ def _documents(conn, niveau: str, sequence: str) -> list[dict]:
     return docs
 
 
-def _evaluations(conn, niveau: str, sequence: str) -> list[dict]:
+def _evaluations(conn, niveau: str, sequence: str, exclus=frozenset()) -> list[dict]:
     from services.render_evaluation import structure_evaluation_6e
+    from services.filtrage_mer import alleger_pour
     sortie = []
     for (eid,) in conn.execute("SELECT id FROM evaluations WHERE niveau = ? "
                                "ORDER BY ordre, numero, id", (niveau,)).fetchall():
         try:
-            st = structure_evaluation_6e(conn, eid)
+            st = alleger_pour(conn, structure_evaluation_6e(conn, eid), exclus)  # v0.62.2
         except Exception:
+            continue
+        if st is None:                         # tous ses objectifs en MER
             continue
         if st["sequence"] == sequence and st["exercices"]:
             st["sujet_b"] = any((x[0] or "").strip() for x in conn.execute(
@@ -177,7 +185,9 @@ def _evaluations(conn, niveau: str, sequence: str) -> list[dict]:
     return sortie
 
 
-def _duree(conn, niveau: str, sequence: str) -> float:
+def _duree(conn, niveau: str, sequence: str, exclus=frozenset()) -> float:
+    if exclus:
+        return _duree_hors_mer(conn, niveau, sequence, exclus)
     r = conn.execute(
         "SELECT COALESCE((SELECT SUM(COALESCE(p.nb_seances_R_AE, 0)) FROM sequence_parties p "
         "  JOIN sequences_par_niveau s ON s.id = p.sequence_par_niveau_id "
@@ -188,6 +198,27 @@ def _duree(conn, niveau: str, sequence: str) -> float:
         "  WHERE s.niveau = ? AND s.sequence_code = ?), 0)",
         (niveau, sequence, niveau, sequence)).fetchone()
     return float(r[0] or 0)
+
+
+def _duree_hors_mer(conn, niveau: str, sequence: str, exclus) -> float:
+    """v0.62.2 (FM3) — séances des objectifs restants et séances de révision des
+    parties restantes (une partie dont tous les objectifs sont en MER ne compte
+    plus, son « Cours » non plus)."""
+    from services.filtrage_mer import numeros_parties_retirees
+    retirees = numeros_parties_retirees(conn, niveau, sequence, exclus)
+    total = 0.0
+    for pid, num, rae in conn.execute(
+            "SELECT p.id, p.numero, p.nb_seances_R_AE FROM sequence_parties p JOIN "
+            "sequences_par_niveau s ON s.id = p.sequence_par_niveau_id WHERE s.niveau = ? "
+            "AND s.sequence_code = ?", (niveau, sequence)).fetchall():
+        if int(num) in retirees:
+            continue
+        total += float(rae or 0)
+        for oid, nb in conn.execute("SELECT id, nb_seances FROM objectifs WHERE partie_id = ?",
+                                    (pid,)).fetchall():
+            if oid not in exclus:
+                total += float(nb or 0)
+    return total
 
 
 # ── Rendu ────────────────────────────────────────────────────────────────────
@@ -406,19 +437,22 @@ def corps_plan(seq: dict, N, docs: list[dict], evals: list[dict], duree: float,
 
 def generer_plan_travail_6e(conn: sqlite3.Connection, niveau: str, sequence_code: str,
                             options: dict | None = None, tikz_libraries=None,
-                            tblr_libraries=None, referentiel_id: str | None = None) -> str:
-    """Plan de travail 6e d'une séquence (option `fiches`)."""
+                            tblr_libraries=None, referentiel_id: str | None = None,
+                            exclus=frozenset()) -> str:
+    """Plan de travail 6e d'une séquence (option `fiches`). v0.62.2 (FM3) :
+    `exclus` = objectifs traités en MER par le référentiel du document."""
     opts = normaliser(options)
-    seq = lire_sequence_6e(conn, niveau, sequence_code)
+    seq = lire_sequence_6e(conn, niveau, sequence_code, exclus)
     if not seq["parties"]:
         raise Livret6eErreur(f"{niveau}/{sequence_code} : aucune partie assemblée.")
     N = numeros_livret(seq, normaliser_options(options_livret(conn, niveau, referentiel_id)))
     from services.cartes_partie import option_cartes_active          # v0.60.1 (E9)
-    if option_cartes_active(conn, niveau, referentiel_id):
+    # v0.62.2 (FM7) — référentiel qui traite des objectifs en MER : pas de cartes.
+    if option_cartes_active(conn, niveau, referentiel_id) and not exclus:
         opts = {**opts, "_cartes": (conn, niveau)}
-    corps = corps_plan(seq, N, _documents(conn, niveau, sequence_code),
-                       _evaluations(conn, niveau, sequence_code),
-                       _duree(conn, niveau, sequence_code), opts)
+    corps = corps_plan(seq, N, _documents(conn, niveau, sequence_code, exclus),
+                       _evaluations(conn, niveau, sequence_code, exclus),
+                       _duree(conn, niveau, sequence_code, exclus), opts)
     if opts["fiches"] == "texte_complet":
         corps.insert(0, r"\seqVersionComplete")
     return document(conn, niveau, f"Plan de travail {niveau_court(conn, niveau)} — {sequence_code} — "

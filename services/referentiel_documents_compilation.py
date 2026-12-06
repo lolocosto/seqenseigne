@@ -264,7 +264,13 @@ def trouver_pdf(dossier: Path, cible: dict) -> Path | None:
 # clé `sujet` (le compilateur l'impose au générateur). Un test court n'a pas de sujet C
 # (C4). Une valeur à un seul sujet (A, B ou C) : cibles inchangées (identifiants, noms).
 SUJETS_MULTIPLES = {"ABC": ("A", "B", "C"), "AB": ("A", "B")}
-TYPES_SUJETS = ("evaluation_6e", "tests_courts_6e", "mer_tests_courts_6e")
+TYPES_SUJETS = ("evaluation_6e", "tests_courts_6e", "mer_tests_courts_6e",
+                "objectifs_mer_tests_courts_6e")                 # v0.62.2
+# v0.62.2 (FM7) — documents des cartes d'automatisme : sans cible pour un référentiel
+# qui traite des objectifs en MER (cartes réservées aux enveloppes Leitner).
+TYPES_CARTES_FM7 = ("livret_cartes_recap", "livret_cartes_planches", "planches_parties_6e",
+                    "tests_courts_6e")
+from services.gabarits_documents import TYPES_OBJECTIFS_MER  # noqa: E402  (v0.62.2)
 SUFFIXE_SUJET = "/sujet-"
 
 
@@ -344,6 +350,13 @@ def _lister_cibles(conn: sqlite3.Connection, doc_id: str,
     = 'unique' et nom_fichier = '<type>.pdf'.
     """
     niveau = _niveau_du_referentiel(conn, ref_id)
+    # v0.62.2 (FM1) — objectifs traités en MER par ce référentiel (vide : cibles d'avant).
+    from services.filtrage_mer import objectifs_exclus
+    exclus = objectifs_exclus(conn, ref_id)
+    if exclus and type_document in TYPES_CARTES_FM7:
+        return []                                  # FM7 — pas de cartes d'automatisme
+    if type_document in TYPES_OBJECTIFS_MER:       # v0.62.2 — document de MER
+        return _cibles_objectifs_mer(conn, ref_id, niveau, type_document)
 
     if type_document == 'livret_sequence':
         # 14 séquences du niveau (codes S01..S14 réellement présents)
@@ -396,10 +409,15 @@ def _lister_cibles(conn: sqlite3.Connection, doc_id: str,
 
     if type_document in ('livret_sequence_6e', 'fiches_cours_6e', 'corriges_6e',
                          'plans_travail_6e', 'cartes_mentales_6e'):
-        return _cibles_6e(conn, doc_id, niveau, type_document)
+        return _cibles_6e(conn, doc_id, niveau, type_document, exclus)
     if type_document == 'evaluation_6e':
-        return _filtrer_tests_courts(conn, doc_id, ref_id,
-                                     _cibles_evaluations_6e(conn, niveau))
+        cibles = _filtrer_tests_courts(conn, doc_id, ref_id,
+                                       _cibles_evaluations_6e(conn, niveau))
+        if exclus:                                 # v0.62.2 (FM4)
+            from services.filtrage_mer import evaluation_toute_en_mer
+            cibles = [c for c in cibles
+                      if not evaluation_toute_en_mer(conn, c['eval_id'], exclus)]
+        return cibles
     if type_document == 'planches_parties_6e':                   # v0.61.1 (P1)
         return _cibles_planches_parties(conn, niveau)
     if type_document == 'tests_courts_6e':                       # v0.60.1 (D17a)
@@ -407,7 +425,12 @@ def _lister_cibles(conn: sqlite3.Connection, doc_id: str,
         return cibles_tests_courts(conn, niveau)
     if type_document in ('travaux_personnels_6e', 'activites_complementaires_6e',
                          'seances_atelier_6e'):
-        return _cibles_documents_6e(conn, niveau, type_document)
+        cibles = _cibles_documents_6e(conn, niveau, type_document)
+        if exclus:                                 # v0.62.2 (FM5)
+            from services.filtrage_mer import sort_atome
+            cibles = [c for c in cibles
+                      if sort_atome(conn, c['exercice_id'], exclus) != 'retirer']
+        return cibles
     if type_document in TYPES_MER:                      # v0.54.0 (RI6)
         return _cibles_mer(conn, niveau, type_document)
 
@@ -533,7 +556,7 @@ def _cibles_planches_parties(conn: sqlite3.Connection, niveau: str) -> list[dict
 
 
 def _cibles_6e(conn: sqlite3.Connection, doc_id: str, niveau: str,
-               type_document: str) -> list[dict]:
+               type_document: str, exclus=frozenset()) -> list[dict]:
     """v0.52.1 — Cibles des documents du gabarit « sixieme ».
 
     - livret_sequence_6e : une cible par séquence du niveau ;
@@ -572,6 +595,9 @@ def _cibles_6e(conn: sqlite3.Connection, doc_id: str, niveau: str,
     # v0.53.0 (MR7) — ni archives Xnn ni mises en route Mnn (hors principal).
     from services.mises_en_route_6e import hors_principal
     sequences = [x['seq'] for x in rows if x['seq'] and not hors_principal(x['seq'])]
+    if exclus:                       # v0.62.2 (FM2) — séquences qui n'ont plus rien
+        sequences = [q for q in sequences
+                     if _sequence_a_contenu(conn, niveau, q, type_document, exclus)]
     nf = niveau_fichier(conn, niveau)                          # v0.60.3 (N1)
     libelles = {'livret_sequence_6e': 'Livret', 'fiches_cours_6e': 'Fiches de cours',
                 'plans_travail_6e': 'Plan de travail',
@@ -594,6 +620,23 @@ def _cibles_6e(conn: sqlite3.Connection, doc_id: str, niveau: str,
                 'sequence':    seq,
             })
     return cibles
+
+
+def _sequence_a_contenu(conn: sqlite3.Connection, niveau: str, sequence: str,
+                        type_document: str, exclus) -> bool:
+    """v0.62.2 (FM2) — la séquence a-t-elle encore de quoi faire ce document
+    sans les objectifs traités en MER ?"""
+    from services import filtrage_mer as fm
+    if fm.sequence_vide(conn, niveau, sequence, exclus):
+        return False
+    if type_document == 'fiches_cours_6e':
+        from services.livret_sequence_6e import corps_fiches, lire_sequence_6e
+        return bool(corps_fiches(lire_sequence_6e(conn, niveau, sequence, exclus)))
+    if type_document == 'cartes_mentales_6e':
+        from services.cartes_mentales import cartes_de_sequence
+        retirees = fm.numeros_parties_retirees(conn, niveau, sequence, exclus)
+        return any(n not in retirees for n in cartes_de_sequence(conn, niveau, sequence))
+    return True
 
 
 def _cibles_evaluations_6e(conn: sqlite3.Connection, niveau: str) -> list[dict]:
@@ -763,6 +806,49 @@ def _cibles_mer(conn: sqlite3.Connection, niveau: str, type_document: str) -> li
                            'libelle': f"{_LIBELLES_MER[type_document]} {seq} p{n}",
                            **noms_cible(type_document, nf, f"__{niveau}__{seq}__p{n}"),
                            'titre_doc': titre})
+    return cibles
+
+
+_LIBELLES_OBJECTIFS_MER = {
+    'objectifs_mer_fiches_6e':       'Fiche de cours (MER)',
+    'objectifs_mer_seances_6e':      'Exercices de séance (MER)',
+    'objectifs_mer_tests_courts_6e': 'Test court (MER)',
+}
+
+
+def _cibles_objectifs_mer(conn: sqlite3.Connection, ref_id: str, niveau: str,
+                          type_document: str) -> list[dict]:
+    """v0.62.2 (OM8) — Une cible par objectif traité en MER par le référentiel,
+    seulement s'il a ce qu'il faut (fiche de cours, exercices MER, test court) ;
+    identifiant « N10/A1/A1-03 » ; `sequence` et `partie` rattachent le document
+    à la partie de l'objectif (publication, côté classe)."""
+    from services import objectifs_mer as om
+    nf = niveau_fichier(conn, niveau)
+    cibles = []
+    for d in om.objectifs_traites_en_mer(conn, ref_id):
+        if not d["present"]:
+            continue
+        o = om.objectif(conn, d["objectif_id"])
+        if o is None or o["niveau"] != niveau:
+            continue
+        seq, etiq = o["sequence"], o["etiquette"]
+        base = {'niveau': niveau, 'sequence': seq, 'partie': o["partie_numero"],
+                'objectif_id': o["id"], 'cible_id': f"{niveau}/{seq}/{etiq}",
+                'libelle': f"{_LIBELLES_OBJECTIFS_MER[type_document]} {etiq}",
+                **noms_cible(type_document, nf, f"__{niveau}__{seq}__{etiq}"),
+                'titre_doc': f"{etiq} — {o['nom']}".strip(" —")}
+        if type_document == 'objectifs_mer_fiches_6e':
+            if om.fiche_de_cours(conn, o["id"]) is None:
+                continue
+        elif type_document == 'objectifs_mer_seances_6e':
+            if not om.exercices_mer(conn, o["id"]):
+                continue
+        else:
+            t = om.test_court(conn, o["id"])
+            if t is None:
+                continue
+            base['eval_id'] = t["id"]
+        cibles.append(base)
     return cibles
 
 
@@ -1395,6 +1481,11 @@ def etat_effectif_document(conn: sqlite3.Connection, doc: dict,
     ref_id = doc.get('referentiel_id')
     if not ref_id:
         return 'ok'  # sécurité : pas de quoi vérifier
+    # v0.62.2 (OM9) — liste des objectifs traités en MER modifiée après la compilation.
+    from services.objectifs_mer import date_maj
+    maj = date_maj(conn, ref_id)
+    if maj and maj > compile_date:
+        return 'perime'
     from services.peremption_atomes import max_mtime_atomes_pertinents
     niveau = _niveau_du_referentiel(conn, ref_id)
     max_mtime = max_mtime_atomes_pertinents(

@@ -82,6 +82,11 @@ ATOMES_PAR_TYPE_DOCUMENT: dict[str, list[str]] = {
     'mer_tests_courts_6e':    ['exercices', 'evaluations'],
     'mer_activites_6e':       ['exercices'],
     'mer_dossiers_6e':        ['exercices', 'fiches_resume', 'evaluations'],
+    # v0.62.2 (OM8) — document de MER d'un référentiel qui traite des objectifs en MER
+    # (la liste des objectifs en MER date ses changements : OM9).
+    'objectifs_mer_fiches_6e':       ['fiches_resume'],
+    'objectifs_mer_seances_6e':      ['exercices'],
+    'objectifs_mer_tests_courts_6e': ['exercices', 'evaluations'],
     # v0.59.2 (V1) — vue d'ensemble : structure du référentiel (séquences,
     # parties, objectifs et leurs séances), tables sans mtime → jamais périmée
     # par les atomes (comme livret_plans) ; « Tester » la recalcule.

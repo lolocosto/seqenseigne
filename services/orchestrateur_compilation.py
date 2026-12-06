@@ -399,6 +399,13 @@ def chemin_log_courant_cible(dossier_artefacts: Path, cible_key: str) -> Path:
 # sans avoir à importer manuellement les services métier.
 
 
+def _fusion(conn, cible) -> bool:
+    """v0.62.2 (MF1, MF5) — « méthode = objectif » pour le référentiel de la cible
+    (2027-2028 et suivants) ; sans référentiel : non (livret d'avant)."""
+    from services.methodes_fiches import fusion
+    return fusion(conn, cible.get('referentiel_id'))
+
+
 @enregistrer_producteur('livret_sequence')
 def _produire_livret_sequence(conn, cible, options, tikz, tblr):
     """Producteur du livret de séquence.
@@ -420,6 +427,7 @@ def _produire_livret_sequence(conn, cible, options, tikz, tblr):
         options=options,
         tikz_libraries=tikz,
         tblr_libraries=tblr,
+        methodes_depuis_fiches=_fusion(conn, cible),           # v0.62.2 (MF5)
     )
 
 
@@ -437,6 +445,7 @@ def _produire_livret_cours(conn, cible, options, tikz, tblr):
         conn, niveau,
         tikz_libraries=tikz,
         tblr_libraries=tblr,
+        methodes_depuis_fiches=_fusion(conn, cible),           # v0.62.2 (MF5)
     )
 
 
@@ -631,6 +640,13 @@ def _produire_planches_parties_6e(conn, cible, options, tikz, tblr):
 # publiables) ; `sequence` absente = recueil annuel (cible 'unique').
 
 
+def _exclus(conn, cible) -> frozenset:
+    """v0.62.2 (FM1) — objectifs traités en MER par le référentiel de la cible
+    (vide sans référentiel : document d'avant)."""
+    from services.filtrage_mer import objectifs_exclus
+    return objectifs_exclus(conn, cible.get('referentiel_id'))
+
+
 @enregistrer_producteur('livret_sequence_6e')
 def _produire_livret_sequence_6e(conn, cible, options, tikz, tblr):
     """Livret de séquence au style de l'équipe de 6e."""
@@ -642,7 +658,8 @@ def _produire_livret_sequence_6e(conn, cible, options, tikz, tblr):
             code='cible_invalide',
         )
     return generer_livret_sequence_6e(conn, niveau, sequence, options=options,
-                                      tikz_libraries=tikz, tblr_libraries=tblr)
+                                      tikz_libraries=tikz, tblr_libraries=tblr,
+                                      exclus=_exclus(conn, cible))
 
 
 @enregistrer_producteur('plans_travail_6e')
@@ -658,7 +675,8 @@ def _produire_plan_travail_6e(conn, cible, options, tikz, tblr):
         )
     return generer_plan_travail_6e(conn, niveau, sequence, options=options,
                                    tikz_libraries=tikz, tblr_libraries=tblr,
-                                   referentiel_id=cible.get('referentiel_id'))
+                                   referentiel_id=cible.get('referentiel_id'),
+                                   exclus=_exclus(conn, cible))
 
 
 @enregistrer_producteur('fiches_cours_6e')
@@ -671,7 +689,7 @@ def _produire_fiches_cours_6e(conn, cible, options, tikz, tblr):
             f"fiches_cours_6e requiert niveau : reçu {cible!r}", code='cible_invalide')
     return generer_fiches_cours_6e(conn, niveau, sequence=cible.get('sequence'),
                                    options=options, tikz_libraries=tikz,
-                                   tblr_libraries=tblr)
+                                   tblr_libraries=tblr, exclus=_exclus(conn, cible))
 
 
 @enregistrer_producteur('cartes_mentales_6e')
@@ -684,7 +702,7 @@ def _produire_cartes_mentales_6e(conn, cible, options, tikz, tblr):
             f"cartes_mentales_6e requiert niveau : reçu {cible!r}", code='cible_invalide')
     return generer_cartes_mentales_6e(conn, niveau, sequence=cible.get('sequence'),
                                       options=options, tikz_libraries=tikz,
-                                      tblr_libraries=tblr)
+                                      tblr_libraries=tblr, exclus=_exclus(conn, cible))
 
 
 @enregistrer_producteur('corriges_6e')
@@ -697,7 +715,7 @@ def _produire_corriges_6e(conn, cible, options, tikz, tblr):
             f"corriges_6e requiert niveau : reçu {cible!r}", code='cible_invalide')
     return generer_corriges_6e(conn, niveau, sequence=cible.get('sequence'),
                                options=options, tikz_libraries=tikz,
-                               tblr_libraries=tblr)
+                               tblr_libraries=tblr, exclus=_exclus(conn, cible))
 
 
 # ── v0.52.2 — Évaluations et documents du gabarit « sixieme » ───────────────
@@ -745,7 +763,8 @@ def _produire_evaluation_6e(conn, cible, options, tikz, tblr):
         raise ProducteurErreur(
             f"evaluation_6e requiert eval_id : reçu {cible!r}", code='cible_invalide')
     return generer_tex_evaluation_6e(conn, eval_id, options=options,
-                                     tikz_libraries=tikz, tblr_libraries=tblr)
+                                     tikz_libraries=tikz, tblr_libraries=tblr,
+                                     exclus=_exclus(conn, cible))
 
 
 def _produire_document_6e(conn, cible, options, tikz, tblr):
@@ -803,6 +822,57 @@ def _produire_document_mer(type_document: str):
 for _type_doc_mer in ('mer_fiches_cours_6e', 'mer_seances_6e', 'mer_tests_courts_6e',
                       'mer_activites_6e', 'mer_dossiers_6e'):
     enregistrer_producteur(_type_doc_mer)(_produire_document_mer(_type_doc_mer))
+
+
+# ── v0.62.2 (OM8) — Document de MER d'un référentiel (objectifs traités en MER) ──
+#
+# Cibles : referentiel_documents_compilation._cibles_objectifs_mer (une par objectif).
+
+
+@enregistrer_producteur('objectifs_mer_fiches_6e')
+def _produire_objectifs_mer_fiches(conn, cible, options, tikz, tblr):
+    from services.objectifs_mer import ObjectifMerErreur, generer_fiche_mer
+    if not cible.get('objectif_id'):
+        raise ProducteurErreur(f"objectifs_mer_fiches_6e requiert objectif_id : reçu {cible!r}",
+                               code='cible_invalide')
+    try:
+        return generer_fiche_mer(conn, cible['objectif_id'],
+                                 version=(options or {}).get('version') or 'eleve',
+                                 tikz_libraries=tikz, tblr_libraries=tblr)
+    except ObjectifMerErreur as e:
+        raise ProducteurErreur(str(e), code=e.code) from e
+
+
+@enregistrer_producteur('objectifs_mer_seances_6e')
+def _produire_objectifs_mer_seances(conn, cible, options, tikz, tblr):
+    from services.objectifs_mer import ObjectifMerErreur, generer_exercices_seance
+    if not cible.get('objectif_id'):
+        raise ProducteurErreur(f"objectifs_mer_seances_6e requiert objectif_id : reçu {cible!r}",
+                               code='cible_invalide')
+    o = options or {}
+    try:
+        return generer_exercices_seance(conn, objectif_id=cible['objectif_id'],
+                                        par_page=o.get('par_page') or 4,
+                                        version=o.get('version') or 'eleve',
+                                        tikz_libraries=tikz, tblr_libraries=tblr)
+    except ObjectifMerErreur as e:
+        raise ProducteurErreur(str(e), code=e.code) from e
+
+
+@enregistrer_producteur('objectifs_mer_tests_courts_6e')
+def _produire_objectifs_mer_test(conn, cible, options, tikz, tblr):
+    from services.render_evaluation import generer_tex_evaluation_6e
+    if not cible.get('eval_id'):
+        raise ProducteurErreur(
+            f"objectifs_mer_tests_courts_6e requiert eval_id : reçu {cible!r}",
+            code='cible_invalide')
+    o = {k: v for k, v in (options or {}).items() if k in ('sujet', 'version')}
+    if cible.get('sujet'):
+        o['sujet'] = cible['sujet']
+    if o.get('sujet') not in ('A', 'B'):       # « AB » hors cibles par sujet : sujet A
+        o['sujet'] = 'A'
+    return generer_tex_evaluation_6e(conn, cible['eval_id'], options=o, tikz_libraries=tikz,
+                                     tblr_libraries=tblr)
 
 
 # ── v0.59.2 (V1) — Vue d'ensemble du référentiel (tous les catalogues) ──────

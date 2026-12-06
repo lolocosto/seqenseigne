@@ -26,10 +26,12 @@ les notes `redemarrage_vX.md` (qui documentent chaque livraison faite).
    évaluations, cartes, dépendances ; dépendances entre parties dans l'atelier ; lecture
    côté classe) : voir « Progressions : rituels et séances d'évaluation » plus bas.
 4. **Objectifs traités en mise en route** (décisions du 6 décembre, 15 h 25, 16 h 47 et
-   16 h 49 ; passe **avant** la progression en semaines) — **v0.62.1 livrée, première
-   partie** (`doc/redemarrage_v0_62_1.md`) ; suite v0.62.2 puis progressions en semaines
-   (v0.62.3…) : voir « Objectifs traités en mise en route (modèle à un seul référentiel) »
-   plus bas.
+   16 h 49 ; passe **avant** la progression en semaines) — **v0.62.1 et v0.62.2 livrées**
+   (`doc/redemarrage_v0_62_1.md`, `doc/redemarrage_v0_62_2.md` : filtrage des documents,
+   document de MER, publication 1.9, « méthode = objectif ») ; **suite : progressions en
+   semaines (v0.62.3)**, avec le calendrier des objectifs en MER : voir « Progressions :
+   rituels et séances d'évaluation » et « Objectifs traités en mise en route (modèle à un
+   seul référentiel) » plus bas.
 
 ## En pause — à reprendre
 
@@ -527,19 +529,48 @@ priment sur le cadrage) :
   tables, rapport d'import, lecture par partie. Une appli de classe 1.7 refuse un paquet
   1.8 (rien importé) : mettre à jour l'appli de classe d'abord.
 - **Suite (renumérotée le 6 décembre : les objectifs traités en MER passent avant)** :
-  v0.62.1 et v0.62.2 = objectifs traités en mise en route (section suivante) ; puis
-  v0.62.3 progression en semaines (mode `semaines`, budget 30 / 28, marge, avertissements
-  de dépendances) ; v0.62.4 séances d'évaluation par classe (case d'évaluation, placement
-  P5/P6, corrections, **calendrier des objectifs en MER : leurs tests courts les jours
-  d'évaluation**, mention du cahier de textes) ; v0.62.5 Leitner par classe (enveloppes,
-  planning de passage oral, barème sur 10 — remplace « rituels » : plus de rappels
-  collectifs) ; v0.62.6 documents (calendrier annuel A3, feuille de séance d'évaluation,
-  sujet C pour les absents) ; v0.62.7 année réelle ; v0.62.8 ménage de
-  `progression_rituels`.
+  v0.62.1 et v0.62.2 = objectifs traités en mise en route (faites, section suivante) ;
+  puis :
+  - **v0.62.3 — progression en semaines** (ancienne v0.62.1 du cadrage
+    `col4/progressions/CADRAGE_PROGRESSIONS.md` § 5) : mode `semaines` (parties posées dans
+    l'ordre, enchaînées en semaines entières sur les semaines de l'année, vacances sautées),
+    budget 30 / 28 (`services/rythme_niveau.py`), marge, allongement d'une partie,
+    avertissements (dépendances entre parties, budget), dates des créneaux, mention du cahier
+    de textes à la première séance de chaque créneau (décision du 6 décembre, point 2) ;
+    progressions anciennes inchangées ; écran E1. **Calendrier des objectifs en MER**
+    intégré dès cette version : durée des parties **sans** les objectifs en MER
+    (`partie.nb_seances` publié en 1.9), arrondi à la semaine entière au-dessus (réponse
+    par défaut de la question 4 du cadrage MER : séances de marge laissées en consolidation,
+    aucune fusion automatique de parties) ; les objectifs en MER (bloc `objectifs_mer` :
+    partie, séances de MER, test court) posés en **blocs de séances de MER** dans la
+    progression de mise en route (un bloc = un objectif, par période ; pas de MER le jour
+    d'une séance d'évaluation, question 4 du cadrage des progressions) ; avertissement
+    quand un objectif en MER n'est pas posé avant la fin de sa partie (dépendances).
+  - **v0.62.4 — séances d'évaluation par classe** (case d'évaluation, placement P5/P6,
+    corrections, rang n/N sans la séance d'évaluation) : **tests courts des objectifs en MER
+    les jours d'évaluation** (première séance d'évaluation après le dernier bloc de MER de
+    l'objectif, 10 min ; sujets A/B du document « Mise en route — tests courts ») ; en
+    Leitner, pas de test court : **temps libéré = retour sur l'évaluation précédente**
+    (correction avec le corrigé ou fiche de remédiation).
+  - **v0.62.5 — Leitner par classe** (décisions du 6 décembre ; remplace « rituels » : plus
+    de rappels collectifs, les cartes ne servent qu'aux enveloppes) : enveloppes par élève ;
+    **interrogation orale** les jours où **seule l'enveloppe 1** est révisée, **deux élèves
+    par séance**, ordre alphabétique (les autres travaillent l'enveloppe 1) ; l'élève
+    présente les cartes **sorties de son enveloppe 4** (au plus 12 tirées au hasard), les
+    cartes non sues retournent dans son enveloppe 1 ; sans carte sortie de l'enveloppe 4 :
+    au plus 12 cartes piochées dans son enveloppe 3, note réduite de 2 points (au minimum
+    0 ; enveloppe 3 vide : 0/10) ; **barème sur 10** : maîtrise = 6 × k / n, régularité =
+    4 × min(1, n / n_attendu), n_attendu = moitié des cartes distribuées à la classe depuis
+    son dernier passage (depuis la rentrée pour le premier) ; tests courts QCM des lots du
+    cycle 4 non programmés (ressources).
+  - v0.62.6 documents (calendrier annuel A3, feuille de séance d'évaluation, sujet C pour
+    les absents) ; v0.62.7 année réelle ; v0.62.8 ménage de `progression_rituels`.
 - Ouvert : contraintes entre le référentiel de mises en route et le principal (6e :
   M02-12 avant C2, M02-22 avant A3-P4, cycle M06-02 ↔ C1-02 à trancher) — deux
-  référentiels, hors des dépendances entre parties d'un même référentiel ; n = 0 du
-  barème Leitner.
+  référentiels, hors des dépendances entre parties d'un même référentiel (avec le modèle
+  à un seul référentiel, ces contraintes deviennent des dépendances ordinaires une fois la
+  6e convertie) ; n = 0 du barème Leitner (proposition : « aucune carte », régularité 0,
+  maîtrise non évaluée).
 
 ### Objectifs traités en mise en route (modèle à un seul référentiel)
 
@@ -564,30 +595,27 @@ suivants). Base pour la 5e de l'équipe : `col4/mer/CORRESPONDANCE_5E_EQUIPE.md`
   des objectifs en MER d'un référentiel ; case **« traité en MER »** par objectif dans
   l'éditeur du référentiel (`referentiel_objectifs_mer`, codes figés au verrouillage) et
   **règle de validation** (fiche de cours + test court + au moins un exercice MER).
-- **v0.62.2 — à faire** :
-  - **filtrage des documents du référentiel** pour un objectif traité en MER : livret de
-    séquence (section de l'objectif absente, encarts repositionnés), plan de travail (lignes
-    absentes, séances recalculées, arrondi à la semaine), fiches de cours, recueil et
-    corrigés, **évaluations allégées** (exercices de l'objectif retirés, durée = 10 min par
-    objectif restant, **barème recalculé** et ramené à 20, évaluation retirée si tous ses
-    objectifs sont en MER), **TP / activités / cartes mentales / encarts multi-objectifs :
-    avertissement** quand ils touchent en partie un objectif en MER (retrait seulement si tous
-    leurs objectifs y sont), cartes d'automatisme non publiées ; garantie : sorties
-    identiques au bit près pour tout référentiel sans objectif en MER ;
-  - **document de MER du référentiel** (catalogue « Documents à publier » : fiches de cours,
-    exercices de séance, tests courts A et B des objectifs en MER, dossier enseignant) ;
-  - **publication, format 1.9** : objectifs en MER du référentiel, tests courts **par
-    objectif** (bloc facultatif ; absent : document et empreinte inchangés ; une appli de
-    classe 1.8 refuse proprement) ; mode de mise en route « progression de MER » **sans
-    référentiel séparé** pour un référentiel qui traite des objectifs en MER ;
-  - **« méthode = objectif », migration des méthodes existantes** : pour les référentiels
-    2027-2028 et suivants (modèle Fiches), la méthode liée à un objectif
-    (`objectifs.methode_id`) est reprise dans sa fiche de cours (outil à blanc puis
-    `--apply`, sans perte : la méthode reste, seuls les référentiels « Notions et méthodes »
-    d'avant 2027-2028, dont ceux en classe cette année et leurs PDF figés, continuent de la
-    lire) ; livrets « Notions/Méthodes » d'un référentiel au modèle Fiches = fiches de cours
-    + notions liées ; édition du contenu de la fiche de cours dans l'atelier Objectif même
-    (aujourd'hui : bouton vers l'éditeur de fiche de cours).
+- **v0.62.2 — fait** (`doc/redemarrage_v0_62_2.md`) : **filtrage des documents** d'un
+  référentiel qui coche des objectifs en MER (`services/filtrage_mer.py`, FM1 à FM8 :
+  livret, corrigés, fiches de cours, plan de travail, évaluations allégées — barème ramené à
+  20, bonus inchangé, 10 min par objectif restant —, TP/AC/AT retirés si tous leurs objectifs
+  sont en MER, avertissement sinon, cartes mentales, cartes d'automatisme non publiées, vue
+  d'ensemble ; sorties identiques sans objectif en MER) ; **document de MER** (fiches de
+  cours, exercices de séance, tests courts A/B, une cible par objectif) ; mode « progression
+  de mise en route » sans référentiel séparé ; **publication 1.9** (`objectifs_mer`,
+  `tests_courts_objectifs`) et import côté classe ; **« méthode = objectif »** : outil
+  `outils/methodes_vers_fiches.py` (correspondance des inventaires de l'étape 3,
+  `outils/methodes_objectifs_2027.json` ; sans perte : aucune fiche existante modifiée ;
+  rapport des méthodes à trancher), livrets « Notions et méthodes » 2027+ lus sur les fiches
+  de cours, méthodes reprises dans l'atelier Objectif.
+- **À trancher par Laurent (v0.62.2)** : les 17 méthodes citées par plusieurs objectifs
+  (rapport de `methodes_vers_fiches.py`) ; les 31 méthodes sans objectif 2027-2028.
+- **Plus tard (objectifs en MER)** : édition du contenu de la fiche de cours dans l'atelier
+  Objectif même (aujourd'hui : bouton vers l'éditeur de fiche de cours) ; fiches d'exercices
+  répétitifs **paramétrées à tirages** (une fiche différente par séance, cadrage MER § 2.2) ;
+  livret de séquence « Notions et méthodes » des structures 2027 (compteur
+  `\theHDefinitionNum` non défini dans le préambule : constaté à la compilation d'essai,
+  aussi sans la v0.62.2).
 - **Progressions en semaines (v0.62.3…)** : voir la suite plus haut ; **calendrier des
   objectifs en MER** (blocs de séances de MER, tests courts les jours d'évaluation, pas de
   MER le jour d'une séance d'évaluation) en v0.62.4.

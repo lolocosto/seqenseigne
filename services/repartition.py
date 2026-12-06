@@ -47,6 +47,8 @@ TABLES_CLASSE = (
     # v0.62.0 (format 1.8) — données de progression des référentiels reçus
     "referentiel_evaluations_publiees", "referentiel_cartes_publiees",
     "referentiel_dependances_publiees",
+    # v0.62.2 (format 1.9) — objectifs traités en MER, tests courts par objectif
+    "referentiel_objectifs_mer_publies", "referentiel_tests_courts_publies",
 )
 
 TABLES_ATELIER = (
@@ -65,6 +67,8 @@ TABLES_ATELIER = (
     "progression_rituels",           # v0.60.0 : ordre des parties saisi (rituels, atelier)
     "partie_dependances",            # v0.62.0 : dépendances entre parties d'un niveau
     "referentiel_objectifs_mer",     # v0.62.1 : objectifs traités en MER par un référentiel
+    "objectif_methodes_reprises",    # v0.62.2 : méthodes reprises dans les fiches de cours
+    "referentiel_objectifs_mer_maj", # v0.62.2 : date du dernier changement des objectifs en MER
     # Mise en forme LaTeX (tables créées par l'import du paquet)
     "paquet_definitions", "paquet_requirepackage",
     # Échanges propres à l'atelier

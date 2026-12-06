@@ -229,7 +229,11 @@ function refuMerHtml(d) {
                  ['cartes', "cartes d'automatisme"], ['progression', 'progression de MER']];
   const dis = d.modifiable ? '' : ' disabled';
   const optM = modes.map(([v, l]) => `<option value="${v}"${v === (d.mode || '') ? ' selected' : ''}>${_refuE(l)}</option>`).join('');
-  const optR = (d.mers || []).map(m => `<option value="${_refuE(m.id)}"${m.id === d.mer ? ' selected' : ''}>${_refuE(m.id)}</option>`).join('');
+  // v0.62.2 (D18e) — référentiel qui coche des objectifs « traités en MER » : sa MER, ce
+  // sont ces objectifs (pas de référentiel de MER séparé, valeur vide).
+  const optR = (d.objectifs_mer
+    ? `<option value=""${d.mer ? '' : ' selected'}>${_refuE('objectifs traités en MER de ce référentiel')}</option>` : '')
+    + (d.mers || []).map(m => `<option value="${_refuE(m.id)}"${m.id === d.mer ? ' selected' : ''}>${_refuE(m.id)}</option>`).join('');
   return `<span class="refu-pub-titre">Mise en route</span>
     <select id="refu-mer-mode"${dis} onchange="document.getElementById('refu-mer-ref').style.display = this.value === 'progression' ? '' : 'none'">${optM}</select>
     <select id="refu-mer-ref"${dis} style="${d.mode === 'progression' ? '' : 'display:none'}">${optR || '<option value="">aucun référentiel de MER</option>'}</select>

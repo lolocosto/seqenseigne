@@ -159,7 +159,8 @@ def _generer_corps_methode_continu(atome: Atome) -> str:
 def generer_recap_cours(conn: sqlite3.Connection,
                          niveau: str,
                          tikz_libraries: list[str] | None = None,
-                         tblr_libraries: list[str] | None = None) -> str:
+                         tblr_libraries: list[str] | None = None,
+                         methodes_depuis_fiches: bool = False) -> str:
     """Génère le source .tex complet du Récap cours pour un niveau.
 
     Parameters
@@ -177,6 +178,12 @@ def generer_recap_cours(conn: sqlite3.Connection,
         IMPORTANT : 'booktabs' doit y figurer pour que les \\toprule /
         \\midrule / \\bottomrule fonctionnent dans les tableaux des atomes.
         Cf. Configuration.tblr_libraries().
+
+    methodes_depuis_fiches : bool
+        v0.62.2 (MF5, `services/methodes_fiches.py`) — référentiel 2027-2028
+        et suivants : la partie « Savoir-faire » de chaque séquence est faite
+        des fiches de cours de ses objectifs (« méthode = objectif »), à la
+        place des atomes Méthode. Faux (défaut) : livret d'avant.
 
     Returns
     -------
@@ -203,6 +210,11 @@ def generer_recap_cours(conn: sqlite3.Connection,
     for theme in themes:
         sequences = [s for s in _lire_sequences_du_theme(conn, theme['id'])
                      if not s['code'].startswith('X') or s['code'] in seqs_du_niveau]
+        if methodes_depuis_fiches:
+            # v0.62.2 (MF5) — référentiel 2027-2028 et suivants : ni archives (Xnn, ancienne
+            # structure) ni mises en route (Mnn).
+            from services.mises_en_route_6e import hors_principal
+            sequences = [s for s in sequences if not hors_principal(s['code'])]
         seqs_avec_atomes = []
         for seq in sequences:
             notions_ids = _lire_notions_de_sequence(conn, niveau, seq['code'])
@@ -220,6 +232,12 @@ def generer_recap_cours(conn: sqlite3.Connection,
                     (atome.corps or '') + (atome.variables or '') + tex)
 
             methodes_corps = []
+            if methodes_depuis_fiches:                     # v0.62.2 (MF5)
+                from services.methodes_fiches import methodes_depuis_fiches as _mdf
+                for _titre, tex in _mdf(conn, niveau, seq['code']):
+                    methodes_corps.append(tex)
+                    tous_textes_atomes.append(tex)
+                methodes_ids = []
             for m in methodes_ids:
                 atome = charger_atome(conn, 'methode', m['id'])
                 atome.corps = resoudre_macros_csv(
@@ -254,6 +272,9 @@ def generer_recap_cours(conn: sqlite3.Connection,
     )
     options = detecter_options_paquet(conn, atome_global)
     paquets_manquants = detecter_paquets_tex_manquants(conn, atome_global)
+    if methodes_depuis_fiches:                             # v0.62.2 (MF5)
+        from services.methodes_fiches import PAQUET_FICHES
+        paquets_manquants = list(dict.fromkeys(list(paquets_manquants) + [PAQUET_FICHES]))
 
     preambule = construire_preambule(
         conn, 'exercice',
@@ -327,6 +348,9 @@ def generer_recap_cours(conn: sqlite3.Connection,
     # pour ne pas saturer la limite de 16 \newwrite de TeX). Le
     # \seqAfficheAnnexes correspondant est émis juste avant \end{document}.
     lignes.append(r'\seqInitAnnexes')
+    if methodes_depuis_fiches:                             # v0.62.2 (MF5)
+        from services.methodes_fiches import PREAMBULE_FICHES
+        lignes.append(PREAMBULE_FICHES)
     lignes.append('')
 
     # 4. Page de garde
