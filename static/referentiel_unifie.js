@@ -456,7 +456,7 @@ function refuMajChoixModele() {
       m = sel.value === 'sixieme' ? REFU_MODELE_MER
         : { resume: 'Au modèle « Notions et méthodes », les mises en route sont les cartes '
             + "d'automatisme (Leitner) : un référentiel de mises en route interne n'y a pas de "
-            + 'documents. Choisissez « Fiches de résumé par objectif » pour la 6e.' };
+            + 'documents. Choisissez « Fiches de cours par objectif » pour la 6e.' };
     }
     desc.innerHTML = visible ? refuDescriptionModele(m) : '';
   }
@@ -527,7 +527,7 @@ if (typeof window !== 'undefined') window.refuAnnulerCreation = refuAnnulerCreat
 function _refuBadgeModele(i) {
   if (i.source !== 'interne') return '';                       // v0.54.0 : MER interne aussi
   const lib = (typeof atlLibelleModele === 'function') ? atlLibelleModele(i.modele)
-    : (i.modele === 'sixieme' ? 'Fiches de résumé par objectif' : 'Notions et méthodes');
+    : (i.modele === 'sixieme' ? 'Fiches de cours par objectif' : 'Notions et méthodes');
   return `<span class="refu-modele-badge${i.modele === 'sixieme' ? ' refu-modele-badge--fiches' : ''}"
     title="Modèle du référentiel">${_refuE(lib)}${i.cartes && i.modele === 'sixieme'
       ? ' + cartes' : ''}</span>`;

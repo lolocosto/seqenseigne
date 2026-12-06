@@ -18,7 +18,7 @@ const HTML = readFileSync(join(__dirname, '..', 'templates', 'index.html'), 'utf
 
 const APERCU = {
   niveau: 'N09', type_ref: 'mer', libelle_type: 'Référentiel de mises en route',
-  gabarit: 'sixieme', libelle_modele: 'Fiches de résumé par objectif',
+  gabarit: 'sixieme', libelle_modele: 'Fiches de cours par objectif',
   nb_sequences: 7, nb_parties: 22, nb_objectifs: 25, nb_objectifs_cours: 0, nb_seances: 131,
   nb_sequences_validees: 2, atomes_non_valides: 253, atomes_total: 253,
   nb_evaluations: 22, evaluations_non_valides: 22,
@@ -40,7 +40,7 @@ describe('RI10 : aperçu avant création', () => {
   it('dit le type, le modèle, l\'état de départ et le contenu avant de confirmer', () => {
     const h = apercu(APERCU);
     expect(h).toMatch(/Avant de créer : Référentiel de mises en route/);
-    expect(h).toMatch(/modèle « Fiches de résumé par objectif »/);
+    expect(h).toMatch(/modèle « Fiches de cours par objectif »/);
     expect(h).toMatch(/créé à l'état <strong>en cours<\/strong>/);
     expect(h).toMatch(/<strong>7<\/strong> séquence\(s\), <strong>22<\/strong> partie\(s\)/);
     expect(h).toMatch(/<strong>25<\/strong> objectif\(s\)/);

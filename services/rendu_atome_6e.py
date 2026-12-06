@@ -236,12 +236,12 @@ def generer_tex_atome_6e_si_gabarit(conn: sqlite3.Connection, exercice_id: str,
     return generer_tex_atome_6e(conn, exercice_id, options, tikz_libraries, tblr_libraries)
 
 
-# ── v0.53.0 (B2) — Fiche de résumé au modèle « Fiches » ─────────────────────
+# ── v0.53.0 (B2) — Fiche de cours au modèle « Fiches » ─────────────────────
 
 def generer_tex_fiche_6e_si_gabarit(conn: sqlite3.Connection, fiche_id: str,
                                     options: dict | None = None, tikz_libraries=None,
                                     tblr_libraries=None) -> str | None:
-    r"""Rendu d'une fiche de résumé (ou d'une fiche de cours de mise en route)
+    r"""Rendu d'une fiche de cours (ou d'une fiche de cours de mise en route)
     au modèle « Fiches » : `seqFicheResumeSix`, comme les fiches de cours du
     catalogue. Version complète par défaut (`\seqVersionComplete`) ;
     `version=eleve` : à compléter. None (rendu du cycle 4, inchangé) si le
@@ -270,5 +270,5 @@ def generer_tex_fiche_6e_si_gabarit(conn: sqlite3.Connection, fiche_id: str,
     if version == "corrigee":
         corps.append(r"\seqVersionComplete")
     l6._emettre_fiche(corps, fiche)
-    titre = f"Fiche de résumé {l6.niveau_court(conn, niveau)} — {sequence} — {fiche.get('titre') or ''}"
+    titre = f"Fiche de cours {l6.niveau_court(conn, niveau)} — {sequence} — {fiche.get('titre') or ''}"
     return l6.document(conn, niveau, titre, corps, False, tikz_libraries, tblr_libraries)

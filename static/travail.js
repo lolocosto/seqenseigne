@@ -230,7 +230,7 @@ function _tsRendre() {
   const choisies = d.choix.activites;
   z.innerHTML = `
     <div class="ts-panneau">
-      ${d.externe ? '' : `<div class="ts-cours">${bloc('notions', 'Notions')}${bloc('methodes', 'Méthodes')}${bloc('fiches', 'Fiches de résumé')}</div>`}
+      ${d.externe ? '' : `<div class="ts-cours">${bloc('notions', 'Notions')}${bloc('methodes', 'Méthodes')}${bloc('fiches', 'Fiches de cours')}</div>`}
       <div class="ts-groupe"><div class="ts-titre">Activités (dans l'ordre de la séance)</div>
         <div class="ts-choisies">${choisies.length ? choisies.map((a, i) =>
           `<span class="ts-chip">${i + 1}. ${_twE(a)} <button class="btn-lien" onclick="tsRetirerActivite(${i})">✕</button></span>`).join('')

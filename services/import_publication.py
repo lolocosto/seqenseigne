@@ -547,8 +547,8 @@ def _appliquer(conn, data_dir: Path, rid: str, doc: dict, z: zipfile.ZipFile,
                     "type_obj) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                     (rid, s["code"], o["code"], o["nom"], int(o["fin_cycle"]), c["F"], c["A"],
                      c["E"], p["numero"], o["nb_seances"], o["type"]))
-            # v0.52.4 (format 1.2) — fiches de résumé de la partie (modèle
-            # « Fiches de résumé par objectif ») : nature 'fiche'.
+            # v0.52.4 (format 1.2) — fiches de cours de la partie (modèle
+            # « Fiches de cours par objectif ») : nature 'fiche'.
             for nature, liste in (("notion", p["notions"]), ("methode", p["methodes"]),
                                   ("fiche", p.get("fiches") or [])):
                 for i, a in enumerate(liste):

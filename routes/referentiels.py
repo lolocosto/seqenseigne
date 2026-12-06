@@ -146,7 +146,7 @@ def api_creer_coquille():
     cartes = bool(body.get("cartes_automatisme"))
     if cartes and not gd.est_modele_fiches(gabarit or gd.gabarit_par_defaut(niveau)):
         return jsonify({"error": "L'option « cartes d'automatisme » ne concerne que le modèle "
-                                 "« Fiches de résumé par objectif » (au modèle « Notions et "
+                                 "« Fiches de cours par objectif » (au modèle « Notions et "
                                  "méthodes », les cartes comptent déjà)."}), 400
     with store._conn() as conn:
         # v0.60.1 (D18b) — mode de mise en route contrôlé AVANT la création
@@ -665,6 +665,35 @@ def api_pdf_verrouille(ref_id, nom_fichier):
 
 # ── v0.13.5.1 — Arbre du niveau pour tableau de bord ─────────────────────────
 
+def _om_arbre(conn, om, ref_id: str, arbre: dict) -> dict:
+    """v0.62.1 — {eligible, raison, modifiable} ; pose `traite_en_mer`,
+    `test_court`, `exos_MER` et `manques_mer` sur chaque objectif (hors Cours)
+    d'un référentiel éligible."""
+    om.migrer(conn)
+    ok, raison = om.eligibilite_referentiel(conn, ref_id)
+    etat = conn.execute("SELECT etat FROM referentiel_niveaux WHERE id = ?",
+                        (ref_id,)).fetchone()
+    res = {"eligible": ok, "raison": raison,
+           "modifiable": bool(ok and etat and etat[0] not in om.ETATS_FIGES)}
+    if not ok:
+        return res
+    ids = om.ids_traites_en_mer(conn, ref_id)
+    for s in (arbre or {}).get("sequences", []) or []:
+        for p in s.get("parties", []) or []:
+            for o in p.get("objectifs", []) or []:
+                if o.get("est_cours") or o.get("mer"):
+                    continue
+                t = om.test_court(conn, o["id"])
+                o["traite_en_mer"] = o["id"] in ids
+                o["test_court"] = ({"type": "evaluation", "id": t["id"],
+                                    "code": f"TC{t['numero']}", "titre": t["titre"],
+                                    "etat_code": t["etat_code"]} if t else None)
+                o["exos_MER"] = om.exercices_mer(conn, o["id"])
+                o["manques_mer"] = (om.manques_objectif(conn, o["id"])
+                                    if o["traite_en_mer"] else [])
+    return res
+
+
 @bp.route("/api/referentiels/<ref_id>/arbre", methods=["GET"])
 def api_arbre(ref_id):
     """
@@ -695,8 +724,14 @@ def api_arbre(ref_id):
         # v0.54.0 (RI1) — l'arbre du périmètre du référentiel (principal :
         # sans Xnn ni Mnn ; mises en route : les Mnn).
         arbre = svc.arbre_du_niveau(conn, niveau, row["type_ref"])
+        # v0.62.1 (OM1) — objectifs traités en MER par CE référentiel : case de
+        # l'éditeur, test court et exercices MER de l'objectif ; clés ajoutées
+        # seulement quand le référentiel peut traiter des objectifs en MER.
+        from services import objectifs_mer as _om
+        mer = _om_arbre(conn, _om, ref_id, arbre)
 
         return jsonify({
+            "objectifs_mer": mer,
             "ref": {
                 "id":      row["id"],
                 "niveau":  row["niveau"],

@@ -107,7 +107,7 @@ MACROS_STRUCTURELLES: set[str] = {
     # ── Wrapper méthode ───────────────────────────────────────────────────
     'seqMethode',           # environnement enrobant le corps de méthode
 
-    # ── Wrapper fiche de résumé ───────────────────────────────────────────
+    # ── Wrapper fiche de cours ───────────────────────────────────────────
     '\\seqTitreSection',    # émise par l'app pour le titre de fiche
     'seqBoiteContenuFlashcard',
     'seqBoiteFillContenuFlashcard',

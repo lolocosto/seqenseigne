@@ -5,7 +5,7 @@
 // l'interface (décision I2). Le modèle ne dépend pas du niveau : tout
 // référentiel de N09 à N12 peut être
 //   - « Notions et méthodes »            (valeur technique `cycle4`) ;
-//   - « Fiches de résumé par objectif »  (valeur technique `sixieme`).
+//   - « Fiches de cours par objectif »  (valeur technique `sixieme`).
 //
 // Les ateliers (exercices, évaluations, assemblage de séquence) ne testent
 // plus le niveau « N09 » : ils demandent le modèle de l'atelier du niveau,
@@ -21,7 +21,7 @@ const ATL_GABARITS = {
   // complètes viennent de services/gabarits_documents.MODELES.
   modeles: [
     { valeur: 'cycle4', libelle: 'Notions et méthodes' },
-    { valeur: 'sixieme', libelle: 'Fiches de résumé par objectif' },
+    { valeur: 'sixieme', libelle: 'Fiches de cours par objectif' },
   ],
 };
 
@@ -35,7 +35,7 @@ function atlGabaritNiveau(niveau) {
   return ATL_GABARITS.niveaux[n] || atlGabaritParDefaut(n);
 }
 
-// Vrai si le niveau est conçu au modèle « Fiches de résumé par objectif ».
+// Vrai si le niveau est conçu au modèle « Fiches de cours par objectif ».
 function atlModeleFiches(niveau) {
   return atlGabaritNiveau(niveau) === 'sixieme';
 }

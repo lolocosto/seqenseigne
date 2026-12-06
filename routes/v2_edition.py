@@ -537,8 +537,8 @@ def api_modifier_methode_objectif(objectif_id: str):
     methods=["PUT"],
 )
 def api_lier_fiche_objectif(objectif_id: str):
-    """v0.52.4 (A5) — Fiche de résumé de l'objectif (modèle « Fiches de
-    résumé par objectif ») : `fiches_resume.objectif_id`.
+    """v0.52.4 (A5) — Fiche de cours de l'objectif (modèle « Fiches de
+    cours par objectif ») : `fiches_resume.objectif_id`.
 
     Body JSON : {"fiche_id": "fr_xxx"} pour lier (la fiche précédente de
                 l'objectif est détachée), {"fiche_id": null} pour détacher.

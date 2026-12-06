@@ -1024,20 +1024,20 @@ def modifier_methode_objectif(conn, objectif_id: str, methode_id) -> dict:
 
 class FicheIntrouvableV2(V2EditionErreur):
     def __init__(self, fiche_id):
-        super().__init__(f"Fiche de résumé introuvable : {fiche_id}",
+        super().__init__(f"Fiche de cours introuvable : {fiche_id}",
                          "fiche_introuvable", fiche_id=fiche_id)
 
 
 class FicheHorsSequence(V2EditionErreur):
     def __init__(self, fiche_id, objectif_id):
         super().__init__(
-            "Cette fiche de résumé appartient à une autre séquence que l'objectif.",
+            "Cette fiche de cours appartient à une autre séquence que l'objectif.",
             "fiche_hors_sequence", fiche_id=fiche_id, objectif_id=objectif_id)
 
 
 def lier_fiche_objectif(conn, objectif_id: str, fiche_id) -> dict:
     """Décision A5 (v0.52.4) — « Fiche de l'objectif » dans l'assemblage
-    (modèle « Fiches de résumé par objectif ») : pose
+    (modèle « Fiches de cours par objectif ») : pose
     `fiches_resume.objectif_id`. Une seule fiche par objectif : la fiche
     qui occupait la place est détachée (objectif_id = NULL, elle reste dans
     sa séquence). `fiche_id` None ou vide → détache la fiche de l'objectif.
@@ -3134,11 +3134,11 @@ def _valider_sequence_hook(conn, sn_id: str) -> None:
     échoue. Les raisons sont libellées de façon actionnable (réutilisées
     telles quelles dans le toast côté UI).
 
-    v0.52.4 (M2) — Modèle « Fiches de résumé par objectif » (gabarit
+    v0.52.4 (M2) — Modèle « Fiches de cours par objectif » (gabarit
     `sixieme` du référentiel de l'atelier du niveau, règle R1b) : la série E
     est facultative. Chaque objectif d'exercices a au moins un exercice F et
     un exercice A, ses critères F et A (le critère E seulement s'il a des
-    exercices E) et sa fiche de résumé (`fiches_resume.objectif_id`). Le
+    exercices E) et sa fiche de cours (`fiches_resume.objectif_id`). Le
     modèle « Notions et méthodes » garde la règle F, A, E.
     """
     raisons: list[str] = []
@@ -3225,11 +3225,11 @@ def _valider_sequence_hook(conn, sn_id: str) -> None:
                         f"{etiquette} n'a pas d'exercice dans la série "
                         f"{', '.join(noms)}."
                     )
-                # M2 — modèle Fiches : la fiche de résumé de l'objectif.
+                # M2 — modèle Fiches : la fiche de cours de l'objectif.
                 if modele_fiches and conn.execute(
                         "SELECT 1 FROM fiches_resume WHERE objectif_id = ? LIMIT 1",
                         (o["id"],)).fetchone() is None:
-                    raisons.append(f"{etiquette} n'a pas de fiche de résumé.")
+                    raisons.append(f"{etiquette} n'a pas de fiche de cours.")
 
     if raisons:
         raise ValidationSequenceErreur(sn_id, raisons)
@@ -3261,7 +3261,7 @@ def valider_sequence_niveau(conn, sn_id: str) -> dict:
 
 def avertissements_validation(conn, sn_id: str) -> list[str]:
     """v0.55.0 (CM-VALID) — Avertissements de la validation d'une séquence,
-    qui ne la bloquent pas : au modèle « Fiches de résumé par objectif », une
+    qui ne la bloquent pas : au modèle « Fiches de cours par objectif », une
     partie de séquence principale sans carte mentale. Rien pour une mise en
     route (pas de carte), ni au modèle « Notions et méthodes »."""
     row = conn.execute("SELECT niveau, sequence_code FROM sequences_par_niveau WHERE id = ?",

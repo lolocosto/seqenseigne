@@ -138,8 +138,8 @@
     }
 
     // v0.52.4 (A5) — Modèle du référentiel de l'atelier du niveau (règle R1b,
-    // fourni par la route : data.modele). « Fiches de résumé par objectif » :
-    // pas de méthode ni de notions ; une fiche de résumé par objectif ;
+    // fourni par la route : data.modele). « Fiches de cours par objectif » :
+    // pas de méthode ni de notions ; une fiche de cours par objectif ;
     // séries EV, TP, AC, AT.
     _modeleFiches() {
       const m = this.data && this.data.modele;
@@ -416,14 +416,14 @@
         this._critDefauts = {
           nom:       vals.nom       || 'Connaître le cours',
           critere_F: vals.critere_F || 'A noté la trace écrite en classe.',
-          critere_A: vals.critere_A || 'A complété les fiches de résumé.',
+          critere_A: vals.critere_A || 'A complété les fiches de cours.',
           critere_E: vals.critere_E || "Sait résumer le cours à l'oral.",
         };
       } catch (_) {
         this._critDefauts = {
           nom:       'Connaître le cours',
           critere_F: 'A noté la trace écrite en classe.',
-          critere_A: 'A complété les fiches de résumé.',
+          critere_A: 'A complété les fiches de cours.',
           critere_E: "Sait résumer le cours à l'oral.",
         };
       }
@@ -905,7 +905,7 @@
         : '';
 
       // Zone de drop générique pour les méthodes
-      // v0.52.4 (A5) — Modèle « Fiches de résumé par objectif » : pas de
+      // v0.52.4 (A5) — Modèle « Fiches de cours par objectif » : pas de
       // méthode ; un bouton crée un objectif sans méthode (code de l'objectif
       // Cours réservé).
       const zoneDrop = this._modeleFiches() ? `
@@ -913,7 +913,7 @@
           ${btnConnaitre}
           <button class="asm-btn-connaitre asm-btn-nouvel-obj"
                   onclick="ATELIER_SEQNIV.nouvelObjectifSansMethode('${this._escAttr(p.id)}')"
-                  title="Crée un objectif d'exercices (sans méthode) : nommez-le, puis glissez sa fiche de résumé et ses exercices">
+                  title="Crée un objectif d'exercices (sans méthode) : nommez-le, puis glissez sa fiche de cours et ses exercices">
             + Nouvel objectif
           </button>
         </div>` : `
@@ -957,7 +957,7 @@
         resume = '';
       } else if (this._modeleFiches()) {
         // v0.52.4 (A5) — la fiche de l'objectif plutôt que la méthode.
-        const fiche = o.fiche ? ' · fiche de résumé ✓' : ' · sans fiche de résumé';
+        const fiche = o.fiche ? ' · fiche de cours ✓' : ' · sans fiche de cours';
         const nbDocs = ['EV', 'TP', 'AC', 'AT'].reduce((acc, s) =>
           acc + ((o.exos_documents && o.exos_documents[s]) || []).length, 0);
         resume = `${nbExos > 0 ? nbExos + ' exo(s)' : 'aucun exo'}`
@@ -1085,19 +1085,19 @@
           </div>
         </div>`;
 
-      // v0.10.5 — Pour l'obj Connaître : zone Fiches de résumé en plus
+      // v0.10.5 — Pour l'obj Connaître : zone Fiches de cours en plus
       // de la zone Notions. Les chips sont peuplés asynchrone par
       // _rendreSidebarObjConnaitreOuvert (qui appelle déjà l'API).
       const zoneFiches = estConnaitre ? `
         <div class="asm-obj-exos">
-          <div class="asm-obj-exos-titre">Fiches de résumé du livret</div>
+          <div class="asm-obj-exos-titre">Fiches de cours du livret</div>
           <div class="asm-obj-exos-zone"
                id="asm-fiches-zone-${this._escAttr(o.id)}"
                data-obj-id="${this._escAttr(o.id)}" data-zone="fiche-obj"
                ondragover="ATELIER_SEQNIV.dragOver(event, this)"
                ondragleave="ATELIER_SEQNIV.dragLeave(event, this)"
                ondrop="ATELIER_SEQNIV.dropFiche(event, '${this._escAttr(o.id)}')">
-            <span class="asm-obj-exos-vide">Glisse une fiche de résumé ici. Elle sera incluse dans le livret de séquence.</span>
+            <span class="asm-obj-exos-vide">Glisse une fiche de cours ici. Elle sera incluse dans le livret de séquence.</span>
           </div>
         </div>` : '';
 
@@ -1218,7 +1218,7 @@
         </div>`;
     }
 
-    // ── v0.52.4 (A5) — Modèle « Fiches de résumé par objectif » ─────────────
+    // ── v0.52.4 (A5) — Modèle « Fiches de cours par objectif » ─────────────
 
     // Zone « Fiche de l'objectif » : fiches_resume.objectif_id (une fiche).
     _rendreZoneFicheObjectif(o) {
@@ -1241,7 +1241,7 @@
                ondragover="ATELIER_SEQNIV.dragOver(event, this)"
                ondragleave="ATELIER_SEQNIV.dragLeave(event, this)"
                ondrop="ATELIER_SEQNIV.dropFicheObjectif(event, '${this._escAttr(o.id)}')">
-            ${chip || '<span class="asm-obj-exos-vide">Glisse ici la fiche de résumé de cet objectif (à compléter dans le livret, complète dans le plan de travail).</span>'}
+            ${chip || '<span class="asm-obj-exos-vide">Glisse ici la fiche de cours de cet objectif (à compléter dans le livret, complète dans le plan de travail).</span>'}
           </div>
         </div>`;
     }
@@ -1514,7 +1514,7 @@
       let html = '';
 
       // ── Section Méthodes ──────────────────────────────────────────────
-      // v0.52.4 (A5) — pas de méthodes au modèle « Fiches de résumé ».
+      // v0.52.4 (A5) — pas de méthodes au modèle « Fiches de cours ».
       if (!this._modeleFiches()) {
         const methodes = (repMethodes.ok && repMethodes.data && repMethodes.data.methodes) || [];
         const items = methodes.map(m => {
@@ -1618,7 +1618,7 @@
       sb.innerHTML = '<div class="asm-sidebar-empty">Chargement…</div>';
 
       // Notions de la séquence + exos F/A/E
-      // v0.52.4 (A5) — Modèle « Fiches de résumé par objectif » : fiches de
+      // v0.52.4 (A5) — Modèle « Fiches de cours par objectif » : fiches de
       // résumé de la séquence au lieu des notions ; séries EV, TP, AC, AT.
       const modeleFiches = this._modeleFiches();
       const series = modeleFiches ? ['F', 'A', 'E', 'EV', 'TP', 'AC', 'AT'] : ['F', 'A', 'E'];
@@ -1640,7 +1640,7 @@
 
       let html = '';
 
-      // ── v0.52.4 — Section Fiches de résumé (modèle « Fiches ») ──────────
+      // ── v0.52.4 — Section Fiches de cours (modèle « Fiches ») ──────────
       if (modeleFiches) {
         const fiches = (repNotions.ok && Array.isArray(repNotions.data)) ? repNotions.data : [];
         const placees = this._placementsFiches();
@@ -1658,8 +1658,8 @@
         }).join('');
         const corps = fiches.length > 0
           ? items
-          : '<div class="asm-sidebar-empty" style="padding:6px 4px">— aucune — (atelier Fiche de résumé)</div>';
-        html += this._renduSection('FR', 'Fiches de résumé', fiches.length, corps);
+          : '<div class="asm-sidebar-empty" style="padding:6px 4px">— aucune — (atelier Fiche de cours)</div>';
+        html += this._renduSection('FR', 'Fiches de cours', fiches.length, corps);
       }
 
       // ── Section Notions ───────────────────────────────────────────────
@@ -1724,7 +1724,7 @@
     // ── Sidebar mode 3 : objectif Connaître ouvert ───────────────────────────
 
     async _rendreSidebarObjConnaitreOuvert() {
-      this._sidebarTitre().textContent = 'Fiches de résumé';
+      this._sidebarTitre().textContent = 'Fiches de cours';
       this._sidebarHint().textContent = 'de la partie';
       const sb = this._sidebarBody();
       sb.innerHTML = '<div class="asm-sidebar-empty">Chargement…</div>';
@@ -1753,8 +1753,8 @@
       if (fiches.length === 0) {
         sb.innerHTML = `
           <div class="asm-sidebar-empty">
-            Aucune fiche de résumé pour les objectifs de cette partie.
-            Pour en créer, ouvrir l'atelier <em>Fiche de résumé</em>.
+            Aucune fiche de cours pour les objectifs de cette partie.
+            Pour en créer, ouvrir l'atelier <em>Fiche de cours</em>.
           </div>`;
       } else {
         const items = fiches.map(f => {
@@ -1782,7 +1782,7 @@
       );
       if (zoneAttach) {
         if (attachees.length === 0) {
-          zoneAttach.innerHTML = '<span class="asm-obj-exos-vide">Glisse une fiche de résumé ici. Elle sera incluse dans le livret de séquence.</span>';
+          zoneAttach.innerHTML = '<span class="asm-obj-exos-vide">Glisse une fiche de cours ici. Elle sera incluse dans le livret de séquence.</span>';
         } else {
           zoneAttach.innerHTML = attachees.map(f => {
             const lib = f.titre || `Fiche ${f.num_fiche}` || f.id;
@@ -3108,7 +3108,7 @@
         : "Tous les documents de la séquence selon le modèle du référentiel — Fiches : "
           + "livret élève et corrigé, fiches de cours, plan de travail, évaluations "
           + "(sujets A, B et C — rattrapage —, élève et corrigé), TP, AC, AT (élève et corrigé) ; Notions "
-          + "et méthodes : livret, notions et méthodes, plan de travail, fiches de résumé, "
+          + "et méthodes : livret, notions et méthodes, plan de travail, fiches de cours, "
           + "planches de cartes, évaluations — puis une archive ZIP des PDF";
       if (this._estMer()) this._majSelecteursMer();
       const btn = document.getElementById('livret-seq-btn-pdf');

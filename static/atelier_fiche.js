@@ -1,7 +1,7 @@
 /**
  * static/atelier_fiche.js — v0.13.6.7.4
  *
- * Atelier d'édition des fiches de résumé (portée séquence).
+ * Atelier d'édition des fiches de cours (portée séquence).
  *
  * v0.13.6.7.4 — REFONTE OO : classe AtelierFiche qui étend AtelierEditeur.
  * Suit le même modèle que AtelierNotion (v0.13.6.7) et AtelierMethode
@@ -48,7 +48,7 @@ class AtelierFiche extends AtelierEditeur {
     super({
       id:                 'fiche',
       prefixe:            'atl-fiche',
-      titreToolbar:       'Atelier Fiche de résumé',
+      titreToolbar:       'Atelier Fiche de cours',
       endpointBase:       '/api/fiches-resume',
       // v0.14.3 — Rendu PDF via l'API unifiée /api/atomes/<type>/.
       // Note : le type côté API rendu reste 'fiche' (alias pédagogique
@@ -547,7 +547,7 @@ window.ATELIER_FICHE = ATELIER_FICHE;
 
 // v0.13.7.0c — Enregistrement dans le registre unifié.
 if (typeof window.atelGardeEnregistrer === 'function') {
-  window.atelGardeEnregistrer('Fiche de résumé', ATELIER_FICHE);
+  window.atelGardeEnregistrer('Fiche de cours', ATELIER_FICHE);
 }
 
 // ── Ponts rétrocompat ─────────────────────────────────────────────────────

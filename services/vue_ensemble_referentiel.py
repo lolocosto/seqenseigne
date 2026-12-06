@@ -295,7 +295,7 @@ def _t(s: str) -> str:
 
 _ETATS = {"en_cours": "en cours", "valide": "validé", "verrouille": "verrouillé",
           "utilise": "utilisé", "annule": "annulé"}
-_MODELES = {"cycle4": "Notions et méthodes", "sixieme": "Fiches de résumé par objectif"}
+_MODELES = {"cycle4": "Notions et méthodes", "sixieme": "Fiches de cours par objectif"}
 
 
 def generer_vue_ensemble(conn: sqlite3.Connection, ref_id: str) -> str:

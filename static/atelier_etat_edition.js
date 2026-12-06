@@ -23,7 +23,7 @@ window.ATL_FILTRE_ETAT = {
   notion:       '',
   methode:      '',
   exercice:     '',
-  // v0.11.1 — Atelier Fiche de résumé. Le code-type côté DOM/UI est
+  // v0.11.1 — Atelier Fiche de cours. Le code-type côté DOM/UI est
   // `fiche_resume` (cohérent avec entite_type côté table atome_sections
   // et avec le type accepté par routes/etats_edition.py via
   // services/etats_edition.py::TABLES_PAR_TYPE).

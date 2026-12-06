@@ -1,6 +1,6 @@
 """services/fiches_cycle4.py — v0.59.0
 
-Référentiel de 4e au modèle « Fiches de résumé par objectif », cartes
+Référentiel de 4e au modèle « Fiches de cours par objectif », cartes
 d'automatisme dans la progression principale (`doc/redemarrage_v0_59_0.md`,
 décisions D1 à D6 ; besoins `col4/besoins_appli_fiches_4e.md`, version 1).
 

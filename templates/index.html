@@ -834,7 +834,10 @@
     <button class="vbtn atl-grp-sequence active" id="atl-btn-exercice" onclick="atelSwitch('exercice')">Exercice</button>
     <button class="vbtn atl-grp-sequence" id="atl-btn-notion"   onclick="atelSwitch('notion')">Notion</button>
     <button class="vbtn atl-grp-sequence" id="atl-btn-methode"  onclick="atelSwitch('methode')">Méthode</button>
-    <button class="vbtn atl-grp-sequence" id="atl-btn-fiche"    onclick="atelSwitch('fiche')">Fiche de résumé</button>
+    <!-- v0.62.1 — Atelier Objectif (fiche de cours = méthode de l'objectif, notions utiles,
+         test court, exercices MER) ; « Fiche de cours » devient « Fiche de cours ». -->
+    <button class="vbtn atl-grp-sequence" id="atl-btn-objectif" onclick="atelSwitch('objectif')">Objectif</button>
+    <button class="vbtn atl-grp-sequence" id="atl-btn-fiche"    onclick="atelSwitch('fiche')">Fiche de cours</button>
     <button class="vbtn atl-grp-sequence" id="atl-btn-carte_automatisme"    onclick="atelSwitch('carte_automatisme')">Carte d'automatisme</button>
     <button class="vbtn atl-grp-sequence" id="atl-btn-carte_mentale"    onclick="atelSwitch('carte_mentale')">Carte mentale</button>
     <!-- v0.61.0 — Atelier Encarts (atomes : « Le saviez-vous ? », « Point histoire »…). -->
@@ -893,6 +896,10 @@
           <button class="btn-sm" id="atl-exercice-btn-valider"
                   onclick="ATELIER_EXERCICE.basculerValidation()"
                   style="display:none"></button>
+          <!-- v0.62.1 (OM5) — copie dans la catégorie MER (l'original ne change pas). -->
+          <button class="btn-sm" id="atl-exercice-btn-copier-mer" data-verrou-exempt
+                  onclick="ATELIER_EXERCICE.copierEnMer()" style="display:none"
+                  title="Crée une copie de cet exercice dans la catégorie « Mise en route (MER) » de la séquence, reliée aux mêmes objectifs (l'original ne change pas)">Copier en MER</button>
           <button class="btn-danger" id="atl-exercice-btn-suppr" onclick="ATELIER_EXERCICE.supprimer()" style="display:none">Supprimer</button>
           <button class="btn-prim" id="atl-exercice-btn-save" onclick="ATELIER_EXERCICE.sauvegarder()" style="display:none">Enregistrer</button>
         </div>
@@ -926,7 +933,7 @@
               <button class="serie-btn" id="atl-serie-AC" data-serie-document style="display:none" onclick="ATELIER_EXERCICE.changerSerie('activité complémentaire')">Activité complémentaire</button>
               <button class="serie-btn" id="atl-serie-AT" data-serie-document style="display:none" onclick="ATELIER_EXERCICE.changerSerie(&quot;séance d'atelier&quot;)">Séance d'atelier</button>
               <!-- v0.53.0 (MR2) — exercice de séance d'une mise en route (Mnn). -->
-              <button class="serie-btn" id="atl-serie-MR" data-serie-document style="display:none" onclick="ATELIER_EXERCICE.changerSerie('mise en route')">Mise en route</button>
+              <button class="serie-btn" id="atl-serie-MR" data-serie-document style="display:none" onclick="ATELIER_EXERCICE.changerSerie('mise en route')">Mise en route (MER)</button>
               <!-- v0.11.2 — Série « Révision » supprimée (cf. sidebar plus haut). -->
             </div>
           </div>
@@ -1447,13 +1454,13 @@
     </div>
   </div>
 
-  <!-- ── Atelier Fiche de résumé (v0.10.5) ─────────────────────────────── -->
+  <!-- ── Atelier Fiche de cours (v0.10.5) ─────────────────────────────── -->
   <div id="atl-fiche" class="atl-panel" style="display:none">
     <div class="atl-shell">
 
       <aside class="atl-sidebar">
         <div class="atl-sidebar-head">
-          <span class="atl-sidebar-title">Fiches de résumé</span>
+          <span class="atl-sidebar-title">Fiches de cours</span>
           <button class="btn-prim atl-sidebar-btn-creer"
                   onclick="ATELIER_FICHE.nouvelItem()">+ Créer</button>
         </div>
@@ -1477,7 +1484,7 @@
       <div class="atl-main">
         <div class="atl-toolbar">
           <span id="atl-fiche-toolbar-title"
-                style="font-size:14px;font-weight:500;flex:1">Atelier Fiche de résumé</span>
+                style="font-size:14px;font-weight:500;flex:1">Atelier Fiche de cours</span>
           <!-- v0.10.6 — Badge "modifié" (modifs non sauvées) -->
           <span id="atl-fiche-badge-modifie" class="atl-badge-modifie" style="display:none">modifié</span>
           <span id="atl-fiche-etat-badge" class="atome-etat-badge" style="display:none"></span>
@@ -1551,7 +1558,7 @@
           <!-- Zone iframe pour afficher le PDF compilé -->
           <iframe id="atl-fiche-pdf-iframe"
                   style="flex:1;width:100%;border:none;display:none"
-                  title="Aperçu PDF de la fiche de résumé"></iframe>
+                  title="Aperçu PDF de la fiche de cours"></iframe>
           <!-- Zone d'erreur (cachée par défaut) -->
           <div id="atl-fiche-rendu-erreur"
                style="display:none;padding:14px;font-size:12px;
@@ -1574,7 +1581,7 @@
             <div style="font-size:32px;opacity:.3">📄</div>
             <p style="margin-top:12px;font-size:13px">
               Cliquez sur <strong>Compiler le rendu</strong> pour
-              générer le PDF de la fiche de résumé.
+              générer le PDF de la fiche de cours.
             </p>
           </div>
         </div>
@@ -1818,7 +1825,7 @@
       <h2 style="font-size:15px;font-weight:500;margin-bottom:6px">Rendu par lot</h2>
       <p style="font-size:13px;color:var(--text-secondary)">
         Compile en série tous les atomes (notions, méthodes, exercices,
-        fiches de résumé, cartes d'automatisme) qui correspondent au filtre
+        fiches de cours, cartes d'automatisme) qui correspondent au filtre
         choisi. Chaque atome est compilé via
         <code>pdflatex</code>&nbsp;; le PDF est mis en cache, donc relancer
         un run où rien n'a changé est quasi-instantané.
@@ -1961,7 +1968,7 @@
       <h2 style="font-size:15px;font-weight:500;margin-bottom:6px">Recherche</h2>
       <p style="font-size:13px;color:var(--text-secondary)">
         Cherche dans tous les atomes (notions, méthodes, exercices, fiches
-        de résumé, cartes d'automatisme, cartes mentales), tous niveaux et séquences. La
+        de cours, cartes d'automatisme, cartes mentales), tous niveaux et séquences. La
         recherche porte sur le titre et l'intégralité du contenu (corps,
         sections, énoncés, corrigés, recto/verso…). Elle est
         <strong>sensible aux accents</strong> (« médiane » ne trouve pas
@@ -2697,7 +2704,7 @@
   <!-- ── Atelier Carte mentale (portée Séquence, v0.55.0) ───────────────────
        Une carte mentale par partie de séquence, tous modèles de référentiel.
        v0.56.1 — Harmonisé sur les autres ateliers (même structure que Fiche de
-       résumé et Carte d'automatisme, classe AtelierCarteMentale ← AtelierEditeur,
+       cours et Carte d'automatisme, classe AtelierCarteMentale ← AtelierEditeur,
        static/atelier_carte_mentale.js) : liste et filtre d'état à gauche, barre
        d'outils (modifié, état, Valider, Supprimer, Enregistrer), onglets Édition /
        Rendu PDF. -->
@@ -2991,6 +2998,105 @@
   </div><!-- /atl-encart -->
 
 
+  <!-- ── v0.62.1 — Atelier Objectif (portée Séquence ; classe AtelierObjectif ←
+       AtelierEditeur, static/atelier_objectif.js) : un élément par objectif (hors « Cours »),
+       sections Fiche de cours (+ notions utiles), Test court, Exercices MER ; facultatives,
+       obligatoires quand un référentiel traite l'objectif en mise en route. ── -->
+  <div id="atl-objectif" class="atl-panel" style="display:none">
+    <div class="atl-shell">
+
+      <aside class="atl-sidebar">
+        <div class="atl-sidebar-head">
+          <span class="atl-sidebar-title">Objectifs</span>
+        </div>
+        <div style="padding:4px 8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;
+                    border-bottom:1px solid var(--border);font-size:11px;color:var(--text-muted)">
+          <select id="atl-objectif-f-section" class="btn-sm" title="Sections"
+                  onchange="ATELIER_OBJECTIF.filtrerSection(this.value)"></select>
+        </div>
+        <div style="padding:4px 8px;display:flex;gap:4px;align-items:center;
+                    border-bottom:1px solid var(--border);font-size:11px;
+                    color:var(--text-muted)">
+          <span>État&nbsp;:</span>
+          <button class="exo-etat active" data-etat=""
+                  onclick="ATELIER_OBJECTIF.filtrerEtat(this, '')">Tous</button>
+          <button class="exo-etat" data-etat="en_cours"
+                  onclick="ATELIER_OBJECTIF.filtrerEtat(this, 'en_cours')">En cours</button>
+          <button class="exo-etat" data-etat="valide"
+                  onclick="ATELIER_OBJECTIF.filtrerEtat(this, 'valide')">Validé</button>
+        </div>
+        <div id="atl-objectif-list" class="atl-list"></div>
+      </aside>
+
+      <div class="atl-main">
+        <div class="atl-toolbar">
+          <span id="atl-objectif-toolbar-title"
+                style="font-size:14px;font-weight:500;flex:1">Atelier Objectif</span>
+          <span id="atl-objectif-badge-modifie" class="atl-badge-modifie" style="display:none">modifié</span>
+          <span id="atl-objectif-etat-badge" class="atome-etat-badge" style="display:none"></span>
+          <button class="btn-sm" id="atl-objectif-btn-valider"
+                  onclick="ATELIER_OBJECTIF.basculerValidation()" style="display:none"
+                  title="Valide (ou repasse en cours) la fiche de cours et le test court de l'objectif"></button>
+          <button class="btn-danger" id="atl-objectif-btn-suppr" style="display:none"></button>
+          <button class="btn-prim" id="atl-objectif-btn-save"
+                  onclick="ATELIER_OBJECTIF.sauvegarder()" style="display:none">Enregistrer</button>
+        </div>
+
+        <div class="atl-tabs" id="atl-objectif-tabs" style="display:none">
+          <button class="atl-tab active" id="atl-objectif-tab-btn-edition"
+                  onclick="ATELIER_OBJECTIF.basculerOnglet('edition')">Édition</button>
+          <button class="atl-tab" id="atl-objectif-tab-btn-rendu"
+                  onclick="ATELIER_OBJECTIF.basculerOnglet('rendu')">Rendu PDF</button>
+        </div>
+
+        <div id="atl-objectif-empty" class="atl-empty">
+          <div style="font-size:32px;opacity:.3">🎯</div>
+          <p>Sélectionner un objectif</p>
+          <p style="font-size:11px;color:var(--text-muted);margin-top:6px">
+            Fiche de cours (la méthode de l'objectif, avec ses notions utiles), test court,
+            exercices de la catégorie MER : facultatifs quand l'objectif reste dans sa séquence,
+            obligatoires quand un référentiel le traite en mise en route.
+          </p>
+        </div>
+
+        <div id="atl-objectif-form" style="display:none;padding:20px;overflow-y:auto;flex:1">
+          <div id="atl-objectif-info" style="font-size:13px;margin-bottom:10px"></div>
+          <div id="atl-objectif-sections"></div>
+          <div class="atl-legende-obligatoire">
+            Le contenu de la fiche de cours s'écrit dans l'éditeur de fiche de cours, les questions
+            du test court dans le module Évaluations. « Valider » valide la fiche de cours et le
+            test court ; les exercices MER se valident dans l'atelier Exercice.
+          </div>
+        </div><!-- /atl-objectif-form -->
+
+        <div id="atl-objectif-rendu" style="display:none;flex:1;flex-direction:column">
+          <div id="atl-objectif-rendu-toolbar"
+               style="padding:8px 12px;border-bottom:1px solid var(--border-light);display:flex;gap:8px;align-items:center;background:var(--bg-secondary)"></div>
+          <iframe id="atl-objectif-pdf-iframe" style="flex:1;width:100%;border:none;display:none"
+                  title="Aperçu PDF de l'objectif"></iframe>
+          <div id="atl-objectif-rendu-erreur"
+               style="display:none;padding:14px;font-size:12px;color:var(--err);background:var(--err-bg);
+                      border:1px solid var(--err);margin:8px;border-radius:4px"></div>
+          <div id="atl-objectif-rendu-loading" class="rendu-loading" style="display:none;flex:1">
+            <div class="rendu-spinner"></div>
+            <p>Compilation en cours…</p>
+          </div>
+          <div id="atl-objectif-rendu-placeholder"
+               style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+                      color:var(--text-muted);padding:30px;text-align:center">
+            <div style="font-size:32px;opacity:.3">📄</div>
+            <p style="margin-top:12px;font-size:13px">
+              Choisir le document (fiche de cours, test court, exercices de séance) puis
+              <strong>Compiler le rendu</strong>.
+            </p>
+          </div>
+        </div>
+
+      </div><!-- /atl-main -->
+    </div><!-- /atl-shell -->
+  </div><!-- /atl-objectif -->
+
+
   <!-- ── Atelier Référentiel (portée Niveau, v0.13.5.1) ── -->
   <div id="atl-referentiel" class="atl-panel" style="display:none">
     <div class="atl-shell">
@@ -3040,7 +3146,7 @@
             <select id="refu-c-gabarit" title="Modèle du référentiel"
                     onchange="this.dataset.manuel='1'; refuAnnulerCreation(); refuMajChoixModele()">
               <option value="cycle4">Notions et méthodes</option>
-              <option value="sixieme">Fiches de résumé par objectif</option></select>
+              <option value="sixieme">Fiches de cours par objectif</option></select>
             <!-- v0.59.0 (D4) — option « cartes d'automatisme » du modèle Fiches
                  (référentiel principal) : cartes rattachées aux objectifs,
                  comptées dans la validation ; choisie à la création. -->
@@ -3446,11 +3552,11 @@
     </div>
   </div><!-- /admin-images -->
 
-  <!-- ── v0.10.5.2 — Sous-onglet : Import des fiches de résumé ── -->
+  <!-- ── v0.10.5.2 — Sous-onglet : Import des fiches de cours ── -->
   <div id="admin-importfiches" style="display:none;padding:24px;max-width:860px">
     <div style="margin-bottom:20px">
       <h2 style="font-size:15px;font-weight:500;margin-bottom:6px">
-        Importer les fiches de résumé
+        Importer les fiches de cours
       </h2>
       <p style="font-size:13px;color:var(--text-secondary)">
         Sélectionnez un fichier <code>.tex</code> au format « Flashcards
@@ -3950,11 +4056,11 @@
         </div>
       </div>
       <div class="pref-cat" data-pref-cat="edition-fiches">
-        <div class="pref-cat-head" onclick="prefCatBasculer(this)">Fiches de résumé</div>
+        <div class="pref-cat-head" onclick="prefCatBasculer(this)">Fiches de cours</div>
         <div class="pref-cat-body">
       <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">
         Liste des libellés proposés dans le sélecteur « Titre » des zones
-        de fiche de résumé. Vous pouvez ajouter, modifier, supprimer ou
+        de fiche de cours. Vous pouvez ajouter, modifier, supprimer ou
         réordonner ces valeurs. La saisie libre dans l'atelier est
         toujours possible — les valeurs hors liste sont conservées dans
         les fiches mais ne sont pas proposées par défaut.
@@ -4006,7 +4112,7 @@
         </div>
         <div class="pref-asm-row">
           <label for="pref-asm-critA">A — Satisfaisant</label>
-          <textarea id="pref-asm-critA" rows="2">A complété les fiches de résumé.</textarea>
+          <textarea id="pref-asm-critA" rows="2">A complété les fiches de cours.</textarea>
         </div>
         <div class="pref-asm-row">
           <label for="pref-asm-critE">E — Très bon</label>
@@ -4377,6 +4483,7 @@
 <script src="/static/atelier_carte_automatisme.js"></script>
 <script src="/static/atelier_carte_mentale.js"></script>
 <script src="/static/atelier_encart.js"></script>
+<script src="/static/atelier_objectif.js"></script>  <!-- v0.62.1 -->
 <script src="/static/atelier_notion.js"></script>
 <script src="/static/atelier_methode.js"></script>
 <script src="/static/atelier_fiche.js"></script>
@@ -4485,7 +4592,7 @@
         <!-- v0.53.0 (MR2) — exercice de séance d'une mise en route (Mnn). -->
         <button class="serie-btn active-document" data-serie-document-creation style="display:none"
                 onclick="ATELIER_EXERCICE._validerChoixSerie('mise en route')">
-          MR — Mise en route (exercice de séance)
+          MR — Mise en route (MER : exercice de séance répétitif)
         </button>
       </div>
     </div>

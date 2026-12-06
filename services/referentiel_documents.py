@@ -9,7 +9,7 @@ Chaque référentiel a une liste de 9 entrées (une par type de document
 PDF qu'il pourra produire). Chacune porte :
   - un booléen `actif` (dans `options`) pour décider de la publication
   - des options spécifiques au type (séries d'exos incluses, version
-    des fiches résumé, etc.)
+    des fiches de cours, etc.)
 
 Cardinalité : 1 entrée par (referentiel_id, type_document). Tout ou
 rien sur les séquences et évaluations (l'enseignant n'arbitre pas
@@ -65,7 +65,7 @@ ORDRE_AFFICHAGE = {t: i + 1 for i, t in enumerate(TYPES_DOCUMENT)}
 ENUMS = {
     'inclure_fiches_resume_en_fin': ('non', 'completes', 'a_completer'),
     'version_fiches':               ('completes', 'a_completer'),
-    # v0.48.1 — Découpage du livret de fiches de résumé.
+    # v0.48.1 — Découpage du livret de fiches de cours.
     'decoupage_fiches':             ('annuel', 'par_sequence', 'les_deux'),
     'contenu':                      ('cours_seul', 'exercices_seul',
                                      'cours_et_exercices'),

@@ -1,10 +1,10 @@
 r"""
 services/livret_fiches.py — v0.13.6.5.2
 
-Génération du Livret de fiches de résumé d'un niveau.
+Génération du Livret de fiches de cours d'un niveau.
 
 Produit le source LaTeX d'un livret agrégeant **toutes les fiches de
-résumé d'un niveau**, organisé par thème → séquence.
+cours d'un niveau**, organisé par thème → séquence.
 
 API
 ---
@@ -103,7 +103,7 @@ def generer_livret_fiches(conn: sqlite3.Connection,
                             sequence: str | None = None,
                             tikz_libraries: list[str] | None = None,
                             tblr_libraries: list[str] | None = None) -> str:
-    """Génère le source .tex complet du livret de fiches de résumé.
+    """Génère le source .tex complet du livret de fiches de cours.
 
     Parameters
     ----------
@@ -177,7 +177,7 @@ def generer_livret_fiches(conn: sqlite3.Connection,
 
     # 3. Assemblage du .tex
     L: list[str] = []
-    L.append(r'%% Livret de fiches de résumé — généré pour rendu agrégé.')
+    L.append(r'%% Livret de fiches de cours — généré pour rendu agrégé.')
     L.append(f'%% Niveau : {niveau}')
     L.append(f'%% Version : {version_fiches}')
     L.append('')
@@ -283,7 +283,7 @@ def _page_de_garde(niveau: str, structure: list[dict],
     L = [r'\thispagestyle{empty}']
     L.append(r'\begin{center}')
     L.append(r'\vspace*{2em}')
-    L.append(r'{\Huge\bfseries Livret de fiches de résumé}\\[2em]')
+    L.append(r'{\Huge\bfseries Livret de fiches de cours}\\[2em]')
     L.append(r'{\Large Collège}\\[1em]')
     L.append(rf'{{\LARGE Classe de {libelle_niveau}}}\\[1em]')
     L.append(rf'{{\large \emph{{{sous_titre}}}}}\\[3em]')
@@ -317,7 +317,7 @@ def _entete_sequence(niveau: str, structure: list[dict], version_fiches: str,
     sous_titre = ('Version complète' if version_fiches == 'completes'
                   else 'À compléter')
     return [r'\thispagestyle{empty}', r'\begin{center}',
-            rf'{{\LARGE\bfseries Fiches de résumé}}\\[0.6em]',
+            rf'{{\LARGE\bfseries Fiches de cours}}\\[0.6em]',
             rf'{{\Large {_echapper(code)} -- {_echapper(nom)}}}\\[0.4em]',
             rf'{{\large Classe de {libelle_niveau} -- \emph{{{sous_titre}}}}}',
             r'\end{center}', r'\bigskip', '']

@@ -1,6 +1,6 @@
 """tests/test_v0_48_1_fiches_par_sequence.py — v0.48.1
 
-Livret de fiches de résumé découpé par séquence : option `decoupage_fiches`
+Livret de fiches de cours découpé par séquence : option `decoupage_fiches`
 (annuel / par séquence / les deux), cibles de compilation, génération filtrée
 sur une séquence (en-tête de séquence, pas de table des matières), exposition
 dans les documents associables de la progression.
@@ -51,7 +51,7 @@ def test_generation_filtree_sur_une_sequence(store_avec_paquet, atomes_simules):
     assert r"\tableofcontents" in annuel and "Livret de fiches" in annuel
     assert "FICHE[f_S02]" in s02 and "FICHE[f_S01]" not in s02
     assert r"\tableofcontents" not in s02 and "Deuxième séquence" in s02
-    assert "Fiches de résumé" in s02 and s02.count("{") == s02.count("}")
+    assert "Fiches de cours" in s02 and s02.count("{") == s02.count("}")
 
 
 @pytest.mark.parametrize("decoupage, attendu", [

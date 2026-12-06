@@ -1,6 +1,6 @@
 r"""services/series_fiches.py — v0.56.0
 
-Séries d'exercices du modèle « Fiches de résumé par objectif » (6e), décisions de
+Séries d'exercices du modèle « Fiches de cours par objectif » (6e), décisions de
 Laurent du 13 novembre 2026 (doc/redemarrage_v0_56_0.md) :
 
 1. SERIES — les séries F, A, E s'appellent « Entraînement », « Approfondissement »,

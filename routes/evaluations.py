@@ -149,6 +149,17 @@ def api_lister():
     store = _store()
     with store._conn() as conn:
         evals = svc.lister_evaluations(conn, niveau=niveau)
+        # v0.62.1 (OM3) — test court rattaché à un objectif (atelier Objectif) :
+        # étiquette de l'objectif, affichée dans la liste.
+        from services import objectifs_mer as _om
+        if _om.colonne_objectif_presente(conn):
+            liens = dict(conn.execute("SELECT id, objectif_id FROM evaluations WHERE "
+                                      "objectif_id IS NOT NULL").fetchall())
+            for ev in evals:
+                oid = liens.get(ev.get("id"))
+                if oid:
+                    o = _om.objectif(conn, oid)
+                    ev["objectif_rattache"] = o["etiquette"] if o else oid
     return jsonify({"evaluations": evals})
 
 

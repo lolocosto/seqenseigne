@@ -41,7 +41,8 @@ describe('MR2 : série MR dans l\'atelier d\'exercices', () => {
   it('MR est une série « documents » (bucket, libellé, correspondance)', () => {
     expect(EXO).toMatch(/MR: 'mise en route',\s*\/\/ v0\.53\.0/);
     expect(EXO).toMatch(/'mise en route':\s*'MR'/);
-    expect(EXO).toMatch(/MR:\s*\{ label: 'Exercices de séance \(MR\)'/);
+    // v0.62.1 — la série MR est la catégorie « Mise en route (MER) » de toutes les séquences.
+    expect(EXO).toMatch(/MR:\s*\{ label: 'Mise en route — MER \(MR\)'/);
     expect(EXO).toMatch(/AT: \[\],\s*\n\s*MR: \[\], Autres: \[\]/);
   });
 });

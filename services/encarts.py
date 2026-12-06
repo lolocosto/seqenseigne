@@ -32,7 +32,7 @@ décisions de doc/redemarrage_v0_61_0.md :
     anciennes colonnes (`position`, `exercice`, `exercice_id`) restent (trace
     de la migration) mais le livret ne les lit plus.
   - A2 Ancre — « après tel élément » du livret, désigné par l'IDENTIFIANT de
-    l'atome (activité ou exercice `ex_…`, fiche de résumé, carte mentale
+    l'atome (activité ou exercice `ex_…`, fiche de cours, carte mentale
     `cm_…`), pas par son numéro : elle résiste aux renumérotations. `''` =
     fin de l'objectif (défaut ; encart de partie : fin de la partie, avant la
     carte mentale) ; `debut` = juste après le bandeau de l'objectif (le titre
@@ -765,7 +765,7 @@ def ancres_disponibles(conn: sqlite3.Connection, niveau: str, sequence: str,
 
     def fiche(f):
         return {"ancre": f["id"], "genre": "fiche", "hors_livret": False,
-                "libelle": "Fiche de résumé" + (f" — {f.get('titre')}" if f.get("titre") else "")}
+                "libelle": "Fiche de cours" + (f" — {f.get('titre')}" if f.get("titre") else "")}
 
     if objectif_code:
         o = next((x for x in p["objectifs"] if x["code"] == objectif_code), None)

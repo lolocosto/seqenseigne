@@ -275,14 +275,14 @@ def _trace_exos_partie_par_type(conn: sqlite3.Connection,
 
 def _trace_fiches_de_partie(conn: sqlite3.Connection,
                                 partie_id: str) -> list[dict]:
-    """v0.15.2.12 — Fiches de résumé d'une PARTIE.
+    """v0.15.2.12 — Fiches de cours d'une PARTIE.
 
     Source : table `fiches_resume`, jointe sur les objectifs de la
     partie via `fiches_resume.objectif_id`. Conformément au retour de
     Laurent (mai 2026), les fiches sont émises sous l'objectif « Cours »
     de la partie (code 01/11/21), pas sous chaque objectif ordinaire.
 
-    Cela reflète l'usage métier : la fiche de résumé est un OUTIL
+    Cela reflète l'usage métier : la fiche de cours est un OUTIL
     d'apprentissage du cours dans son ensemble pour cette partie ; sa
     liaison BDD à un objectif ordinaire (`fiches_resume.objectif_id`)
     est un détail d'organisation interne.
@@ -336,7 +336,7 @@ def _trace_objectifs_de_partie(conn: sqlite3.Connection,
             'nb_seances': o['nb_seances'],
         }
         if o['code'] == code_cours:
-            # Objectif « Cours » : porte UNIQUEMENT les fiches de résumé
+            # Objectif « Cours » : porte UNIQUEMENT les fiches de cours
             # agrégées de toute la partie (pas de méthode/notion/exercice
             # spécifique).
             obj['fiches_resume'] = _trace_fiches_de_partie(conn, partie_id)
@@ -784,6 +784,9 @@ def verrouiller_complet(conn: sqlite3.Connection, ref_id: str,
     from services import referentiels_internes as ri
     par_atelier = ri.instantane_par_atelier(conn, ref_id)
     instantane = ri.ecrire_instantane(conn, ref_id) if par_atelier else None
+    # v0.62.1 (OM2) — objectifs traités en MER : codes figés avec l'instantané.
+    from services import objectifs_mer as _om
+    _om.figer(conn, ref_id)
 
     # 4. Génération trace
     # v0.15.3 — dossier renommé `_verrouille/` (anciennement `_fige/`).

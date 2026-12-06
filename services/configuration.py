@@ -167,7 +167,7 @@ CLES_DEFAUT = {
     'atelier_assemblage_criteres_connaitre': {
         'nom':       'Connaître le cours',
         'critere_F': 'A noté la trace écrite en classe.',
-        'critere_A': 'A complété les fiches de résumé.',
+        'critere_A': 'A complété les fiches de cours.',
         'critere_E': "Sait résumer le cours à l'oral.",
     },
 }
@@ -493,7 +493,7 @@ class Configuration:
         defauts = {
             'nom':       NOM_CONNAITRE,
             'critere_F': 'A noté la trace écrite en classe.',
-            'critere_A': 'A complété les fiches de résumé.',
+            'critere_A': 'A complété les fiches de cours.',
             'critere_E': "Sait résumer le cours à l'oral.",
         }
         val = self.get('atelier_assemblage_criteres_connaitre', None)

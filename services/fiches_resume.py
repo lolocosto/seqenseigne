@@ -1,6 +1,6 @@
 """services/fiches_resume.py — v0.10.5
 
-Gestion des fiches de résumé : CRUD, liaisons avec les objectifs Connaître,
+Gestion des fiches de cours : CRUD, liaisons avec les objectifs Connaître,
 helper d'aplatissement pour le bouton « Initialiser depuis... ».
 
 Modèle (rappel) :
@@ -19,7 +19,7 @@ import uuid
 
 
 class FicheErreur(Exception):
-    """Erreur domaine pour les opérations sur les fiches de résumé."""
+    """Erreur domaine pour les opérations sur les fiches de cours."""
     def __init__(self, message: str, code: str, **details):
         super().__init__(message)
         self.code = code
@@ -45,7 +45,7 @@ class ObjectifIntrouvable(FicheErreur):
 class ObjectifDejaLie(FicheErreur):
     def __init__(self, objectif_id):
         super().__init__(
-            f"Cet objectif a déjà une fiche de résumé.",
+            f"Cet objectif a déjà une fiche de cours.",
             "objectif_deja_lie", objectif_id=objectif_id,
         )
 

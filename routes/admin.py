@@ -706,12 +706,12 @@ def api_import_sqlite():
         return jsonify({"error": str(e)}), 500
 
 
-# ── v0.10.5.2 — Import des fiches de résumé depuis fichier .tex ─────────────
+# ── v0.10.5.2 — Import des fiches de cours depuis fichier .tex ─────────────
 
 
 @bp.route("/api/admin/fiches/import", methods=["POST"])
 def api_admin_fiches_import():
-    """Importe les fiches de résumé depuis un fichier .tex au format
+    """Importe les fiches de cours depuis un fichier .tex au format
     « Flashcards année complète » (cf. uploads de Laurent : 5e/4e/3e).
 
     Modalité : multipart/form-data avec :

@@ -47,6 +47,7 @@ BP_ATELIER = frozenset({
     "api_client",           # v0.51.16 — client de la boîte aux lettres par API
     "progression_rituels",  # v0.60.0 — rituels d'automatismes selon l'ordre saisi
     "encarts",              # v0.61.0 — atelier Encarts (atomes)
+    "objectifs_atelier",    # v0.62.1 — atelier Objectif, objectifs traités en MER
 })
 BP_STRUCTURE = frozenset({
     "referentiels", "referentiel_principal_externe",

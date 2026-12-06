@@ -4,7 +4,7 @@ Documents du gabarit « sixieme » (services/gabarits_documents.py), au style
 de l'équipe de 6e (module LaTeX `seqenseigne-style6e`) :
 
   - `generer_livret_sequence_6e` : livret de séquence ;
-  - `generer_fiches_cours_6e`    : fiches de cours (fiches de résumé en
+  - `generer_fiches_cours_6e`    : fiches de cours (fiches de cours par objectif en
                                    version complète) ;
   - `generer_corriges_6e`        : corrigés enseignant (le livret en version
                                    corrigée, remédiations comprises).
@@ -17,7 +17,7 @@ Rendu visé : les aperçus validés du lot S01 (`apercu_eleve.tex`,
       pour chaque objectif (hors objectif « Cours ») :
         \seqBandeauCapacite{S01-02}{intitulé}
         activités d'introduction           (seqActiviteSix)
-        fiche de résumé à compléter         (seqFicheResumeSix)
+        fiche de cours à compléter         (seqFicheResumeSix)
         exercices F, A, E                   (seqExoSix[O|A|E]) et remédiations
       v0.55.0 : carte mentale de la partie  (seqCarteMentaleSix, nouvelle page)
 
@@ -628,7 +628,7 @@ def niveau_court(conn, niveau: str) -> str:
 
 
 def macros_niveau(conn, niveau: str) -> list[str]:
-    r"""T1 (v0.52.4) — Le modèle « Fiches de résumé par objectif » ne dépend
+    r"""T1 (v0.52.4) — Le modèle « Fiches de cours par objectif » ne dépend
     pas du niveau : chaque document redéfinit \seqNiveauCourt et
     \seqNiveauExposant (module style6e v0.5, « 6e » par défaut) avec le nom
     court du niveau du référentiel. Rendu de la 6e inchangé."""
@@ -733,7 +733,7 @@ def generer_corriges_6e(conn: sqlite3.Connection, niveau: str, sequence: str | N
 def generer_fiches_cours_6e(conn: sqlite3.Connection, niveau: str,
                             sequence: str | None = None, options: dict | None = None,
                             tikz_libraries=None, tblr_libraries=None) -> str:
-    r"""Fiches de cours : les fiches de résumé en version complète
+    r"""Fiches de cours : les fiches de cours en version complète
     (\seqVersionComplete), d'une séquence ou de toutes."""
     corps: list[str] = []
     for code in _sequences_cible(conn, niveau, sequence):
@@ -743,7 +743,7 @@ def generer_fiches_cours_6e(conn: sqlite3.Connection, niveau: str,
                 corps.append(r"\clearpage")
             corps += lignes
     if not corps:
-        raise Livret6eErreur(f"Aucune fiche de résumé pour {niveau} {sequence or ''}.")
+        raise Livret6eErreur(f"Aucune fiche de cours pour {niveau} {sequence or ''}.")
     corps.insert(0, r"\seqVersionComplete")
     titre = f"Fiches de cours {niveau_court(conn, niveau)} — {sequence or 'annuel'}"
     return document(conn, niveau, titre, corps, False, tikz_libraries, tblr_libraries)

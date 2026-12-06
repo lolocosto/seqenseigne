@@ -97,7 +97,7 @@ describe('M1 : modèle choisi à la création, avec sa description', () => {
     ctx = (doc, modeles) => new Function('document', 'ATL_FILTRE_NIVEAU', 'atlModele', '_refuE', 'atlLibelleModele',
       code.slice(debut, fin) + '; return { refuModeleProposable, refuDescriptionModele, refuMajChoixModele, _refuBadgeModele };')(
       doc, 'N10', v => (modeles || []).find(m => m.valeur === v) || null, x => String(x == null ? '' : x),
-      v => v === 'sixieme' ? 'Fiches de résumé par objectif' : 'Notions et méthodes');
+      v => v === 'sixieme' ? 'Fiches de cours par objectif' : 'Notions et méthodes');
   });
 
   it('proposé pour un référentiel interne, principal ou de mises en route (v0.54.0), jamais externe', () => {
@@ -115,7 +115,7 @@ describe('M1 : modèle choisi à la création, avec sa description', () => {
                   'refu-c-modele-desc': { innerHTML: '' }, 'refu-c-source': { value: 'interne' },
                   'atl-ref-type': { value: 'principal' } };
     const doc = { getElementById: id => els[id] };
-    ctx(doc, [{ valeur: 'sixieme', libelle: 'Fiches de résumé par objectif', resume: 'Une fiche par objectif.',
+    ctx(doc, [{ valeur: 'sixieme', libelle: 'Fiches de cours par objectif', resume: 'Une fiche par objectif.',
                 documents: 'livret', series: 'TP, AC, AT, EV', completude: 'F et A, fiche' }]).refuMajChoixModele();
     expect(els['refu-c-modele-bloc'].style.display).toBe('');
     const h = els['refu-c-modele-desc'].innerHTML;
@@ -129,14 +129,14 @@ describe('M1 : modèle choisi à la création, avec sa description', () => {
 
   it('les libellés de la liste de création sont les noms des modèles', () => {
     expect(HTML).toMatch(/<option value="cycle4">Notions et méthodes<\/option>/);
-    expect(HTML).toMatch(/<option value="sixieme">Fiches de résumé par objectif<\/option>/);
+    expect(HTML).toMatch(/<option value="sixieme">Fiches de cours par objectif<\/option>/);
     expect(HTML).not.toMatch(/Documents : 6e/);
   });
 
   it('la liste des référentiels affiche le modèle des internes principaux', () => {
     const { _refuBadgeModele } = ctx(null);
     expect(_refuBadgeModele({ source: 'interne', type: 'principal', modele: 'sixieme' }))
-      .toMatch(/Fiches de résumé par objectif/);
+      .toMatch(/Fiches de cours par objectif/);
     expect(_refuBadgeModele({ source: 'externe', type: 'principal', modele: 'cycle4' })).toBe('');
   });
 });
@@ -187,7 +187,7 @@ describe('I2 : modèle de l\'atelier par niveau (static/gabarits_atelier.js)', (
     m.ATL_GABARITS.niveaux = { N09: 'cycle4', N10: 'sixieme' };
     expect(m.atlModeleFiches('N10')).toBe(true);
     expect(m.atlModeleFiches('N09')).toBe(false);
-    expect(m.atlLibelleModele('sixieme')).toBe('Fiches de résumé par objectif');
+    expect(m.atlLibelleModele('sixieme')).toBe('Fiches de cours par objectif');
   });
   it('chargé avant les ateliers', () => {
     expect(HTML.indexOf('/static/gabarits_atelier.js')).toBeGreaterThan(-1);
@@ -195,7 +195,7 @@ describe('I2 : modèle de l\'atelier par niveau (static/gabarits_atelier.js)', (
   });
 });
 
-describe('A5 : assemblage au modèle « Fiches de résumé par objectif »', () => {
+describe('A5 : assemblage au modèle « Fiches de cours par objectif »', () => {
   const ASM = src('atelier_seqniv_assemblage.js');
   it('objectif sans méthode : bouton « + Nouvel objectif », code du Cours réservé', () => {
     expect(ASM).toMatch(/nouvelObjectifSansMethode\(partieId\)/);
@@ -221,16 +221,17 @@ describe('Arbre « Référentiel » au modèle « Fiches » : pas de « Méthode
     + ' function atelRefAtomeLibHtml(a, l) { return l + " " + a.code; }'
     + ' function atelRefAtomeChipHtml(a) { return a.code; }'
     + ' function atelRefAtomeNotionHtml(n) { return "N " + n.titre; }'
+    + ' function atelRefLigneMerHtml() { return ""; }'   // v0.62.1 : ligne MER (testée à part)
     + '; return { atelRefObjectifHtml };')(selection);
   const o = { code: '02', nom: 'Obj', est_cours: false, methode: null, notions: [{ titre: 'n' }],
               fiche: null, exos_F: [], exos_A: [], exos_E: [] };
   it('modèle Fiches : la fiche (manquante) seulement, ni méthode ni notions', () => {
     const h = ctx({ gabarit_documents: 'sixieme' }).atelRefObjectifHtml(o);
     expect(h).not.toMatch(/Méthode \(manquante\)/);
-    expect(h).toMatch(/Fiche de résumé \(manquante\)/);
+    expect(h).toMatch(/Fiche de cours \(manquante\)/);
     expect(h).not.toMatch(/N n/);
     expect(ctx({ gabarit_documents: 'sixieme' }).atelRefObjectifHtml({ ...o, fiche: { code: 'FR01' } }))
-      .toMatch(/Fiche de résumé FR01/);
+      .toMatch(/Fiche de cours FR01/);
   });
   it('modèle Notions et méthodes : inchangé', () => {
     const h = ctx({ gabarit_documents: 'cycle4' }).atelRefObjectifHtml(o);

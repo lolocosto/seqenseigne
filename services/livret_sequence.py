@@ -22,7 +22,7 @@ S'inspire de livret_recap_cours.py et livret_recap_exos.py :
 
 Différences avec les livrets recap (annuels) :
 - Une seule séquence donc pas de structure thèmes×séquences.
-- Les fiches de résumé sont incluses (absentes du recap_cours).
+- Les fiches de cours sont incluses (absentes du recap_cours).
 - Les exos sont organisés par série, pas par partie/objectif (à la
   différence de ce qu'affiche l'atelier d'assemblage qui groupe par
   partie). Décision de cadrage v0.11.2 : pour le livret de séquence,
@@ -319,7 +319,7 @@ def _lire_methodes_de_sequence(conn: sqlite3.Connection,
 def _lire_fiches_de_sequence(conn: sqlite3.Connection,
                               niveau: str,
                               sequence: str) -> list[str]:
-    """Retourne les ids de fiches de résumé de la séquence, triées par
+    """Retourne les ids de fiches de cours de la séquence, triées par
     num_fiche. La FK objectif_id sur objectifs permet le filtrage
     par séquence, mais on s'appuie sur les colonnes dénormalisées
     fiches_resume.niveau / .sequence pour rester simple.
@@ -899,7 +899,7 @@ def generer_livret_sequence(conn: sqlite3.Connection,
                     _generer_corps_exercice_continu(
                         atome, inclure_remediation=True, conn=conn))
 
-    # Fiches de résumé
+    # Fiches de cours
     fiches_tex: list[tuple[str, str]] = []   # (titre, tex_corps)
     if opts["cours"]["inclure"] and opts["cours"]["fiches_resume"]["inclure"]:
         for fid in _lire_fiches_de_sequence(conn, niveau, sequence_code):
@@ -1271,12 +1271,12 @@ def generer_livret_sequence(conn: sqlite3.Connection,
         L.append(r"\seqAfficheCorrigesRemediation")
         L.append("")
 
-    # ── 8. Fiches de résumé en fin de livret (cleardoublepage pour découpe) ──
+    # ── 8. Fiches de cours en fin de livret (cleardoublepage pour découpe) ──
     if (opts["cours"]["inclure"]
             and opts["cours"]["fiches_resume"]["inclure"]
             and fiches_tex):
         L.append(r"\cleardoublepage")
-        L.append(r"%% Fiches de résumé — découpables individuellement.")
+        L.append(r"%% Fiches de cours — découpables individuellement.")
         for _, tex in fiches_tex:
             L.append(tex)
             L.append(r"\cleardoublepage")

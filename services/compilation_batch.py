@@ -276,7 +276,7 @@ def recenser_atomes(store, filtre: Filtre | None = None) -> list[Atome]:
                 data=e,
             ))
 
-    # Fiches de résumé (v0.18.0)
+    # Fiches de cours (v0.18.0)
     if not f.type or f.type == 'fiche':
         with store._conn() as conn:
             fiches = lister_fiches(

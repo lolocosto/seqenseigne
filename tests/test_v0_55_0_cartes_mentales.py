@@ -338,7 +338,7 @@ def test_resume_de_l_essai_a_blanc_signale_les_fiches_mises_a_jour_et_validees()
     r.compter(r.obj("S01", "S01-03", "y"), "fiche", "validée, non modifiée")
     r.fiches_cours["inchangée"] = 2
     texte = "\n".join(r.texte_resume())
-    assert "fiches de résumé (lots S) : mise à jour 1, validée, non modifiée 1" in texte
+    assert "fiches de cours (lots S) : mise à jour 1, validée, non modifiée 1" in texte
     assert "fiches de cours de partie (lots M) : inchangée 2" in texte
     assert "ATTENTION" in texte
 

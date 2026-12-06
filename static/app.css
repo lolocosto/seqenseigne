@@ -4990,3 +4990,20 @@ html[data-profil="classe"] [data-profils]:not([data-profils~="classe"]) {
 .imppub-dp-partie { border-top: 1px solid var(--border); padding: 6px 0; }
 .imppub-dp-partie ul { margin: 2px 0 2px 18px; padding: 0; }
 .imppub-dp-vide { color: var(--text-secondary); }
+
+/* ── v0.62.1 — Atelier Objectif ─────────────────────────────────────────── */
+.atl-obj-ligne { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0; font-size: 12px; }
+.atl-obj-aide { font-size: 11px; color: var(--text-muted); margin: 4px 0; }
+.atl-obj-sous-titre { font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-top: 8px; }
+.atl-obj-notions { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin: 4px 0; }
+.atl-obj-notion { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
+.atl-obj-vide { font-size: 11px; color: var(--text-muted); }
+.atl-obj-chip { font-size: 12px; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--border);
+                text-decoration: none; color: inherit; background: var(--bg-secondary); }
+.atl-obj-chip.atome-etat--valide { border-color: #2e7d32; }
+.atl-obj-statut { font-weight: 400; font-size: 11px; margin-left: 6px; }
+.atl-obj-statut--manque { color: #c0392b; }
+.atl-obj-statut--facultatif { color: var(--text-muted); }
+.atl-obj-mer { font-size: 11px; color: #6a1b9a; background: #f3e5f5; border-radius: 3px; padding: 1px 6px; margin-left: 6px; }
+.atl-ref-mer { font-size: 11px; display: inline-flex; gap: 4px; align-items: center; color: #6a1b9a; }
+.atl-ref-mer-manque { font-size: 11px; color: #c0392b; }

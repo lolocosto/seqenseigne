@@ -21,6 +21,26 @@ Versionnement : [Semantic Versioning](https://semver.org/lang/fr/)
 
 ---
 
+## Appli v0.62.1 — 2026-12-06 : objectifs traités en mise en route (un seul référentiel), atelier Objectif, « fiche de cours » (paquet inchangé)
+
+- Aucun changement du paquet LaTeX ; format d'échange inchangé (1.8).
+- Atelier atomique **« Objectif »** (portée Séquence) : fiche de cours (= méthode de
+  l'objectif, notions utiles), test court, exercices de mise en route ; sections facultatives,
+  obligatoires quand un référentiel traite l'objectif en MER ; valider fiche de cours et test
+  court ensemble, multisélection, rendu PDF (fiche de cours, test court A/B, exercices de
+  séance) avec cache.
+- **« Fiche de résumé » devient « fiche de cours »** dans toute l'interface, les messages et
+  les documents produits (noms internes inchangés).
+- Test court d'un objectif (`evaluations.objectif_id`, un par objectif) ; conversion des tests
+  courts de 6e (`outils/convertir_tests_courts_6e.py`, essai à blanc / `--apply`, sans perte,
+  idempotente ; tests courts du cycle 4 non touchés).
+- Catégorie d'exercices **« Mise en route (MER) »** (série MR) : « Copier en MER » (l'original
+  ne change pas), clé de lot `exercices_mer` ; document **« Exercices de séance »** (planche
+  de la 6e) d'un objectif ou des objectifs en MER d'un référentiel.
+- Éditeur du référentiel : case **« traité en MER »** par objectif (référentiel interne,
+  principal, modèle Fiches, non figé ; codes figés au verrouillage) ; règle de validation :
+  fiche de cours, test court et au moins un exercice MER par objectif traité en MER.
+
 ## Appli v0.62.0 — 2026-12-06 : format d'échange 1.8 (évaluations, cartes, dépendances) — premier pas du suivi de classe (paquet inchangé)
 
 - Aucun changement du paquet LaTeX.

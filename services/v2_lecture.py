@@ -626,7 +626,7 @@ def enrichir_pour_assemblage(conn, data: dict) -> dict:
 
       - `modele` : {gabarit, libelle} du référentiel de l'atelier du niveau
         (règle R1b) ;
-      - pour chaque objectif : `fiche` (fiche de résumé de l'objectif,
+      - pour chaque objectif : `fiche` (fiche de cours de l'objectif,
         `fiches_resume.objectif_id`, ou None) et `exos_documents` (séries
         EV, TP, AC, AT reliées par objectif_exos, même forme que
         `exos_par_serie`)."""

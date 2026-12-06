@@ -27,7 +27,7 @@ Ce que fait l'outil, pour le niveau demandé :
      nom du cycle suivi de « (archive) », thème de la séquence vivante :
      comme X02, X04, X10 de la migration) ; elle sert aux trois niveaux ;
   3. les atomes du niveau rangés sous ces codes (notions, méthodes,
-     exercices, fiches de résumé, cartes d'automatisme, cartes mentales)
+     exercices, fiches de cours, cartes d'automatisme, cartes mentales)
      passent sous le code d'archive ; la colonne `fichier` ne change pas
      (les fichiers LaTeX ne sont pas renommés et un nouveau scan ne recrée
      rien : le scanner n'ajoute que les fichiers absents de la base) ;

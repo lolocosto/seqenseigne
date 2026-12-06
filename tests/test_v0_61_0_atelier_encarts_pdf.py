@@ -188,7 +188,7 @@ def test_atelier_cree_place_apres_l_element_choisi_et_rend_l_encart(base4e_imp):
     ancres = cl.get(f"/api/encarts/{e['id']}/ancres").get_json()["ancres"]
     libs = [a["libelle"] for a in ancres]
     assert libs[0].startswith("Début de l'objectif") and libs[-1].startswith("Fin de l'objectif")
-    assert any(lib.startswith("Fiche de résumé") for lib in libs)
+    assert any(lib.startswith("Fiche de cours") for lib in libs)
     f02 = next(a for a in ancres if a["ancre"] == ids["ex"][("F", 2)])
     assert f02["libelle"].startswith("Exercice 3 (EN02)")             # F01 + sa remédiation
     r = cl.patch(f"/api/encarts/{e['id']}", json={

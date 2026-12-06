@@ -1,6 +1,6 @@
 """routes/fiches_resume.py — v0.10.5
 
-Endpoints REST pour les fiches de résumé.
+Endpoints REST pour les fiches de cours.
 
 CRUD :
   GET    /api/fiches-resume?niveau=N10&sequence=S01     — lister

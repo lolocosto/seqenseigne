@@ -1,6 +1,6 @@
 r"""services/mises_en_route_6e.py — v0.53.0, v0.53.1, v0.53.2
 
-Mises en route de 6e au modèle « Fiches de résumé par objectif » (gabarit
+Mises en route de 6e au modèle « Fiches de cours par objectif » (gabarit
 `sixieme`) : séquences M01 à M07 de `outils/ref6e_v2.md` (« Mises en route
 (M2026_N09) »), cahier des charges § 4.
 
@@ -32,7 +32,7 @@ Décisions (doc/redemarrage_v0_53_0.md, audit SP/livraison_v0530/audit_mer.md) :
     par exercice de séance, numéroté dans l'ordre des séances (MR01 = séance
     1), relié à l'objectif visé (objectif_exos, série MR). Série
     « documents » : dans aucun livret.
-  - MR3 Fiche de cours de séquence : une fiche de résumé sans objectif
+  - MR3 Fiche de cours de séquence : une fiche de cours sans objectif
     (fiches_resume.objectif_id NULL) de la séquence Mnn, la première par
     numéro. Version élève « à compléter », version complète par
     `\seqVersionComplete`, comme les fiches du principal.
@@ -64,7 +64,7 @@ doc/redemarrage_v0_53_1.md) :
   - P1 — Libellé d'une partie : colonne `sequence_parties.libelle`
     (`migrer`, idempotente ; '' par défaut, rien ne change ailleurs),
     remplie par l'import (`parties[].titre` du lot).
-  - MR3 révisé (P2) — Une fiche de cours **par partie** : fiche de résumé
+  - MR3 révisé (P2) — Une fiche de cours **par partie** : fiche de cours
     sans objectif de la séquence, attachée (`objectif_fiches`, comme la
     fiche de cours du principal l'est au « Cours ») aux objectifs de sa
     partie. Une fiche sans objectif attachée à aucun objectif est une

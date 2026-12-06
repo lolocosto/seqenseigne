@@ -1549,7 +1549,7 @@ class SqliteStore:
         except Exception:
             pass
 
-        # ── v0.51.19 — Fiches de résumé : zones d'exemple par zone de texte,
+        # ── v0.51.19 — Fiches de cours : zones d'exemple par zone de texte,
         #    zone « Exemples » de fin de page optionnelle ─────────────────────
         try:
             from services import fiches_resume as _fr
@@ -1674,6 +1674,16 @@ class SqliteStore:
             conn.commit()
         except Exception as _e:                       # pragma: no cover
             print(f"  [v0.62.0] migration impossible : {_e}")
+        # ── v0.62.1 — objectifs traités en MER : test court d'un objectif
+        #    (colonne vide), table des objectifs en MER par référentiel (vide) ;
+        #    aucune donnée ne change (conversion des tests courts de 6e : outil
+        #    outils/convertir_tests_courts_6e.py, essai à blanc puis --apply) ─
+        try:
+            from services import objectifs_mer as _om
+            _om.migrer(conn)
+            conn.commit()
+        except Exception as _e:                       # pragma: no cover
+            print(f"  [v0.62.1] migration impossible : {_e}")
         # ── v0.61.0 (A4) — Encarts devenus des atomes : colonnes `etat_code`
         #    et `ancre`, positions traduites en ancres (même place dans le
         #    livret, état de la séquence, mtime inchangé). En dernier : la

@@ -61,7 +61,7 @@ TABLES_ATOMES = {
     'exercice': 'exercices',
     'notion':   'notions',
     'methode':  'methodes',
-    # v0.11.1 — Fiche de résumé. Le titre de la fiche est saisi librement
+    # v0.11.1 — Fiche de cours. Le titre de la fiche est saisi librement
     # (pas de machinerie .dbtex contrairement aux \boiteTitreFlashcard du
     # livret annuel) et chaque section devient un \begin{boiteContenuFlashcard}
     # avec son propre titre. Cf. generer_corps_fiche.
@@ -257,7 +257,7 @@ def charger_atome(conn: sqlite3.Connection, type_atome: str, atome_id: str) -> A
             sections=_charger_sections(conn, 'methode', row[0]),
         )
 
-    # v0.11.1 — fiche de résumé.
+    # v0.11.1 — fiche de cours.
     # NB : en BDD, entite_type='fiche_resume' (et non 'fiche'). C'est volontaire :
     # côté API on reste cohérent avec le singleton du dispatcher TABLES_ATOMES
     # ('fiche'), mais côté table atome_sections on respecte le nom historique
@@ -1244,7 +1244,7 @@ def _compresser_lignes_vides_corps(texte: str) -> str:
 
 
 def generer_corps_fiche(atome: Atome) -> str:
-    r"""v0.11.1 — Produit le corps LaTeX pour une fiche de résumé isolée.
+    r"""v0.11.1 — Produit le corps LaTeX pour une fiche de cours isolée.
 
     Structure :
       \seqTitreSection{<titre de la fiche>}
@@ -1604,7 +1604,7 @@ def generer_tex_par_type(conn: sqlite3.Connection,
             tikz_libraries=tikz_libraries, tblr_libraries=tblr_libraries)
         if tex6 is not None:
             return tex6
-    # v0.53.0 (B2) — Fiche de résumé (ou fiche de cours de mise en route) au
+    # v0.53.0 (B2) — Fiche de cours (ou fiche de cours de mise en route) au
     # modèle « Fiches » : rendu de l'équipe de 6e (seqFicheResumeSix), comme
     # les fiches de cours du catalogue. Cycle 4 : None, même .tex qu'avant.
     if type_atome == 'fiche':

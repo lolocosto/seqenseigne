@@ -64,6 +64,7 @@ TABLES_ATELIER = (
     "archivages_structure",          # v0.59.0 : marque d'archivage de la structure de 2025
     "progression_rituels",           # v0.60.0 : ordre des parties saisi (rituels, atelier)
     "partie_dependances",            # v0.62.0 : dépendances entre parties d'un niveau
+    "referentiel_objectifs_mer",     # v0.62.1 : objectifs traités en MER par un référentiel
     # Mise en forme LaTeX (tables créées par l'import du paquet)
     "paquet_definitions", "paquet_requirepackage",
     # Échanges propres à l'atelier

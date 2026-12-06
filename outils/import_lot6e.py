@@ -28,7 +28,7 @@ Ce que fait l'outil (cadrage v0.52.0, `doc/redemarrage_v0_52_0.md`) :
   3. **Import N09** — séquence-niveau, parties, objectifs (dont l'objectif
      « Cours » de chaque partie), exercices F/A/E avec remédiations,
      activités d'introduction (série approche AE, rattachées à la partie
-     et, depuis v0.52.2, à leur objectif), fiches de résumé (une par
+     et, depuis v0.52.2, à leur objectif), fiches de cours (une par
      objectif, sections), liens objectif ↔ exercice et objectif ↔ fiche,
      figures copiées dans `images\`. Tout est créé « en cours ».
   4. **Documents (v0.52.2, en base)** — travaux personnels, activités
@@ -204,6 +204,12 @@ Ce que fait l'outil (cadrage v0.52.0, `doc/redemarrage_v0_52_0.md`) :
      (`outils/archiver_structure_niveau.py --niveau N12 --apply`). Les cartes
      réactivées doivent exister en base : importer les lots de 6e, 5e et 4e
      avant ceux de 3e.
+ 19. **v0.62.1 — catégorie « Mise en route (MER) »** (`doc/redemarrage_v0_62_1.md`,
+     OM5) : clé facultative `exercices_mer` du lot, liste d'exercices répétitifs
+     (même forme qu'un document TP : `titre`, `latex`, `corrige`, `variables`,
+     `objectifs`, marqueurs, `origine`) ; série MR de la séquence, numéros MR01…
+     dans l'ordre du lot, liens de série MR vers les objectifs listés. Pour les
+     objectifs qu'un référentiel traite en mise en route (atelier Objectif).
 
 Idempotence : objectifs repérés par (niveau, séquence, code), exercices et
 documents par (niveau, séquence, série, num), fiches par leur objectif,
@@ -263,9 +269,17 @@ SUFFIXE_ARCHIVE = " (archive)"
 SERIE_TEXTE = {"F": "fondamental", "A": "avancé", "E": "exploration", "AE": "approche",
                **SERIES_DOCUMENTS}                      # v0.52.2 : EV, TP, AC, AT
 # v0.52.2 — Documents du lot rangés dans les séries « documents ».
+# v0.62.1 (OM5) — clé `exercices_mer` : exercices de la catégorie « Mise en route
+# (MER) » (série MR) d'une séquence principale, numérotés MR01… dans l'ordre du lot,
+# reliés aux objectifs listés dans `objectifs` (lien de série MR) ; mêmes clés qu'un
+# document : titre, latex, corrige, variables (paramétrés), objectifs, marqueurs,
+# origine. Hors de tout livret ; imprimés avec la mise en forme « Exercices de séance »
+# (atelier Objectif, référentiel). Les lots de mises en route Mnn gardent leur outil
+# (import_lot6e_mer.py).
 DOCUMENTS_LOT = (("travaux_personnels", "TP", "travail personnel"),
                  ("activites_complementaires", "AC", "activité complémentaire"),
-                 ("seances_atelier", "AT", "séance d'atelier"))
+                 ("seances_atelier", "AT", "séance d'atelier"),
+                 ("exercices_mer", "MR", "exercice MER"))
 # v0.59.0 (D2) — niveaux dont les lots s'importent au modèle Fiches : cycle,
 # référentiel transcrit, dossier des lots par défaut. Les fonctions lisent les
 # globaux NIVEAU, CYCLE, REFERENTIEL, LOTS_DEFAUT, posés par `niveau_actif`.
@@ -393,7 +407,7 @@ def _accolade(texte: str, debut: int) -> tuple[str, int]:
 
 
 def sections_fiche(latex: str) -> list[dict]:
-    r"""Découpe une fiche de résumé du lot en sections de l'atelier Fiche.
+    r"""Découpe une fiche de cours du lot en sections de l'atelier Fiche.
 
     Chaque `\seqSectionFicheSix{titre}` ouvre une section (titre = argument,
     un seul item = le texte qui suit) ; le texte placé avant la première
@@ -502,7 +516,7 @@ class Rapport:
         self.anomalies.append(texte)
 
     def resume_fiches(self) -> "OrderedDict[str, int]":
-        """v0.55.0 — fiches de résumé de toutes les séquences, par état
+        """v0.55.0 — fiches de cours de toutes les séquences, par état
         (compteurs « fiche » des objectifs, lots S et M)."""
         tot: "OrderedDict[str, int]" = OrderedDict()
         for s in self.sequences.values():
@@ -514,13 +528,13 @@ class Rapport:
         return tot
 
     def texte_resume(self) -> list[str]:
-        """v0.55.0 — Résumé des fiches de résumé et des cartes mentales, en
+        """v0.55.0 — Résumé des fiches de cours et des cartes mentales, en
         tête de lecture de l'essai à blanc : les fiches non validées sont mises
         à jour d'après le lot, les fiches validées dans l'atelier ne le sont
         jamais (signalées)."""
-        L = ["== Fiches de résumé et cartes mentales (v0.55.0) =="]
+        L = ["== Fiches de cours et cartes mentales (v0.55.0) =="]
         f = self.resume_fiches()
-        L.append("  fiches de résumé (lots S) : "
+        L.append("  fiches de cours (lots S) : "
                  + (", ".join(f"{e} {n}" for e, n in f.items()) or "aucune"))
         L.append("  fiches de cours de partie (lots M) : "
                  + (", ".join(f"{e} {n}" for e, n in self.fiches_cours.items()) or "aucune"))
@@ -891,7 +905,7 @@ def archiver_cycle3(conn, rapport: Rapport, racine: Path = RACINE_APPLI) -> None
             ("exercices", "sequence", "exercices"),
             ("notions", "sequence", "notions"),
             ("methodes", "sequence", "méthodes"),
-            ("fiches_resume", "sequence", "fiches de résumé"),
+            ("fiches_resume", "sequence", "fiches de cours"),
             ("cartes_automatisme", "sequence", "cartes d'automatisme")):
         if not _table(conn, table):
             continue
@@ -1453,7 +1467,7 @@ def importer_lot(conn, lot: dict, ref: dict, rapport: Rapport) -> set:
             if etat_f == "validée, non modifiée":
                 rapport.anomalie(f"{code} : fiche validée dans l'atelier, non modifiée")
         else:
-            rapport.anomalie(f"{code} : pas de fiche de résumé dans le lot")
+            rapport.anomalie(f"{code} : pas de fiche de cours dans le lot")
     for numero, ids in approche.items():
         if ids:
             n = _ordonner(conn, "partie_exos_revision_approche",
@@ -1739,7 +1753,7 @@ def importer_encarts(conn, lot: dict, sn_id: str, parties: dict, objectifs: dict
                 r = conn.execute("SELECT id FROM fiches_resume WHERE objectif_id = ? "
                                  "ORDER BY num_fiche, id LIMIT 1", (objectif_id,)).fetchone()
                 if r is None:
-                    return None, "", "l'objectif n'a pas de fiche de résumé"
+                    return None, "", "l'objectif n'a pas de fiche de cours"
                 return r["id"], "", None
             p, _ = _place_livret(partie_id, None)
             if not p or not p.get("fiches"):
@@ -2413,7 +2427,7 @@ def importer_documents(conn, lot: dict, objectifs_ids: dict, rapport: Rapport) -
                                               "origine": src.get("origine", "")})
     n = _lier_objectifs(conn, liens)
     if n:
-        rapport.seq(seq)["lignes"].append(f"documents TP/AC/AT : {n} lien(s) objectif créé(s)")
+        rapport.seq(seq)["lignes"].append(f"documents TP/AC/AT/MR : {n} lien(s) objectif créé(s)")
     return figures
 
 

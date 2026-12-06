@@ -24,7 +24,7 @@ function extraire(debut, fin) {
 
 const APERCU = {
   niveau: 'N11', type_ref: 'principal', libelle_type: 'Référentiel principal',
-  gabarit: 'sixieme', libelle_modele: 'Fiches de résumé par objectif',
+  gabarit: 'sixieme', libelle_modele: 'Fiches de cours par objectif',
   nb_sequences: 1, nb_parties: 1, nb_objectifs: 2, nb_objectifs_cours: 1, nb_seances: 0,
   nb_sequences_validees: 0, atomes_non_valides: 10, atomes_total: 10,
   nb_evaluations: 0, evaluations_non_valides: 0, sequences: [], documents: [],

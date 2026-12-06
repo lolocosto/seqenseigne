@@ -1,6 +1,6 @@
 r"""services/cartes_mentales.py — v0.55.0
 
-Cartes mentales de partie (modèle « Fiches de résumé par objectif »),
+Cartes mentales de partie (modèle « Fiches de cours par objectif »),
 demande de Laurent du 12 novembre 2026 : une carte mentale par partie de
 séquence principale, à compléter dans le livret élève, complète dans le
 livret corrigé, compilable seule (onglet « Rendu PDF », « Tout compiler »).
@@ -15,7 +15,7 @@ Décisions (doc/redemarrage_v0_55_0.md) :
     de `\seqVersionACompleter` / `\seqVersionComplete`), état d'édition
     (`en_cours` / `valide`, comme les atomes), `mtime` (péremption des
     documents publiés) et `niveau`, `sequence` dénormalisés (requêtes par
-    séquence, comme `fiches_resume`). Pas une fiche de résumé d'un autre type :
+    séquence, comme `fiches_resume`). Pas une fiche de cours d'un autre type :
     tout ce qui énumère les fiches (livret, fiches de cours, plan de travail,
     synthèse Pronote, format d'échange, contrôle « fiche exigée ») aurait dû
     l'écarter.

@@ -274,7 +274,8 @@ describe('v0.56.3 — 4. lien direct, Recherche, lien depuis l\'atelier Séquenc
     const app = lire('static/app.js');
     const dl = app.slice(app.indexOf('function _appliquerDeeplink'), app.indexOf('async function chargerAnnees'));
     // v0.61.0 : l'atelier Encarts s'ajoute à la liste (« 'encart' » après la carte mentale).
-    expect(dl).toMatch(/'carte_automatisme', 'carte_mentale'(, 'encart')?\]/);
+    // v0.62.1 — l'atelier Objectif s'ajoute à la liste (même mécanisme).
+    expect(dl).toMatch(/'carte_automatisme', 'carte_mentale'(, 'encart')?(,\s*'objectif'\];)?/);
     expect(dl).toMatch(/'carte_mentale':\s+'ATELIER_CARTE_MENTALE'/);
     expect(app).toMatch(/carte_mentale: \{sw: 'carte_mentale', oo: 'ATELIER_CARTE_MENTALE'\}/);
   });

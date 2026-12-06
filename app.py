@@ -98,6 +98,7 @@ from routes.api_boite import bp as bp_api_boite  # v0.51.16
 from routes.api_client import bp as bp_api_client  # v0.51.16
 from routes.progression_rituels import bp as bp_progression_rituels  # v0.60.0
 from routes.encarts import bp as bp_encarts  # v0.61.0
+from routes.objectifs_atelier import bp as bp_objectifs_atelier  # v0.62.1
 
 def create_app(data_dir: Path | None = None, profil: str | None = None) -> Flask:
     """
@@ -165,7 +166,8 @@ def create_app(data_dir: Path | None = None, profil: str | None = None) -> Flask
                bp_bascule,  # v0.51.12
                bp_api_boite, bp_api_client,  # v0.51.16
                bp_progression_rituels,  # v0.60.0
-               bp_encarts):  # v0.61.0
+               bp_encarts,  # v0.61.0
+               bp_objectifs_atelier):  # v0.62.1
         # v0.51.0 — Un blueprint étranger au profil n'est pas enregistré.
         if profils.blueprint_enregistre(bp.name, profil):
             app.register_blueprint(bp)

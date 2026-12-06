@@ -45,7 +45,7 @@ NIVEAUX: dict[str, dict] = {
         "libelle_court": "A",
         "points":     16,
         "couleur":    "vert",
-        "description": "Précédent + série avancée réalisée / fiches de résumé remplies.",
+        "description": "Précédent + série avancée réalisée / fiches de cours remplies.",
         "ordre":      3,
     },
     "4": {

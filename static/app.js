@@ -312,7 +312,8 @@ function _appliquerDeeplink() {
   // v0.56.3 — carte_mentale (atome = numéro de la partie dans la séquence).
   // v0.61.0 — encart (atome = identifiant de l'encart).
   const types_supportes = ['exercice', 'notion', 'methode', 'fiche',
-                           'carte_automatisme', 'carte_mentale', 'encart'];
+                           'carte_automatisme', 'carte_mentale', 'encart',
+                           'objectif'];                       // v0.62.1
   if (!types_supportes.includes(atelier)) {
     console.warn('[deeplink] atelier inconnu :', atelier);
     return;
@@ -362,6 +363,7 @@ function _appliquerDeeplink() {
     'carte_automatisme': 'ATELIER_CARTE',
     'carte_mentale':     'ATELIER_CARTE_MENTALE',   // v0.56.3
     'encart':            'ATELIER_ENCART',          // v0.61.0
+    'objectif':          'ATELIER_OBJECTIF',        // v0.62.1
   };
   setTimeout(() => {
     if (typeof atelSwitch === 'function') {
@@ -2197,6 +2199,7 @@ document.addEventListener('keydown', (ev) => {
     'carte_automatisme': 'ATELIER_CARTE',
     'carte_mentale':     'ATELIER_CARTE_MENTALE',   // v0.56.1
     'encart':            'ATELIER_ENCART',          // v0.61.0
+    'objectif':          'ATELIER_OBJECTIF',        // v0.62.1
     'evaluation':        'ATELIER_EVALUATION',
   };
   const panel = (typeof atelTrouverPanelVisible === 'function')
@@ -2283,7 +2286,7 @@ function renderCmpObj01(obj) {
       ${obj.fin_cycle ? '<span style="font-size:10px;background:#fef3c7;color:#7c4a0b;padding:1px 6px;border-radius:10px">fin de cycle</span>' : ''}
     </div>
     <div style="font-size:11px;color:var(--text-secondary)">
-      Cours, notions et méthodes — évalué via les fiches de résumé et l'oral.
+      Cours, notions et méthodes — évalué via les fiches de cours et l'oral.
     </div>
     ${obj.maitrise ? `
     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
@@ -2700,6 +2703,8 @@ function initAtelierSplitters() {
     { shell: '#atl-carte_mentale .atl-shell', cle: 'split:atl-cm:aside' },
     // v0.61.0 — Atelier Encarts : même poignée que les autres ateliers d'atomes.
     { shell: '#atl-encart .atl-shell', cle: 'split:atl-encart:aside' },
+    // v0.62.1 — Atelier Objectif : même poignée.
+    { shell: '#atl-objectif .atl-shell', cle: 'split:atl-objectif:aside' },
     // v0.59.3 — Atelier Référentiel (portée Niveau, demande de Laurent du
     // 17 novembre, 22 h 15) : la poignée annoncée en v0.13.5.1 n'avait jamais
     // été posée. Même mécanisme, largeur mémorisée de la même façon.
@@ -2742,6 +2747,16 @@ function initAtelierSplitters() {
       ratioMaxPct: 75,
     });
   }
+  // v0.62.1 — Atelier Objectif : même poignée édition ↔ rendu.
+  const objMain = $('#atl-objectif .atl-main');
+  if (objMain && typeof atelierInstallerSplitterGrid === 'function') {
+    atelierInstallerSplitterGrid({
+      conteneur:   objMain,
+      cleStockage: 'split:atl-objectif:formrendu',
+      ratioMinPct: 25,
+      ratioMaxPct: 75,
+    });
+  }
 }
 
 // Appel après init() — les ateliers sont déjà dans le DOM (pas de fetch).
@@ -2751,7 +2766,7 @@ setTimeout(initAtelierSplitters, 0);
 // ── v0.10 : Portées d'ateliers ───────────────────────────────────────────
 //
 // Les ateliers sont organisés en 4 portées :
-//   - sequence : Notion, Méthode, Exercice, Séquence, Fiche de résumé
+//   - sequence : Notion, Méthode, Exercice, Séquence, Fiche de cours
 //                → sélecteurs : niveau + séquence
 //   - niveau   : Récap cours, Récap exos, Plans de travail
 //                → sélecteur : niveau
@@ -2769,7 +2784,8 @@ setTimeout(initAtelierSplitters, 0);
 const ATL_PORTEES = {
   sequence: {
     label: 'Séquence',
-    ateliers: ['exercice', 'notion', 'methode', 'fiche', 'carte_automatisme', 'carte_mentale',
+    ateliers: ['exercice', 'notion', 'methode', 'objectif',               // v0.62.1
+               'fiche', 'carte_automatisme', 'carte_mentale',
                'encart',                                                 // v0.61.0
                'livret'],                                                // v0.55.0
     selecteurs: ['niveau', 'sequence'],
@@ -3350,6 +3366,7 @@ const ATL_INITS = {
   carte_automatisme: 'atelCarteCharger',    // v0.13.6.1
   carte_mentale:     'atelCarteMentaleInit', // v0.55.0
   encart:            'atelEncartInit',       // v0.61.0
+  objectif:          'atelObjectifInit',     // v0.62.1
   // v0.13.6.17 — notion/methode/exercice ont besoin de se recharger à
   // la bascule pour refléter le filtre niveau/sequence courant (depuis
   // que le hook atelier_filtres_hook ne recharge plus tous les ateliers
@@ -5238,7 +5255,7 @@ const _RECH_LABEL_TYPE = {
   notion:   'Notions',
   methode:  'Méthodes',
   exercice: 'Exercices',
-  fiche:    'Fiches de résumé',
+  fiche:    'Fiches de cours',
   carte:    "Cartes d'automatisme",
   carte_mentale: 'Cartes mentales',   // v0.56.3
   encart:   'Encarts',                // v0.61.1 (R1)
@@ -5811,6 +5828,7 @@ const _OUVRIR_ATELIER_MAPPING = {
   carte:    {sw: 'carte_automatisme', oo: 'ATELIER_CARTE'},
   carte_mentale: {sw: 'carte_mentale', oo: 'ATELIER_CARTE_MENTALE'},   // v0.56.3
   encart:        {sw: 'encart',        oo: 'ATELIER_ENCART'},          // v0.61.0
+  objectif:      {sw: 'objectif',      oo: 'ATELIER_OBJECTIF'},        // v0.62.1
 };
 
 function compilBatchOuvrirAtelier(type, id, niveau, sequence) {
@@ -5933,7 +5951,7 @@ window.atelMethodeBasculerValidationCb = function () {
 // ════════════════════════════════════════════════════════════════════════════
 //
 // Gère la liste paramétrable des titres de zone proposés dans l'atelier
-// Fiche de résumé. CRUD via /api/preferences/titre_zone_fiche.
+// Fiche de cours. CRUD via /api/preferences/titre_zone_fiche.
 //
 // La liste est rendue dans le DOM avec, pour chaque ligne :
 //   - le libellé éditable inline (input type=text)
@@ -6274,7 +6292,7 @@ async function prefMerDeplacer(itemId, delta) {
 
 
 // ════════════════════════════════════════════════════════════════════════════
-// v0.10.5.2 — Admin : Import des fiches de résumé depuis fichier .tex
+// v0.10.5.2 — Admin : Import des fiches de cours depuis fichier .tex
 // ════════════════════════════════════════════════════════════════════════════
 
 function adminImportFichesInit() {

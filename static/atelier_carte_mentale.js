@@ -2,7 +2,7 @@
  * static/atelier_carte_mentale.js — v0.56.2
  *
  * Atelier « Carte mentale » (portée Séquence) : une carte mentale par partie de
- * séquence, pour les deux modèles de référentiel (Fiches de résumé par objectif et
+ * séquence, pour les deux modèles de référentiel (Fiches de cours par objectif et
  * Notions et méthodes).
  *
  * v0.56.1 — HARMONISATION (demande de Laurent du 13 novembre 2026) : l'atelier est

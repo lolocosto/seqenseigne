@@ -337,6 +337,7 @@ class AtelierEvaluation extends AtelierAssemblage {
         ${numero}
         <span class="atl-item-titre" style="flex:1;min-width:0;overflow:hidden;
               text-overflow:ellipsis;white-space:nowrap">${this._esc(titre)}</span>
+        ${AtelierEvaluation.etiquetteObjectif(ev)}
         ${badge}
       </div>`;
     }).join('');
@@ -1426,7 +1427,7 @@ class AtelierEvaluation extends AtelierAssemblage {
   // nom — cf. bas de fichier). `voirLatex` est conservé ci-dessous car il
   // n'existe pas dans la base (ouvre la modale LaTeX commune).
 
-  // v0.52.2 — Évaluation par compétence (modèle « Fiches de résumé par
+  // v0.52.2 — Évaluation par compétence (modèle « Fiches de cours par
   // objectif », v0.52.4 : modèle du niveau et non plus « N09 ») : sujet A
   // ou B, version élève ou corrigée (sélecteurs ajoutés à la barre du rendu).
   _assurerToolbarRendu() {
@@ -1521,6 +1522,14 @@ class AtelierEvaluation extends AtelierAssemblage {
   }
 }
 
+// v0.62.1 (OM3) — test court rattaché à son objectif : étiquette « → B1-02 » dans la
+// liste (il se gère aussi dans l'atelier Objectif, section « Test court »).
+AtelierEvaluation.etiquetteObjectif = function (ev) {
+  const o = ev && ev.objectif_rattache;
+  if (!o) return '';
+  const esc = String(o).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  return `<span class="asm-item-placed-tag" title="Test court de l'objectif ${esc} (atelier Objectif)">→ ${esc}</span>`;
+};
 // v0.61.1 (C4, C5) — Sujet C (rattrapage) : fonctions pures (testées par vitest).
 AtelierEvaluation.estTestCourt = function (ev) {
   return !!ev && ev.type_evaluation === 'test_court';

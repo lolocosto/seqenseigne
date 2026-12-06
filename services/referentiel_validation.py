@@ -7,7 +7,7 @@ Règle métier (Laurent, v0.15.2.8) :
     Un référentiel passe automatiquement en état `valide` quand
     TOUS les éléments suivants sont vrais :
       - Tous les atomes du niveau (notions, méthodes, exercices,
-        fiches de résumé, cartes d'automatisme) sont à `etat_code='valide'`.
+        fiches de cours, cartes d'automatisme) sont à `etat_code='valide'`.
       - Toutes les évaluations du niveau sont à `etat_code='valide'`.
       - Tous les documents actifs du référentiel ont été compilés
         avec succès (`compile_ok=1`) et ne sont pas périmés.
@@ -69,7 +69,7 @@ def _niveau_du_referentiel(conn: sqlite3.Connection, ref_id: str) -> str | None:
     return row['niveau'] if isinstance(row, sqlite3.Row) else row[0]
 
 
-# v0.52.4 (M3) — Atomes que le modèle « Fiches de résumé par objectif »
+# v0.52.4 (M3) — Atomes que le modèle « Fiches de cours par objectif »
 # (gabarit `sixieme`) ne publie pas : ils ne bloquent pas sa validation.
 _TABLES_HORS_MODELE_FICHES = ('notions', 'methodes', 'cartes_automatisme')
 # v0.61.0 — Atomes que seul le modèle « Fiches » publie (livret d'exercices) : ils
@@ -143,7 +143,7 @@ def _compter_atomes_non_valides(conn: sqlite3.Connection,
     v0.52.4 (M3) :
       - les archives `Xnn` (anciens exercices de 6e, v0.52.0 D1) ne sont
         jamais comptées, quel que soit le modèle (le cycle 4 n'en a pas) ;
-      - modèle « Fiches de résumé par objectif » : notions, méthodes et
+      - modèle « Fiches de cours par objectif » : notions, méthodes et
         cartes d'automatisme ne sont pas comptées (0).
     v0.53.0 (MR7) — ni les mises en route Mnn ; v0.54.0 (RI1) — un
     référentiel de mise en route ne compte que ses `Mnn`."""
@@ -291,7 +291,7 @@ def evaluer_eligibilite_validation(conn: sqlite3.Connection,
                 'notions': 'notions',
                 'methodes': 'méthodes',
                 'exercices': 'exercices',
-                'fiches_resume': 'fiches de résumé',
+                'fiches_resume': 'fiches de cours',   # v0.62.1 : « fiche de cours » partout
                 'cartes_automatisme': "cartes d'automatisme",
                 'encarts': 'encarts',                       # v0.61.0
             }.get(table, table)
@@ -301,6 +301,11 @@ def evaluer_eligibilite_validation(conn: sqlite3.Connection,
     if seq_nv:
         raisons.append(f"{len(seq_nv)} séquence(s) non validée(s) dans l'atelier : "
                        + ", ".join(seq_nv))
+    # v0.62.1 (OM4) — objectifs traités en MER : fiche de cours, test court et
+    # au moins un exercice MER chacun (rien pour un référentiel qui n'en a pas).
+    from services.objectifs_mer import raisons_validation as _raisons_mer
+    mer = _raisons_mer(conn, ref_id)
+    raisons.extend(mer)
     if docs['non_compiles'] > 0:
         raisons.append(f"{docs['non_compiles']} document(s) non compilé(s)")
     if docs['perimes'] > 0:
@@ -317,6 +322,7 @@ def evaluer_eligibilite_validation(conn: sqlite3.Connection,
             'documents_non_compiles':  docs['non_compiles'],
             'documents_perimes':       docs['perimes'],
             'sequences_non_validees':  seq_nv,                 # v0.54.0 (RI5)
+            'objectifs_mer_incomplets': mer,                   # v0.62.1 (OM4)
         },
         'type_ref':     type_ref,                              # v0.54.0
         'cartes_automatisme': cartes,                          # v0.59.0 (D4)

@@ -1,6 +1,6 @@
 r"""services/cartes_partie.py — v0.60.1
 
-Cartes d'automatisme d'une partie de séquence, au modèle « Fiches de résumé
+Cartes d'automatisme d'une partie de séquence, au modèle « Fiches de cours
 par objectif » avec l'option « cartes d'automatisme » (v0.59.0, D4) :
 `doc/redemarrage_v0_60_1.md`.
 

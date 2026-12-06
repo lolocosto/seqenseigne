@@ -25,6 +25,11 @@ les notes `redemarrage_vX.md` (qui documentent chaque livraison faite).
    qui priment) ; découpage v0.62.0 à v0.62.6. **v0.62.0 livrée** (format d'échange 1.8 :
    évaluations, cartes, dépendances ; dépendances entre parties dans l'atelier ; lecture
    côté classe) : voir « Progressions : rituels et séances d'évaluation » plus bas.
+4. **Objectifs traités en mise en route** (décisions du 6 décembre, 15 h 25, 16 h 47 et
+   16 h 49 ; passe **avant** la progression en semaines) — **v0.62.1 livrée, première
+   partie** (`doc/redemarrage_v0_62_1.md`) ; suite v0.62.2 puis progressions en semaines
+   (v0.62.3…) : voir « Objectifs traités en mise en route (modèle à un seul référentiel) »
+   plus bas.
 
 ## En pause — à reprendre
 
@@ -521,17 +526,76 @@ priment sur le cadrage) :
   `outils/dependances_2027.json` : 95 dépendances des quatre référentiels) ; classe : trois
   tables, rapport d'import, lecture par partie. Une appli de classe 1.7 refuse un paquet
   1.8 (rien importé) : mettre à jour l'appli de classe d'abord.
-- **Suite** : v0.62.1 progression en semaines (mode `semaines`, budget 30 / 28, marge,
-  avertissements de dépendances) ; v0.62.2 séances d'évaluation par classe (case
-  d'évaluation, placement P5/P6, corrections, tests courts de MER les jours d'évaluation,
-  mention du cahier de textes) ; v0.62.3 Leitner par classe (enveloppes, planning de
-  passage oral, barème sur 10 — remplace « rituels » : plus de rappels collectifs) ;
-  v0.62.4 documents (calendrier annuel A3, feuille de séance d'évaluation, sujet C pour les
-  absents) ; v0.62.5 année réelle ; v0.62.6 ménage de `progression_rituels`.
+- **Suite (renumérotée le 6 décembre : les objectifs traités en MER passent avant)** :
+  v0.62.1 et v0.62.2 = objectifs traités en mise en route (section suivante) ; puis
+  v0.62.3 progression en semaines (mode `semaines`, budget 30 / 28, marge, avertissements
+  de dépendances) ; v0.62.4 séances d'évaluation par classe (case d'évaluation, placement
+  P5/P6, corrections, **calendrier des objectifs en MER : leurs tests courts les jours
+  d'évaluation**, mention du cahier de textes) ; v0.62.5 Leitner par classe (enveloppes,
+  planning de passage oral, barème sur 10 — remplace « rituels » : plus de rappels
+  collectifs) ; v0.62.6 documents (calendrier annuel A3, feuille de séance d'évaluation,
+  sujet C pour les absents) ; v0.62.7 année réelle ; v0.62.8 ménage de
+  `progression_rituels`.
 - Ouvert : contraintes entre le référentiel de mises en route et le principal (6e :
   M02-12 avant C2, M02-22 avant A3-P4, cycle M06-02 ↔ C1-02 à trancher) — deux
   référentiels, hors des dépendances entre parties d'un même référentiel ; n = 0 du
   barème Leitner.
+
+### Objectifs traités en mise en route (modèle à un seul référentiel)
+
+Décisions de Laurent du 6 décembre (`col4/progressions/DECISIONS_PROGRESSIONS.md`) : 15 h 25
+(on ne crée plus de séquences de mise en route : des **objectifs** sont traités en MER, sortis
+des exercices, fiches de cours, TP et évaluations sommatives de leur séquence, avec fiches
+d'exercices répétitifs, fiche de cours et test court propres) ; **16 h 47 — un seul
+référentiel**, qui coche ses objectifs traités en MER (remplace le cadrage à deux
+référentiels `col4/mer/CADRAGE_OBJECTIFS_MER.md`, gardé pour l'analyse) ; **16 h 49 —
+« méthode = objectif »** (la fiche de cours de l'objectif est sa méthode, elle renvoie aux
+notions ; anciens référentiels « Notions et méthodes » inchangés, fusion pour 2027-2028 et
+suivants). Base pour la 5e de l'équipe : `col4/mer/CORRESPONDANCE_5E_EQUIPE.md`.
+
+- **v0.62.1 — fait** (`doc/redemarrage_v0_62_1.md`) : atelier atomique **« Objectif »**
+  (fiche de cours + notions utiles, test court, exercices MER ; facultatifs, obligatoires
+  quand un référentiel traite l'objectif en MER ; validation, multisélection, rendu PDF avec
+  cache) ; **« fiche de résumé » → « fiche de cours » partout** (noms internes gardés :
+  `fiches_resume`, `fiche_resume`) ; test court d'un objectif (`evaluations.objectif_id`) et
+  **conversion des tests courts de 6e** (`outils/convertir_tests_courts_6e.py`, essai à blanc
+  puis `--apply`) ; **catégorie d'exercices « Mise en route (MER) »** = série MR (« Copier en
+  MER », clé de lot `exercices_mer`) ; document **« Exercices de séance »** d'un objectif ou
+  des objectifs en MER d'un référentiel ; case **« traité en MER »** par objectif dans
+  l'éditeur du référentiel (`referentiel_objectifs_mer`, codes figés au verrouillage) et
+  **règle de validation** (fiche de cours + test court + au moins un exercice MER).
+- **v0.62.2 — à faire** :
+  - **filtrage des documents du référentiel** pour un objectif traité en MER : livret de
+    séquence (section de l'objectif absente, encarts repositionnés), plan de travail (lignes
+    absentes, séances recalculées, arrondi à la semaine), fiches de cours, recueil et
+    corrigés, **évaluations allégées** (exercices de l'objectif retirés, durée = 10 min par
+    objectif restant, **barème recalculé** et ramené à 20, évaluation retirée si tous ses
+    objectifs sont en MER), **TP / activités / cartes mentales / encarts multi-objectifs :
+    avertissement** quand ils touchent en partie un objectif en MER (retrait seulement si tous
+    leurs objectifs y sont), cartes d'automatisme non publiées ; garantie : sorties
+    identiques au bit près pour tout référentiel sans objectif en MER ;
+  - **document de MER du référentiel** (catalogue « Documents à publier » : fiches de cours,
+    exercices de séance, tests courts A et B des objectifs en MER, dossier enseignant) ;
+  - **publication, format 1.9** : objectifs en MER du référentiel, tests courts **par
+    objectif** (bloc facultatif ; absent : document et empreinte inchangés ; une appli de
+    classe 1.8 refuse proprement) ; mode de mise en route « progression de MER » **sans
+    référentiel séparé** pour un référentiel qui traite des objectifs en MER ;
+  - **« méthode = objectif », migration des méthodes existantes** : pour les référentiels
+    2027-2028 et suivants (modèle Fiches), la méthode liée à un objectif
+    (`objectifs.methode_id`) est reprise dans sa fiche de cours (outil à blanc puis
+    `--apply`, sans perte : la méthode reste, seuls les référentiels « Notions et méthodes »
+    d'avant 2027-2028, dont ceux en classe cette année et leurs PDF figés, continuent de la
+    lire) ; livrets « Notions/Méthodes » d'un référentiel au modèle Fiches = fiches de cours
+    + notions liées ; édition du contenu de la fiche de cours dans l'atelier Objectif même
+    (aujourd'hui : bouton vers l'éditeur de fiche de cours).
+- **Progressions en semaines (v0.62.3…)** : voir la suite plus haut ; **calendrier des
+  objectifs en MER** (blocs de séances de MER, tests courts les jours d'évaluation, pas de
+  MER le jour d'une séance d'évaluation) en v0.62.4.
+- **Plus tard** : conversion des mises en route de 6e (séquences M01–M07 de N09, 2026_N09b)
+  en objectifs traités en MER (cadrage `col4/mer/CADRAGE_OBJECTIFS_MER.md` § 3 : M03 et M04
+  sans séquence principale) ; **la 6e de cette année n'est jamais touchée** (M2026_N09,
+  X2026_N09 et la base de classe) ; progressions distinctes par enseignant (Laurent Leitner,
+  collègues MER) dans l'appli de classe multi-utilisateur.
 
 **Notes du 18 novembre (gardées pour mémoire ; les décisions du 6 décembre priment)** :
 

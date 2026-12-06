@@ -41,7 +41,7 @@ GABARIT_DEFAUT = "cycle4"
 # choisir l'un ou l'autre. Les valeurs techniques (`cycle4`, `sixieme`)
 # restent en base et dans le format d'échange ; seuls les libellés changent.
 LIBELLES_GABARITS = {"cycle4": "Notions et méthodes",
-                     "sixieme": "Fiches de résumé par objectif"}
+                     "sixieme": "Fiches de cours par objectif"}
 
 # Description affichée à la création et dans « Documents à publier » :
 # documents produits, séries proposées, règles de complétude.
@@ -59,7 +59,7 @@ MODELES = {
     },
     "sixieme": {
         "libelle": LIBELLES_GABARITS["sixieme"],
-        "resume": ("Pas de notions ni de méthodes : une fiche de résumé par objectif, "
+        "resume": ("Pas de notions ni de méthodes : une fiche de cours par objectif, "
                    "à compléter dans le livret d'exercices, complète dans le plan de "
                    "travail, distribuée pour le cahier de cours."),
         "documents": ("livret de séquence (fiches à compléter), fiches de cours, plans "
@@ -68,13 +68,13 @@ MODELES = {
         "series": ("F, A, E (facultative) ; activités d'introduction ; TP, AC, AT ; "
                    "EV (sujet B dans la remédiation)"),
         "completude": ("par objectif d'exercices : au moins un exercice F et un "
-                       "exercice A, critères F et A, la fiche de résumé de l'objectif"),
+                       "exercice A, critères F et A, la fiche de cours de l'objectif"),
     },
 }
 
 
 def est_modele_fiches(gabarit) -> bool:
-    """Modèle « Fiches de résumé par objectif » (valeur technique `sixieme`)."""
+    """Modèle « Fiches de cours par objectif » (valeur technique `sixieme`)."""
     return normaliser(gabarit) == "sixieme"
 
 # Niveaux dont le gabarit proposé à la création est « sixieme ».
@@ -123,8 +123,8 @@ _LIBELLES_CYCLE4 = {
                          "Tous les exercices du niveau, organisés par séquence."),
     "livret_cours": ("Livret de cours",
                      "Toutes les notions et méthodes du niveau, par séquence."),
-    "livret_fiches": ("Livret de fiches de résumé",
-                      "Toutes les fiches de résumé du niveau, par séquence."),
+    "livret_fiches": ("Livret de fiches de cours",
+                      "Toutes les fiches de cours du niveau, par séquence."),
     "livret_plans": ("Livret de plans de travail",
                      "Plans de travail des séquences du niveau."),
     "livret_corriges": ("Livret de corrigés d'exercices",
@@ -191,7 +191,7 @@ _CATALOGUE_SIXIEME = (
         cle="livret_sequence_6e",
         libelle="Livret de séquence",
         description=("Un livret d'exercices par séquence : par objectif, "
-                     "activités d'introduction, fiche de résumé à compléter, "
+                     "activités d'introduction, fiche de cours à compléter, "
                      "exercices F, A, E et remédiations."),
         options={"actif": False, "version": "eleve", "inclure_activites": True,
                  "inclure_serie_E": True, "remediations": "apres_exercice"},
@@ -207,7 +207,7 @@ _CATALOGUE_SIXIEME = (
     TypeDocument(
         cle="fiches_cours_6e",
         libelle="Fiches de cours",
-        description="Les fiches de résumé en version complète.",
+        description="Les fiches de cours en version complète.",
         options={"actif": False, "decoupage": "par_sequence"},
         valeurs={"decoupage": DECOUPAGES_6E},
         generateur="services.livret_sequence_6e.generer_fiches_cours_6e",
@@ -376,7 +376,7 @@ _CATALOGUE_MER_FICHES = (
 
 # Description du référentiel de mises en route (création, « Documents à publier »).
 MODELE_MER = {
-    "libelle": "Mises en route — " + "Fiches de résumé par objectif",
+    "libelle": "Mises en route — " + "Fiches de cours par objectif",
     "resume": ("Les séquences de mise en route (Mnn) de l'atelier : une partie = un "
                "bloc de séances placé librement dans la progression de mise en route."),
     "documents": ("par partie : fiche de cours, exercices de séance (2, 3 ou 4 par A4), "

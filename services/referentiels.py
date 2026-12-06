@@ -49,7 +49,7 @@ import string
 #   partie 2 → code '11'
 #   partie 3 → code '21'
 # Ces objectifs sont structurellement à part : pas de méthode, pas de
-# fiche de résumé, pas d'exos rattachés. Dans l'arbre du tableau de bord,
+# fiche de cours, pas d'exos rattachés. Dans l'arbre du tableau de bord,
 # on n'affiche pour eux que leur titre — les sections vides
 # (Méthode/Fiche/F/A/E) sont supprimées.
 #
@@ -798,7 +798,7 @@ def arbre_du_niveau(conn: sqlite3.Connection, niveau: str,
                     # ici — ce sont les exos rattachés à la partie
                     # (cf. atomes_rae plus haut).
 
-                # Fiche de résumé (via objectif_id) — on prend la première
+                # Fiche de cours (via objectif_id) — on prend la première
                 # si plusieurs (cas atypique non prévu par le modèle métier
                 # mais on reste défensif).
                 fiche_row = conn.execute("""

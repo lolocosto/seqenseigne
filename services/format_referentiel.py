@@ -41,7 +41,7 @@ from services.texte_latex import vers_texte
 
 FORMAT = "seqenseigne.referentiel"
 FORMAT_VERSION = "1.8"   # v0.52.1 : + referentiel.gabarit_documents (facultatif)
-#                          v0.52.4 : + partie.fiches (modèle « Fiches de résumé »)
+#                          v0.52.4 : + partie.fiches (modèle « Fiches de cours »)
 #                          v0.52.7 : + partie.materiel (exercices marqués)
 #                          v0.54.0 : documents compilés rattachés à une partie
 #                                    (référentiel interne de mises en route)
@@ -58,7 +58,7 @@ FORMAT_VERSION_MATERIEL = "1.3"
 FORMAT_VERSION_FICHES = "1.2"
 # v0.52.4 (F2) — Un document ne déclare que la version dont il a besoin : un
 # référentiel « Notions et méthodes » (gabarit cycle4) n'a pas de `fiches` et
-# reste en 1.1, à l'identique (même empreinte) ; « Fiches de résumé par
+# reste en 1.1, à l'identique (même empreinte) ; « Fiches de cours par
 # objectif » passe en 1.2.
 FORMAT_VERSION_SANS_FICHES = "1.1"
 VERSION_APPLI = "0.51.2"
@@ -223,8 +223,8 @@ def _notions_methodes(conn, niveau: str, seq: str, numero: int,
     """Titres des notions et méthodes rattachées aux objectifs de la partie
     (mêmes règles que la synthèse Pronote). Vide pour un référentiel externe.
 
-    v0.52.4 (M4) — Modèle « Fiches de résumé par objectif » : la partie
-    « cours » est faite des fiches de résumé (troisième liste) ; notions et
+    v0.52.4 (M4) — Modèle « Fiches de cours par objectif » : la partie
+    « cours » est faite des fiches de cours (troisième liste) ; notions et
     méthodes sont vides."""
     if not (_table_existe(conn, "objectifs") and _table_existe(conn, "sequence_parties")):
         return [], [], []

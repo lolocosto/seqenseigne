@@ -1,6 +1,6 @@
 """services/fiches_import.py — v0.11.1.x (bascule de syntaxe v0.11.1)
 
-Import des fiches de résumé depuis les fichiers `.tex` du cycle complet
+Import des fiches de cours depuis les fichiers `.tex` du cycle complet
 (format « Flashcards année complète » post-normalisation du paquet).
 
 Format source attendu (depuis v0.11.1 — préfixe `seq` partout) :

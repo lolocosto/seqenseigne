@@ -558,10 +558,43 @@ class AtelierExercice extends AtelierEditeur {
    */
   /**
    * v0.52.2 (décision I1) — Boutons des séries « documents » (EV, TP, AC,
-   * AT) : visibles au modèle « Fiches de résumé par objectif » seulement
+   * AT) : visibles au modèle « Fiches de cours par objectif » seulement
    * (v0.52.4 : modèle du niveau, I2), ou si l'atome en porte une ; même
    * règle dans la modale de création.
    */
+  // v0.62.1 (OM5) — « Copier en MER » : visible pour un exercice ouvert hors
+  // catégorie MER, quand la catégorie est proposée (modèle Fiches du niveau).
+  majToolbar() {
+    super.majToolbar();
+    const btn = this.$('btn-copier-mer');
+    if (!btn) return;
+    const ex = this.itemActif;
+    const niveau = (ex && ex.niveau) || window.ATL_FILTRE_NIVEAU || '';
+    const visible = !!(ex && ex.id && this.serieCourante !== 'mise en route'
+      && (ex.serie_code || '') !== 'MR' && AtelierExercice.modeleFiches(niveau));
+    btn.style.display = visible ? 'inline-block' : 'none';
+  }
+
+  async copierEnMer() {
+    const ex = this.itemActif;
+    if (!ex || !ex.id) return;
+    if (this.modifie && !(await this.sauvegarder({ silencieuse: true }))) return;
+    try {
+      const r = await fetch(`/api/exercices/${encodeURIComponent(ex.id)}/copier-mer`, { method: 'POST' });
+      const d = await AtelierEditeur.jsonSur(r);
+      if (!r.ok) {
+        this.toast(`Erreur : ${d.message || d.error || 'HTTP ' + r.status}`, 'erreur');
+        return;
+      }
+      this.toast(`Copie ${d.code} créée dans la catégorie MER`
+        + ((d.objectifs || []).length ? '' : ' (aucun objectif relié : la relier dans l\'atelier Séquence)')
+        + ". L'original ne change pas.");
+      await this.chargerListe();
+    } catch (e) {
+      this.toast(`Erreur réseau : ${e.message}`, 'erreur');
+    }
+  }
+
   majSeriesDocuments() {
     const visibles = AtelierExercice.seriesDocumentsVisibles(
       window.ATL_FILTRE_NIVEAU || '', this.serieCourante);
@@ -738,7 +771,7 @@ class AtelierExercice extends AtelierEditeur {
     this.majSelecteursRendu6e();
   }
 
-  // v0.52.4 (I2) — Rendu au modèle « Fiches de résumé par objectif » : selon
+  // v0.52.4 (I2) — Rendu au modèle « Fiches de cours par objectif » : selon
   // le modèle du niveau de l'exercice, plus le test « N09 ». Les archives Xnn
   // gardent le rendu du cycle 4 (services/rendu_atome_6e.py).
   estExercice6e() {
@@ -808,7 +841,7 @@ AtelierExercice.SERIE_BUCKETS = {
   TP:     { label: 'Travaux personnels (TP)',       defautReplie: true },
   AC:     { label: 'Activités complémentaires (AC)', defautReplie: true },
   AT:     { label: "Séances d'atelier (AT)",        defautReplie: true },
-  MR:     { label: 'Exercices de séance (MR)',      defautReplie: true },   // v0.53.0
+  MR:     { label: 'Mise en route — MER (MR)',      defautReplie: true },   // v0.53.0, v0.62.1 (catégorie MER)
   Autres: { label: 'Autres',        defautReplie: true  },
 };
 
@@ -822,7 +855,7 @@ AtelierExercice.SERIE_DOCUMENT = {
 };
 AtelierExercice.SERIES_DOCUMENTS = Object.keys(AtelierExercice.SERIE_DOCUMENT);
 
-// v0.52.4 (I2) — Modèle « Fiches de résumé par objectif » du niveau
+// v0.52.4 (I2) — Modèle « Fiches de cours par objectif » du niveau
 // (static/gabarits_atelier.js) ; sans le module : règle de secours N09.
 AtelierExercice.modeleFiches = function (niveau) {
   if (typeof window !== 'undefined' && typeof window.atlModeleFiches === 'function') {
@@ -832,7 +865,7 @@ AtelierExercice.modeleFiches = function (niveau) {
 };
 
 // v0.52.2 (décision I1) — Les séries documents ne sont proposées qu'au modèle
-// « Fiches de résumé par objectif » (v0.52.4 : modèle du niveau, plus « N09 »),
+// « Fiches de cours par objectif » (v0.52.4 : modèle du niveau, plus « N09 »),
 // ou pour un atome qui en porte déjà une.
 AtelierExercice.seriesDocumentsVisibles = function (niveau, serie) {
   return AtelierExercice.modeleFiches(niveau)

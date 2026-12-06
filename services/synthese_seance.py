@@ -12,8 +12,8 @@ Deux zones, en texte brut :
      - séquence principale : « <code> <nom> — <partie> (n/N) » ;
      - « Cours : notions (…) et méthodes (…) » : choix parmi les notions et
        méthodes rattachées aux objectifs de la partie du créneau ; v0.52.4
-       (M4) : modèle « Fiches de résumé par objectif », « Cours : fiche(s) de
-       résumé (…) » — choix parmi les fiches de résumé de la partie ;
+       (M4) : modèle « Fiches de cours par objectif », « Cours : fiche(s) de
+       cours (…) » — choix parmi les fiches de cours de la partie ;
      - activités cochées, dans l'ordre choisi (Évaluation, Révisions,
        Exercices, Correction… — liste extensible dans Paramétrage) ;
      - texte libre (référentiel externe, ou complément) ;
@@ -62,7 +62,7 @@ class SyntheseErreur(Exception):
 
 def migrer(conn) -> None:
     conn.executescript(SCHEMA)
-    # v0.52.4 (M4) — fiches de résumé choisies (modèle « Fiches »), idempotent.
+    # v0.52.4 (M4) — fiches de cours choisies (modèle « Fiches »), idempotent.
     cols = {r[1] for r in conn.execute("PRAGMA table_info(seance_contenu)")}
     if "fiches" not in cols:
         conn.execute("ALTER TABLE seance_contenu ADD COLUMN fiches TEXT NOT NULL DEFAULT '[]'")
@@ -166,14 +166,14 @@ def candidats(conn, niveau: str, seq_code: str, partie_debut: int, partie_fin: i
                     vus.add(t["atome_id"])
                     cible.append({"id": t["atome_id"], "titre": t["titre"]})
     if modele_fiches or fiches:
-        # M4 — Modèle « Fiches de résumé par objectif » : la partie « cours »
-        # est faite des fiches de résumé, pas des notions et méthodes.
+        # M4 — Modèle « Fiches de cours par objectif » : la partie « cours »
+        # est faite des fiches de cours, pas des notions et méthodes.
         return {"notions": [], "methodes": [], "fiches": fiches}
     return {"notions": notions, "methodes": methodes}
 
 
 def _modele_fiches(conn, niveau: str) -> bool:
-    """Le niveau est-il conçu au modèle « Fiches de résumé par objectif » ?
+    """Le niveau est-il conçu au modèle « Fiches de cours par objectif » ?
     Atelier : référentiel de l'atelier du niveau (R1b) ; base de classe
     (sans objectifs) : référentiel publié le plus récemment importé."""
     from services.gabarits_documents import est_modele_fiches, gabarit_atelier_du_niveau
@@ -190,7 +190,7 @@ def _modele_fiches(conn, niveau: str) -> bool:
 
 
 def _fiches_des_objectifs(conn, objectif_ids: list) -> list[dict]:
-    """M4 — Fiches de résumé des objectifs donnés (dans leur ordre), puis
+    """M4 — Fiches de cours des objectifs donnés (dans leur ordre), puis
     celles attachées à l'objectif « Cours » (objectif_fiches) : même règle
     que le livret (L2). [{id, titre}] sans doublon."""
     out, vus = [], set()
@@ -363,11 +363,11 @@ def lire(conn, store, annee: str, classe_id: str, date_iso: str, creneau: str) -
     sel_n = [noms_n[i] for i in choix["notions"] if i in noms_n]
     sel_m = [noms_m[i] for i in choix["methodes"] if i in noms_m]
     if "fiches" in cand:
-        # M4 — modèle « Fiches de résumé par objectif ».
+        # M4 — modèle « Fiches de cours par objectif ».
         noms_f = {x["id"]: x["titre"] for x in cand["fiches"]}
         sel_f = [noms_f[i] for i in choix.get("fiches", []) if i in noms_f]
         if sel_f:
-            lignes.append(f"Cours : fiche{'s' if len(sel_f) > 1 else ''} de résumé "
+            lignes.append(f"Cours : fiche{'s' if len(sel_f) > 1 else ''} de cours "
                           f"({_liste(sel_f)})")
     elif sel_n or sel_m:
         parts = []

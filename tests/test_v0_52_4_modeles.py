@@ -1,7 +1,7 @@
 """tests/test_v0_52_4_modeles.py — v0.52.4
 
 Le gabarit de documents devient un **modèle de référentiel**, indépendant du
-niveau : « Notions et méthodes » (`cycle4`) ou « Fiches de résumé par
+niveau : « Notions et méthodes » (`cycle4`) ou « Fiches de cours par
 objectif » (`sixieme`). Chaque test nomme la décision qu'il protège
 (doc/redemarrage_v0_52_4.md).
 
@@ -270,7 +270,7 @@ def test_m2_modele_fiches_serie_e_facultative_mais_fiche_de_l_objectif_exigee(ap
         assert "fiche" not in raisons                           # o602 et o603 en ont une
         c.execute("UPDATE fiches_resume SET objectif_id=NULL WHERE id='fr2'")
         raisons = " | ".join(map(str, _valider(c, "sn6")))
-        assert "L'objectif 03 n'a pas de fiche de résumé." in raisons
+        assert "L'objectif 03 n'a pas de fiche de cours." in raisons
         # un objectif qui a des exercices E doit avoir son critère E
         c.execute("INSERT INTO objectif_exos (objectif_id, serie, exercice_id, ordre) "
                   "VALUES ('o602', 'E', 'e1', 1)")
@@ -480,7 +480,7 @@ def test_m1_route_des_modeles_libelles_descriptions_et_modele_de_chaque_niveau(a
     from services import profils
     d = app_6e.test_client().get("/api/gabarits-documents").get_json()
     assert [m["libelle"] for m in d["modeles"]] == ["Notions et méthodes",
-                                                    "Fiches de résumé par objectif"]
+                                                    "Fiches de cours par objectif"]
     assert all(m["documents"] and m["series"] and m["completude"] for m in d["modeles"])
     assert d["niveaux"]["N09"] == "sixieme" and d["niveaux"]["N11"] == "cycle4"
     assert profils.categorie("referentiel_documents.api_gabarits_catalogue") == "structure"
@@ -508,7 +508,7 @@ def test_a5_route_de_l_assemblage_donne_modele_fiche_et_series_documents(app_6e)
         c.execute("INSERT INTO objectif_exos (objectif_id, serie, exercice_id, ordre) "
                   "VALUES ('o602', 'TP', 'tp1', 1)")
     d = app_6e.test_client().get("/api/v2/sequences-par-niveau/N09/S01").get_json()
-    assert d["modele"] == {"gabarit": "sixieme", "libelle": "Fiches de résumé par objectif"}
+    assert d["modele"] == {"gabarit": "sixieme", "libelle": "Fiches de cours par objectif"}
     o = {x["code"]: x for p in d["parties"] for x in p["objectifs"]}
     assert o["02"]["fiche"]["id"] == "fr1" and o["01"]["fiche"] is None
     assert [e["exercice_id"] for e in o["02"]["exos_documents"]["TP"]] == ["tp1"]
@@ -548,7 +548,7 @@ def test_a5_objectif_sans_methode_ne_prend_pas_le_code_du_cours(app_6e):
 def test_m4_ligne_pronote_cours_fiches_de_resume_pour_un_niveau_au_modele_fiches(
         tmp_path, monkeypatch):
     """Une 4e (N11) conçue au modèle « Fiches » : la ligne « Cours » donne les
-    fiches de résumé choisies, pas les notions ni les méthodes."""
+    fiches de cours choisies, pas les notions ni les méthodes."""
     from tests.test_v0_47_1_synthese_pronote import _lire, st as _st
     from services import synthese_seance as sy
     s = _st.__wrapped__(tmp_path, monkeypatch)
@@ -563,4 +563,4 @@ def test_m4_ligne_pronote_cours_fiches_de_resume_pour_un_niveau_au_modele_fiches
     with s._conn() as c:
         sy.enregistrer_contenu(c, "c1", "2026-10-05", "M1", {"fiches": ["fr1"],
                                                               "notions": ["no1"]})
-    assert _lire(s)["contenu"].splitlines()[2] == "Cours : fiche de résumé (Lire un script)"
+    assert _lire(s)["contenu"].splitlines()[2] == "Cours : fiche de cours (Lire un script)"

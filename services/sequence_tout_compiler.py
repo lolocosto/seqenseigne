@@ -11,7 +11,7 @@ Les mises en route (Mnn) gardent leur liste et leur route.
 Choix (nommés dans doc/redemarrage_v0_54_2.md) :
 
   - D-LISTE — **une table par modèle** : `DOCUMENTS_SEQUENCE_FICHES` (modèle
-    « Fiches de résumé par objectif », valeur technique `sixieme`) et
+    « Fiches de cours par objectif », valeur technique `sixieme`) et
     `DOCUMENTS_SEQUENCE_NOTIONS` (« Notions et méthodes », `cycle4`). Chaque
     ligne nomme un type du **catalogue du modèle**
     (`gabarits_documents.catalogue`, la source des « Documents à publier » et
@@ -116,7 +116,7 @@ DOCUMENTS_SEQUENCE_NOTIONS = (
                      (("", "", {"contenu": "cours_seul"}),)),
     DocumentSequence("livret_plans", "plan_de_travail", "Plan de travail",
                      producteur="plan_sequence_cycle4"),
-    DocumentSequence("livret_fiches", "fiches", "Fiches de résumé",
+    DocumentSequence("livret_fiches", "fiches", "Fiches de cours",
                      (("a_completer", "à compléter", {"version_fiches": "a_completer"}),
                       ("completes", "complètes", {"version_fiches": "completes"}))),
     DocumentSequence("livret_cartes_planches", "cartes_planches",
@@ -194,7 +194,7 @@ def prefixe(niveau: str, sequence: str) -> str:
 def _a_contenu(conn, niveau: str, sequence: str, type_document: str,
                perimetre: str | None = None) -> bool:
     """Un document « par séquence » n'est listé que si la séquence a de quoi
-    le remplir (fiches de résumé, cartes validées) ; sinon le générateur
+    le remplir (fiches de cours, cartes validées) ; sinon le générateur
     échouerait à coup sûr (« aucune fiche »)."""
     if type_document in ("fiches_cours_6e", "livret_fiches"):
         return conn.execute("SELECT 1 FROM fiches_resume WHERE niveau=? AND sequence=? LIMIT 1",

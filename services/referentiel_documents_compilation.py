@@ -539,7 +539,7 @@ def _cibles_6e(conn: sqlite3.Connection, doc_id: str, niveau: str,
     - livret_sequence_6e : une cible par séquence du niveau ;
     - corriges_6e, fiches_cours_6e : option `decoupage` (par séquence,
       annuel — cible 'unique' —, ou les deux) ; les fiches de cours ne
-      retiennent que les séquences qui ont des fiches de résumé.
+      retiennent que les séquences qui ont des fiches de cours.
 
     Les séquences d'archive du cycle 3 (codes `Xnn`, v0.52.0 D1) ne sont
     jamais des cibles : ce sont d'anciens contenus, pas des séquences du

@@ -1254,7 +1254,7 @@
         const LABELS = {
           livret_sequence:         'Livret de séquence',
           livret_plans_de_travail: 'Livret des plans de travail',
-          livret_fiches_resume:    'Livret des fiches de résumé',
+          livret_fiches_resume:    'Livret des fiches de cours',
           recap_livrets:           'Récapitulatif des livrets',
         };
         const badge = (etat) => {

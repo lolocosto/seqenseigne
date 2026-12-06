@@ -168,7 +168,7 @@ describe('rechercheRendre + escAttrJs (exécution jsdom)', () => {
     const html = document.getElementById('rech-resultats').innerHTML;
     // En-têtes de groupe présents avec compteur.
     expect(html).toMatch(/Notions\s*<span[^>]*>\(2\)/);
-    expect(html).toMatch(/Fiches de résumé\s*<span[^>]*>\(1\)/);
+    expect(html).toMatch(/Fiches de cours\s*<span[^>]*>\(1\)/);
     // v0.18.2 — « Ouvrir » est un lien <a> deeplink, clic intercepté par
     // ouvrirAtomeDepuisEvent (Ctrl+clic = nouvel onglet natif).
     // NB : innerHTML normalise & en &amp; dans les attributs.

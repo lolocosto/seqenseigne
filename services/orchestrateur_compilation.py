@@ -498,7 +498,7 @@ def _produire_evaluation(conn, cible, options, tikz, tblr):
 
 @enregistrer_producteur('livret_fiches')
 def _produire_livret_fiches(conn, cible, options, tikz, tblr):
-    """Producteur du livret de fiches de résumé."""
+    """Producteur du livret de fiches de cours."""
     from services.livret_fiches import generer_livret_fiches
     niveau = cible.get('niveau')
     if not niveau:
@@ -663,7 +663,7 @@ def _produire_plan_travail_6e(conn, cible, options, tikz, tblr):
 
 @enregistrer_producteur('fiches_cours_6e')
 def _produire_fiches_cours_6e(conn, cible, options, tikz, tblr):
-    """Fiches de cours 6e (fiches de résumé complètes)."""
+    """Fiches de cours 6e (fiches de cours complètes)."""
     from services.livret_sequence_6e import generer_fiches_cours_6e
     niveau = cible.get('niveau')
     if not niveau:

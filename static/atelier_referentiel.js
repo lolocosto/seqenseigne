@@ -35,6 +35,9 @@ let ATL_REF_DOCUMENTS = [];
 // v0.13.6.4 — Onglet actif dans la zone détail : 'dashboard' ou 'documents'.
 // Toujours remis à 'dashboard' lors d'un changement de sélection.
 let ATL_REF_ONGLET_ACTIF = 'dashboard';
+// v0.62.1 (OM1) — {eligible, raison, modifiable} des objectifs traités en MER par le
+// référentiel sélectionné (réponse de l'arbre) ; null sans arbre.
+let ATL_REF_MER = null;
 
 
 // ── Init ─────────────────────────────────────────────────────────────────────
@@ -77,6 +80,7 @@ async function atelRefChargerArbre(refId) {
   try {
     const data = await api(`/api/referentiels/${encodeURIComponent(refId)}/arbre`);
     ATL_REF_ARBRE = data.arbre;
+    ATL_REF_MER = data.objectifs_mer || null;           // v0.62.1
     return data;
   } catch (e) {
     console.error('Échec chargement arbre :', e);
@@ -406,7 +410,95 @@ async function atelRefRendreArbre() {
     <div class="atl-cadre" style="padding:24px;text-align:center;color:var(--text-muted)">
       Aucune séquence rattachée à ce niveau.
     </div>`;
-  cont.innerHTML = htmlEvals + cadreSeqs;
+  cont.innerHTML = atelRefMerCadreHtml(a) + htmlEvals + cadreSeqs;
+}
+
+// ── v0.62.1 (OM1, OM4, OM6) — Objectifs traités en mise en route ────────────
+
+// Objectifs (hors Cours) cochés « traité en MER » dans l'arbre.
+function atelRefObjectifsMer(arbre) {
+  const out = [];
+  for (const s of (arbre && arbre.sequences) || []) {
+    for (const p of s.parties || []) {
+      for (const o of p.objectifs || []) {
+        if (o.traite_en_mer) out.push(Object.assign({ seq: atelRefCodeSequence(s) }, o));
+      }
+    }
+  }
+  return out;
+}
+
+function atelRefMerCadreHtml(arbre) {
+  const m = ATL_REF_MER;
+  if (!m || !m.eligible) return '';
+  const objs = atelRefObjectifsMer(arbre);
+  const lignes = objs.map(o => {
+    const manque = (o.manques_mer || []).length
+      ? ` <span class="atl-ref-mer-manque">— manque : ${atelRefEscape(o.manques_mer.join(', '))}</span>` : ' ✓';
+    return `<li><strong>${atelRefEscape(o.seq)}-${atelRefEscape(o.code)}</strong> ${atelRefEscape(o.nom)}${manque}</li>`;
+  }).join('');
+  const bouton = objs.length ? `
+      <button class="btn-sm" onclick="atelRefExercicesSeance()"
+              title="Exercices de la catégorie MER de tous les objectifs traités en MER, mise en forme « Exercices de séance » (4 par A4)">
+        Exercices de séance (PDF)</button>` : '';
+  return `
+    <div class="atl-cadre" style="margin-bottom:10px">
+      <div class="atl-cadre-titre-row">
+        <div class="atl-cadre-titre">Objectifs traités en mise en route (${objs.length})</div>
+        ${bouton}
+      </div>
+      <div style="padding:6px 8px;font-size:12px">
+        ${objs.length ? `<ul style="margin:0;padding-left:18px">${lignes}</ul>`
+          : `<span style="color:var(--text-muted)">Aucun : cocher « traité en MER » sur un objectif
+             (référentiels Leitner : aucun). Chaque objectif coché demande une fiche de cours, un
+             test court et au moins un exercice MER (atelier Objectif).</span>`}
+      </div>
+    </div>`;
+}
+
+function atelRefLigneMerHtml(o) {
+  const m = ATL_REF_MER;
+  if (!m || !m.eligible || o.traite_en_mer === undefined) return '';
+  const dis = m.modifiable ? '' : ' disabled';
+  const test = o.test_court
+    ? atelRefAtomeLibHtml(o.test_court, 'Test court')
+    : `<span style="color:${o.traite_en_mer ? '#c0392b' : 'var(--text-muted)'};opacity:.7;font-size:11px">Test court (${o.traite_en_mer ? 'manquant' : 'aucun'})</span>`;
+  const exos = (o.exos_MER || []).length
+    ? `<span style="font-size:11px">MER : ${(o.exos_MER || []).map(x => atelRefEscape(x.code)).join(' ')}</span>`
+    : (o.traite_en_mer ? '<span style="color:#c0392b;opacity:.7;font-size:11px">Exercice MER (manquant)</span>' : '');
+  return `
+    <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:baseline;font-size:11px;margin-top:3px">
+      <label class="atl-ref-mer" title="L'objectif est traité en mise en route par ce référentiel : il sort des documents de la séquence (v0.62.2) et demande fiche de cours, test court et exercices MER">
+        <input type="checkbox"${o.traite_en_mer ? ' checked' : ''}${dis}
+               onchange="atelRefBasculerMer('${atelRefEscape(o.id)}', this.checked)"> traité en MER</label>
+      ${test}
+      ${exos}
+    </div>`;
+}
+
+async function atelRefBasculerMer(objId, coche) {
+  if (!ATL_REF_SELECTION) return;
+  try {
+    const r = await fetch(`/api/referentiels/${encodeURIComponent(ATL_REF_SELECTION.id)}`
+      + `/objectifs-mer/${encodeURIComponent(objId)}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ traite_en_mer: !!coche }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      if (typeof showToast === 'function') showToast(d.message || d.error || `HTTP ${r.status}`, true);
+    }
+  } catch (e) {
+    if (typeof showToast === 'function') showToast('Erreur réseau : ' + e.message, true);
+  }
+  await atelRefRendreArbre();
+  atelRefMajDiagValidation(ATL_REF_SELECTION.id, ATL_REF_SELECTION.etat);
+}
+
+function atelRefExercicesSeance() {
+  if (!ATL_REF_SELECTION) return;
+  window.open(`/api/referentiels/${encodeURIComponent(ATL_REF_SELECTION.id)}`
+    + '/exercices-seance/rendu-pdf?par_page=4', '_blank');
 }
 
 // v0.53.1 — Code affiché d'une séquence : « S » + numéro dans le cycle,
@@ -540,7 +632,7 @@ function atelRefLigneRaeHtml(libelle, items) {
 // selon la convention métier) : ils n'ont structurellement pas de
 // méthode, fiche ni exos. On affiche uniquement leur titre, sans aucune
 // ligne supplémentaire.
-// v0.52.4 — Le référentiel sélectionné est-il au modèle « Fiches de résumé
+// v0.52.4 — Le référentiel sélectionné est-il au modèle « Fiches de cours
 // par objectif » ?
 function atelRefModeleFiches() {
   return !!(typeof ATL_REF_SELECTION !== 'undefined' && ATL_REF_SELECTION
@@ -574,7 +666,7 @@ function atelRefObjectifHtml(o) {
       </div>`;
   }
 
-  // v0.52.4 (A5) — Modèle « Fiches de résumé par objectif » : ni méthode ni
+  // v0.52.4 (A5) — Modèle « Fiches de cours par objectif » : ni méthode ni
   // notions ; on affiche la présence de la fiche de l'objectif.
   const fiches = atelRefModeleFiches();
 
@@ -583,8 +675,8 @@ function atelRefObjectifHtml(o) {
     ? atelRefAtomeLibHtml(o.methode, 'Méthode')
     : `<span style="color:#c0392b;opacity:.7;font-size:11px">Méthode (manquante)</span>`);
   const lien_fiche = o.fiche
-    ? atelRefAtomeLibHtml(o.fiche, 'Fiche de résumé')
-    : `<span style="color:#c0392b;opacity:.7;font-size:11px">Fiche de résumé (manquante)</span>`;
+    ? atelRefAtomeLibHtml(o.fiche, 'Fiche de cours')
+    : `<span style="color:#c0392b;opacity:.7;font-size:11px">Fiche de cours (manquante)</span>`;
   const ligne1 = `
     <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:baseline;
                 font-size:11px;margin-top:4px">
@@ -610,6 +702,7 @@ function atelRefObjectifHtml(o) {
         <strong>${o.code}</strong> ${atelRefEscape(o.nom)}${fc}
       </div>
       ${ligne1}
+      ${atelRefLigneMerHtml(o)}
       ${lignes_notions}
       ${ligne_F}
       ${ligne_A}
@@ -639,7 +732,7 @@ function atelRefLigneSerieHtml(serie, exos) {
 //
 // Trois variantes selon le contexte :
 //   - chip   : juste le code (F01, R01 = N09/S01/A01, EA01) — séries F/A/E + R/EA
-//   - lib    : libellé fixe (Méthode / Fiche de résumé), titre en tooltip
+//   - lib    : libellé fixe (Méthode / Fiche de cours), titre en tooltip
 //   - notion : "Notion : <titre>" en clair
 //
 // Toutes les variantes :
@@ -706,7 +799,7 @@ function atelRefAtomeChipHtml(a) {
 }
 
 function atelRefAtomeLibHtml(a, libelleFixe) {
-  // Badge avec libellé fixe ("Méthode" / "Fiche de résumé"), titre en
+  // Badge avec libellé fixe ("Méthode" / "Fiche de cours"), titre en
   // tooltip (souvent = nom de l'objectif, donc inutile à répéter).
   const url = atelRefAtomeUrl(a);
   const titreFull = (a.titre || '').replace(/"/g, '&quot;');
@@ -1307,11 +1400,11 @@ function atelRefRenduObjectif(o) {
     h.push(`</div>`);
   }
 
-  // Fiches de résumé (seulement pour l'objectif Cours, agrégées de la partie)
+  // Fiches de cours (seulement pour l'objectif Cours, agrégées de la partie)
   const fiches = o.fiches_resume;
   if (fiches && fiches.length > 0) {
     h.push(`<div style="margin-left:1em">`);
-    h.push(`<strong>Fiches de résumé :</strong><ul>`);
+    h.push(`<strong>Fiches de cours :</strong><ul>`);
     for (const f of fiches) {
       h.push(`<li>n°${escHtml(f.num_fiche)} — ${escHtml(f.titre || '(sans titre)')}</li>`);
     }
@@ -1348,7 +1441,7 @@ const ATL_REF_DOC_TITRES = {
   'livret_sequence':         'Livret de séquence',
   'livret_exercices':        "Livret d'exercices",
   'livret_cours':            'Livret de cours',
-  'livret_fiches':           'Livret de fiches de résumé',
+  'livret_fiches':           'Livret de fiches de cours',
   'livret_plans':            'Livret de plans de travail',
   'livret_corriges':         "Livret de corrigés d'exercices",
   'evaluation':              'Évaluations',
@@ -1360,7 +1453,7 @@ const ATL_REF_DOC_SOUS_TITRES = {
   'livret_sequence':        "Un livret par séquence (14 livrets). Mêmes options pour toutes les séquences.",
   'livret_exercices':       "Tous les exercices du niveau, organisés par séquence.",
   'livret_cours':           "Toutes les notions et méthodes du niveau, par séquence.",
-  'livret_fiches':          "Toutes les fiches de résumé du niveau, par séquence.",
+  'livret_fiches':          "Toutes les fiches de cours du niveau, par séquence.",
   'livret_plans':           "Plans de travail des séquences du niveau.",
   'livret_corriges':        "Tous les corrigés du niveau, organisés par séquence.",
   'evaluation':             "Une page par évaluation déclarée (options portées par chaque évaluation).",
@@ -1538,11 +1631,11 @@ async function atelRefActualiserSeances() {
 // référentiel est « en cours », figé ensuite. Seuls les documents du
 // gabarit sont listés (les autres restent en base, options conservées).
 // v0.52.4 (M1, G2b) — C'est le MODÈLE du référentiel : « Notions et
-// méthodes » (cycle4) ou « Fiches de résumé par objectif » (sixieme), avec
+// méthodes » (cycle4) ou « Fiches de cours par objectif » (sixieme), avec
 // sa description. Modifiable en « en cours » et « validé » ; « (figé) » à
 // partir du verrouillage. Avertissement s'il reste des documents actifs de
 // l'ancien modèle.
-const ATL_REF_GABARITS = [['cycle4', 'Notions et méthodes'], ['sixieme', 'Fiches de résumé par objectif']];
+const ATL_REF_GABARITS = [['cycle4', 'Notions et méthodes'], ['sixieme', 'Fiches de cours par objectif']];
 const ATL_REF_ETATS_MODELE_MODIFIABLE = ['en_cours', 'valide'];
 
 function atelRefModeleDescriptionHtml(g) {
@@ -2060,7 +2153,7 @@ function atelRefDocumentOptionsHtml(doc, editable) {
       </div>
       ${_atlRefRadio(doc.id, 'inclure_fiches_resume_en_fin',
                      opts.inclure_fiches_resume_en_fin,
-                     'Fiches de résumé en fin de livret',
+                     'Fiches de cours en fin de livret',
                      [['non', '(aucune)'],
                       ['completes', 'complètes'],
                       ['a_completer', 'à compléter']],
@@ -2127,7 +2220,7 @@ function atelRefDocumentOptionsHtml(doc, editable) {
     inner = `
       ${_atlRefRadio(doc.id, 'inclure_fiches_resume_en_fin',
                      opts.inclure_fiches_resume_en_fin,
-                     'Fiches de résumé en fin de livret',
+                     'Fiches de cours en fin de livret',
                      [['non', '(aucune)'],
                       ['completes', 'complètes'],
                       ['a_completer', 'à compléter']],

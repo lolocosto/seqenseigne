@@ -372,7 +372,7 @@ WRAPPER_PAR_TYPE = {
         'seqMethode',
         'seqColItem',
     }),
-    # v0.11.1 — Fiche de résumé. Le titre passe par \seqTitreSection, le
+    # v0.11.1 — Fiche de cours. Le titre passe par \seqTitreSection, le
     # contenu par seqBoiteContenuFlashcard, et la fin par
     # seqBoiteFillContenuFlashcard. Convention de nommage `seq*` cohérente
     # avec ce qu'indexe paquet_definitions (cf. seqenseigne-theme.sty,
@@ -761,7 +761,7 @@ def construire_preambule(
     # v0.11.1 — Macros transverses définies par les livrets utilisateurs.
     # \acompleter{X} produit un trait souligné de la même largeur que X
     # (zone à compléter par l'élève) — utilisée principalement par les
-    # fiches de résumé en version élève, mais commun à tous les types
+    # fiches de cours en version élève, mais commun à tous les types
     # d'atomes au cas où l'enseignant l'utilise dans une notion ou un
     # exercice. Définie en dehors du \makeatletter pour rester une macro
     # utilisateur (pas de @ dans le nom).

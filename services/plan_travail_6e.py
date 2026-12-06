@@ -12,7 +12,7 @@ Forme (inventaire col6/inv/num_forme.md, « Plans de travail 2026 ») :
     > S01-02 : objectif                       (gras italique souligné)
     > Activité n : titre                       (bleu gras)
         >> à retenir n : titre de la fiche     (rouge souligné)
-        [encadré rouge : fiche de résumé, version complète]
+        [encadré rouge : fiche de cours, version complète]
         exercices 1 - 2 - ( 3 - 4 ) - [ 5 ]
     > Travail personnel n°1 : …                (bleu gras)
     > Synthèse et évaluation                   (cours, évaluation, ramassage)
@@ -351,7 +351,7 @@ def corps_plan(seq: dict, N, docs: list[dict], evals: list[dict], duree: float,
     # Synthèse et évaluation
     synthese = []
     if fiches_cours:
-        synthese.append(r"cours : fiches de cours «~" + seq["nom"] + r"~» (fiches de résumé "
+        synthese.append(r"cours : fiches de cours «~" + seq["nom"] + r"~» (fiches de cours "
                         r"en version complète)")
     for d in sans_objectif:
         mention = _mq.mention_texte(d)

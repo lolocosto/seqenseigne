@@ -131,7 +131,7 @@
       exercice:          'Exercice',
       notion:            'Notion',
       methode:           'Méthode',
-      fiche:             'Fiche de résumé',
+      fiche:             'Fiche de cours',
       evaluation:        'Évaluation',
       carte_automatisme: "Carte d'automatisme",
       carte_mentale:     'Carte mentale',        // v0.56.1
