@@ -89,6 +89,11 @@ def base(app):
     _ins(c, "evaluation_exercices", evaluation_id="tc1", exercice_id="exq", ordre=1)
     _ref(c, "2027_N11")
     _ref(c, "2027_N11L")
+    # v0.62.3 (MU3) — la case « traité en MER » n'existe qu'en mode « objectifs traités en
+    # MER » : le référentiel de l'équipe est dans ce mode, le Leitner en mode cartes.
+    c.execute("UPDATE referentiel_niveaux SET mise_en_route = 'objectifs_mer' WHERE id = "
+              "'2027_N11'")
+    c.execute("UPDATE referentiel_niveaux SET mise_en_route = 'cartes' WHERE id = '2027_N11L'")
     c.commit()
     yield c
     c.close()
@@ -128,6 +133,8 @@ def test_om1_seulement_un_interne_principal_au_modele_fiches_non_fige(
 
 def test_om1_objectif_d_un_autre_niveau_refuse(base):
     _ref(base, "2027_N10", niveau="N10")
+    base.execute("UPDATE referentiel_niveaux SET mise_en_route = 'objectifs_mer' WHERE id = "
+                 "'2027_N10'")                                     # v0.62.3 (MU3)
     with pytest.raises(om.ObjectifMerErreur) as e:
         om.definir_traite_en_mer(base, "2027_N10", "ob02", True)
     assert e.value.code == "niveau_incoherent"
@@ -441,7 +448,9 @@ def test_arbre_porte_la_case_seulement_pour_un_referentiel_eligible(client, base
     om.definir_traite_en_mer(base, "2027_N11", "ob02", True)
     base.commit()
     d = client.get("/api/referentiels/2027_N11/arbre").get_json()
-    assert d["objectifs_mer"] == {"eligible": True, "raison": "", "modifiable": True}
+    # v0.62.3 (CV2) — + nombre d'objectifs issus des anciennes mises en route à cocher.
+    assert d["objectifs_mer"] == {"eligible": True, "raison": "", "modifiable": True,
+                                  "issus_a_cocher": 0}
     objs = {o["code"]: o for s in d["arbre"]["sequences"] for p in s["parties"]
             for o in p["objectifs"]}
     assert objs["02"]["traite_en_mer"] is True and objs["03"]["traite_en_mer"] is False

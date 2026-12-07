@@ -69,10 +69,16 @@ LIBELLES_SERIES = {"TP": "travail personnel", "AC": "activité complémentaire",
 
 def objectifs_exclus(conn: sqlite3.Connection, ref_id: str | None) -> frozenset:
     """Identifiants des objectifs (présents dans l'atelier) que le référentiel traite en
-    MER ; vide sans référentiel, sans table ou sans objectif coché."""
+    MER ; vide sans référentiel, sans table, sans objectif coché ou hors du mode
+    « objectifs traités en MER » (v0.62.3, MU3)."""
     if not ref_id:
         return frozenset()
     try:
+        # v0.62.3 (MU3) — seulement en mode « objectifs traités en MER » : dans un autre
+        # mode, les objectifs cochés sont ignorés (gardés, sans effet).
+        from services.mise_en_route_referentiel import objectifs_mer_actifs
+        if not objectifs_mer_actifs(conn, ref_id):
+            return frozenset()
         from services.objectifs_mer import objectifs_traites_en_mer
         return frozenset(d["objectif_id"] for d in objectifs_traites_en_mer(conn, ref_id)
                          if d["present"])

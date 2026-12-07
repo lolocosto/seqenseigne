@@ -316,6 +316,12 @@ def evaluer_eligibilite_validation(conn: sqlite3.Connection,
     # mentales qui touchent une partie seulement de leurs objectifs en MER.
     from services.filtrage_mer import avertissements as _avert_mer
     avertissements = _avert_mer(conn, ref_id)
+    # v0.62.3 (MU3, MU5) — ce que le mode de mise en route ignore (objectifs cochés hors
+    # du mode « objectifs traités en MER », cartes en mode « aucune » ou « objectifs en
+    # MER ») et mode « objectifs en MER » sans objectif coché : non bloquant.
+    if type_ref == 'principal':
+        from services.mise_en_route_referentiel import avertissements as _avert_mode
+        avertissements = list(avertissements) + _avert_mode(conn, ref_id)
 
     return {
         'eligible':     eligible,

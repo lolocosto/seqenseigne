@@ -186,12 +186,27 @@ def fiche_de_cours(conn, objectif_id: str) -> dict | None:
         r = conn.execute(
             "SELECT f.id, f.titre, f.num_fiche, f.etat_code, f.niveau, f.sequence FROM "
             "objectif_fiches x JOIN fiches_resume f ON f.id = x.fiche_id WHERE "
-            "x.objectif_id = ? ORDER BY x.ordre, f.num_fiche LIMIT 1", (objectif_id,)).fetchone()
+            "x.objectif_id = ? ORDER BY (f.titre LIKE '%(version complète)'), x.ordre, "
+            "f.num_fiche LIMIT 1", (objectif_id,)).fetchone()
     if r is None:
         return None
     return {"id": r[0], "titre": r[1] or "",
             "code": f"FR{int(r[2]):02d}" if r[2] is not None else "FR??",
             "etat_code": r[3] or "en_cours", "niveau": r[4] or "", "sequence": r[5] or ""}
+
+
+def fiche_complete(conn, objectif_id: str) -> dict | None:
+    """v0.62.3 (CV4) — version complète rédigée à part de la fiche de cours (titre
+    « … (version complète) », rattachée par `objectif_fiches`, sans `objectif_id`) :
+    fiches des anciennes mises en route de 6e ; None sinon."""
+    from services.mises_en_route_6e import SUFFIXE_COMPLETE
+    for r in conn.execute(
+            "SELECT f.id, f.titre FROM objectif_fiches x JOIN fiches_resume f ON f.id = "
+            "x.fiche_id WHERE x.objectif_id = ? AND f.objectif_id IS NULL ORDER BY x.ordre, "
+            "f.num_fiche", (objectif_id,)):
+        if (r[1] or "").endswith(SUFFIXE_COMPLETE):
+            return {"id": r[0], "titre": r[1]}
+    return None
 
 
 def test_court(conn, objectif_id: str) -> dict | None:
@@ -206,6 +221,28 @@ def test_court(conn, objectif_id: str) -> dict | None:
                      (r[0],)).fetchone()[0]
     return {"id": r[0], "numero": r[1], "titre": r[2] or "", "etat_code": r[3] or "en_cours",
             "niveau": r[4], "nb_questions": n}
+
+
+def test_court_partage(conn, objectif_id: str) -> dict | None:
+    """v0.62.3 (CV5) — test court rattaché à un **autre** objectif de la même partie qui
+    évalue aussi celui-ci (`evaluation_objectifs`) : cas des tests courts de partie des
+    anciennes mises en route de 6e (M02 partie 2 : proportion et pourcentage d'une
+    quantité). Il compte pour la règle OM4 ; les documents le donnent avec son objectif.
+    None sinon."""
+    if not colonne_objectif_presente(conn) or "type_evaluation" not in _cols(conn,
+                                                                           "evaluations"):
+        return None
+    r = conn.execute(
+        "SELECT ev.id, ev.numero, ev.titre, ev.etat_code, ev.objectif_id FROM evaluations ev "
+        "JOIN evaluation_objectifs eo ON eo.evaluation_id = ev.id JOIN objectifs a ON "
+        "a.id = ev.objectif_id JOIN objectifs b ON b.id = eo.objectif_id WHERE "
+        "eo.objectif_id = ? AND ev.objectif_id IS NOT NULL AND ev.objectif_id <> ? AND "
+        "a.partie_id = b.partie_id AND COALESCE(ev.type_evaluation, '') = 'test_court' "
+        "ORDER BY ev.numero LIMIT 1", (objectif_id, objectif_id)).fetchone()
+    if r is None:
+        return None
+    return {"id": r[0], "numero": r[1], "titre": r[2] or "", "etat_code": r[3] or "en_cours",
+            "objectif_id": r[4]}
 
 
 def exercices_mer(conn, objectif_id: str) -> list[dict]:
@@ -402,7 +439,8 @@ def _ref(conn, ref_id: str):
 
 def eligibilite_referentiel(conn, ref_id: str) -> tuple[bool, str]:
     """(True, '') si le référentiel peut traiter des objectifs en MER : interne,
-    principal, modèle « Fiches » ; sinon (False, raison)."""
+    principal, modèle « Fiches », mode « objectifs traités en MER » (v0.62.3, MU3) ;
+    sinon (False, raison)."""
     r = _ref(conn, ref_id)
     if r is None:
         return False, "référentiel introuvable"
@@ -412,16 +450,28 @@ def eligibilite_referentiel(conn, ref_id: str) -> tuple[bool, str]:
         return False, "référentiel de mises en route (ancien modèle)"
     if (r["gabarit_documents"] or "") != "sixieme":
         return False, "modèle « Notions et méthodes » (objectifs en MER : modèle « Fiches »)"
+    # v0.62.3 (MU3) — la case n'existe qu'en mode « objectifs traités en MER ».
+    from services.mise_en_route_referentiel import lire as _lire_mode
+    m = _lire_mode(conn, ref_id)
+    if m["mode"] != "objectifs_mer":
+        return False, ("mode de mise en route « " + m["libelle"] + " » (la case « traité en "
+                       "MER » n'existe qu'en mode « objectifs traités en MER »)")
     return True, ""
 
 
-def objectifs_traites_en_mer(conn, ref_id: str) -> list[dict]:
+def objectifs_traites_en_mer(conn, ref_id: str, meme_ignores: bool = False) -> list[dict]:
     """[{objectif_id, seq_code, objectif_code, etiquette, present}] dans
     l'ordre séquence, code ; `present` : l'objectif existe encore dans
-    l'atelier (sinon les codes figés au verrouillage le désignent)."""
+    l'atelier (sinon les codes figés au verrouillage le désignent).
+    v0.62.3 (MU3) — vide hors du mode « objectifs traités en MER » (cases
+    ignorées), sauf `meme_ignores`."""
     if "referentiel_objectifs_mer" not in {r[0] for r in conn.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table'")}:
         return []
+    if not meme_ignores:
+        from services.mise_en_route_referentiel import objectifs_mer_actifs
+        if not objectifs_mer_actifs(conn, ref_id):
+            return []
     out = []
     for oid, sc, oc in conn.execute("SELECT objectif_id, seq_code, objectif_code FROM "
                                     "referentiel_objectifs_mer WHERE referentiel_id = ?",
@@ -479,11 +529,47 @@ def definir_traite_en_mer(conn, ref_id: str, objectif_id: str, traite: bool) -> 
             "objectifs": objectifs_traites_en_mer(conn, ref_id)}
 
 
+def cocher_objectifs_issus(conn, ref_id: str) -> dict:
+    """v0.62.3 (CV2) — « Cocher les objectifs issus des anciennes mises en route » :
+    coche « traité en MER » chaque objectif du niveau converti par
+    `outils/convertir_mer_6e.py` (table `objectifs_issus_mer`). Mêmes refus que la case
+    (référentiel figé, non éligible : mode autre que « objectifs traités en MER »…).
+    Idempotent. Retour : {coches: [codes], deja: [codes], objectifs: [...]}."""
+    from services.conversion_mer_6e import objectifs_issus
+    r = _ref(conn, ref_id)
+    if r is None:
+        raise ObjectifMerErreur(f"Référentiel introuvable : {ref_id}", "introuvable", 404)
+    issus = objectifs_issus(conn, r["niveau"])
+    if not issus:
+        raise ObjectifMerErreur("aucun objectif issu des anciennes mises en route dans ce "
+                                "niveau (outil outils/convertir_mer_6e.py)", "aucun_issu")
+    deja_ids = ids_traites_en_mer(conn, ref_id)
+    coches, deja = [], []
+    for d in issus:
+        if d["objectif_id"] in deja_ids:
+            deja.append(d["nouveau_code"])
+            continue
+        definir_traite_en_mer(conn, ref_id, d["objectif_id"], True)
+        coches.append(d["nouveau_code"])
+    return {"referentiel_id": ref_id, "coches": coches, "deja": deja,
+            "objectifs": objectifs_traites_en_mer(conn, ref_id)}
+
+
+def nb_objectifs_issus_a_cocher(conn, ref_id: str) -> int:
+    """v0.62.3 — objectifs issus des anciennes mises en route pas encore cochés."""
+    from services.conversion_mer_6e import objectifs_issus
+    r = _ref(conn, ref_id)
+    if r is None:
+        return 0
+    deja = ids_traites_en_mer(conn, ref_id)
+    return sum(1 for d in objectifs_issus(conn, r["niveau"]) if d["objectif_id"] not in deja)
+
+
 def figer(conn, ref_id: str) -> int:
     """OM2 — au verrouillage : codes de séquence et d'objectif recopiés depuis
     l'atelier (les lignes dont l'objectif a disparu gardent les leurs)."""
     n = 0
-    for d in objectifs_traites_en_mer(conn, ref_id):
+    for d in objectifs_traites_en_mer(conn, ref_id, meme_ignores=True):
         if d["present"]:
             conn.execute("UPDATE referentiel_objectifs_mer SET seq_code = ?, objectif_code = ? "
                          "WHERE referentiel_id = ? AND objectif_id = ?",
@@ -493,14 +579,16 @@ def figer(conn, ref_id: str) -> int:
 
 
 def referentiels_traitant(conn, objectif_id: str) -> list[dict]:
-    """Référentiels (non annulés) qui traitent l'objectif en MER."""
+    """Référentiels (non annulés) qui traitent l'objectif en MER (v0.62.3 : en mode
+    « objectifs traités en MER » ; ailleurs la case est ignorée)."""
     if "referentiel_objectifs_mer" not in {r[0] for r in conn.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table'")}:
         return []
+    from services.mise_en_route_referentiel import objectifs_mer_actifs   # v0.62.3 (MU3)
     return [{"id": r[0], "etat": r[1]} for r in conn.execute(
         "SELECT r.id, r.etat FROM referentiel_objectifs_mer m JOIN referentiel_niveaux r "
         "ON r.id = m.referentiel_id WHERE m.objectif_id = ? AND r.etat <> 'annule' "
-        "ORDER BY r.id", (objectif_id,))]
+        "ORDER BY r.id", (objectif_id,)) if objectifs_mer_actifs(conn, r[0])]
 
 
 # ── OM4 Règle de validation ─────────────────────────────────────────────────
@@ -511,7 +599,7 @@ def manques_objectif(conn, objectif_id: str) -> list[str]:
     manque = []
     if fiche_de_cours(conn, objectif_id) is None:
         manque.append("fiche de cours")
-    if test_court(conn, objectif_id) is None:
+    if test_court(conn, objectif_id) is None and test_court_partage(conn, objectif_id) is None:
         manque.append("test court")
     if not exercices_mer(conn, objectif_id):
         manque.append("exercice MER")
@@ -519,12 +607,14 @@ def manques_objectif(conn, objectif_id: str) -> list[str]:
 
 
 def raisons_validation(conn, ref_id: str) -> list[str]:
-    """OM4 — une raison par objectif traité en MER incomplet (vide sinon)."""
+    """OM4 — une raison par objectif traité en MER incomplet (vide sinon, et vide hors
+    du mode « objectifs traités en MER », v0.62.3)."""
     raisons = []
-    from services.mise_en_route_referentiel import raison_objectifs_mer   # v0.62.2 (D18e)
-    r = raison_objectifs_mer(conn, ref_id)
-    if r:
-        raisons.append(r)
+    # v0.62.3 (MU3) — hors du mode « objectifs traités en MER », les cases cochées sont
+    # ignorées (avertissement de `mise_en_route_referentiel.avertissements`).
+    from services.mise_en_route_referentiel import objectifs_mer_actifs
+    if not objectifs_mer_actifs(conn, ref_id):
+        return raisons
     for d in objectifs_traites_en_mer(conn, ref_id):
         if not d["present"]:
             raisons.append(f"objectif traité en MER {d['etiquette']} absent de l'atelier")
@@ -722,6 +812,14 @@ def generer_fiche_mer(conn, objectif_id: str, version: str = "eleve", tikz_libra
         raise ObjectifMerErreur(f"l'objectif {o['etiquette']} n'a pas de fiche de cours",
                                 "fiche_absente")
     complete = version in ("corrigee", "complete")
+    # v0.62.3 (CV4) — version complète rédigée à part (fiches des anciennes mises en route
+    # de 6e, « … (version complète) », rattachée par lien) : elle sert à la version complète.
+    fc = fiche_complete(conn, objectif_id) if complete else None
+    if fc is not None:
+        from services.mises_en_route_6e import SUFFIXE_COMPLETE
+        fiche = dict(_fiche(conn, fc["id"]) or fiche)
+        if (fiche.get("titre") or "").endswith(SUFFIXE_COMPLETE):
+            fiche["titre"] = fiche["titre"][:-len(SUFFIXE_COMPLETE)]
     titre_page = f"Mise en route {o['etiquette']}"
     L = [r"\seqVersionComplete" if complete else r"\seqVersionACompleter",
          r"\fancyhead[R]{\small\bfseries " + _echapper(titre_page) + r" -- page \thepage}",

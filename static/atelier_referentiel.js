@@ -327,6 +327,9 @@ function atelRefRendreDetail() {
   const btnRevalider    = document.getElementById('atl-ref-btn-revalider');
   if (btnSupprimer)
     btnSupprimer.style.display = (r.etat === 'en_cours') ? '' : 'none';
+  // v0.62.3 — Annulation explicite : en cours, validé, verrouillé (jamais utilisé).
+  const btnAnnuler = document.getElementById('atl-ref-btn-annuler');
+  if (btnAnnuler) btnAnnuler.style.display = atelRefAnnulable(r.etat) ? '' : 'none';
   if (btnVerrouiller)
     btnVerrouiller.style.display = (r.etat === 'valide') ? '' : 'none';
   // v0.15.3 — Déverrouillage : disponible uniquement pour `verrouille`.
@@ -445,10 +448,10 @@ function atelRefMerCadreHtml(arbre) {
       ? ` <span class="atl-ref-mer-manque">— manque : ${atelRefEscape(o.manques_mer.join(', '))}</span>` : ' ✓';
     return `<li><strong>${atelRefEscape(o.seq)}-${atelRefEscape(o.code)}</strong> ${atelRefEscape(o.nom)}${manque}</li>`;
   }).join('');
-  const bouton = objs.length ? `
+  const bouton = (objs.length ? `
       <button class="btn-sm" onclick="atelRefExercicesSeance()"
               title="Exercices de la catégorie MER de tous les objectifs traités en MER, mise en forme « Exercices de séance » (4 par A4)">
-        Exercices de séance (PDF)</button>` : '';
+        Exercices de séance (PDF)</button>` : '') + atelRefBoutonIssusHtml(m);
   return `
     <div class="atl-cadre" style="margin-bottom:10px">
       <div class="atl-cadre-titre-row">
@@ -462,6 +465,33 @@ function atelRefMerCadreHtml(arbre) {
              test court et au moins un exercice MER (atelier Objectif).</span>`}
       </div>
     </div>`;
+}
+
+// v0.62.3 (CV2) — « Cocher les objectifs issus des anciennes mises en route » : objectifs
+// de 6e convertis par outils/convertir_mer_6e.py et pas encore cochés.
+function atelRefBoutonIssusHtml(m) {
+  if (!m || !m.modifiable || !(m.issus_a_cocher > 0)) return '';
+  return `
+      <button class="btn-sm" onclick="atelRefCocherIssus()"
+              title="Coche « traité en MER » les objectifs venus des anciennes séquences de mise en route (M01 à M07)">
+        Cocher les objectifs issus des anciennes mises en route (${m.issus_a_cocher})</button>`;
+}
+
+async function atelRefCocherIssus() {
+  if (!ATL_REF_SELECTION) return;
+  try {
+    const r = await fetch(`/api/referentiels/${encodeURIComponent(ATL_REF_SELECTION.id)}`
+      + '/objectifs-mer/issus-mer', { method: 'POST' });
+    const d = await r.json().catch(() => ({}));
+    if (typeof showToast === 'function') {
+      showToast(r.ok ? `${(d.coches || []).length} objectif(s) coché(s) « traité en MER ».`
+                     : (d.message || d.error || `HTTP ${r.status}`), !r.ok);
+    }
+  } catch (e) {
+    if (typeof showToast === 'function') showToast('Erreur réseau : ' + e.message, true);
+  }
+  await atelRefRendreArbre();
+  atelRefMajDiagValidation(ATL_REF_SELECTION.id, ATL_REF_SELECTION.etat);
 }
 
 function atelRefLigneMerHtml(o) {
@@ -978,6 +1008,39 @@ async function atelRefSupprimer() {
     atelRefRendreDetail();
   } catch (e) {
     alert('Échec de la suppression : ' + (e.message || e));
+  }
+}
+
+// v0.62.3 — Un référentiel s'annule en cours, validé ou verrouillé ; jamais utilisé
+// (associé à une progression) ni déjà annulé (même règle que services.referentiels.annuler).
+function atelRefAnnulable(etat) {
+  return ['en_cours', 'valide', 'verrouille'].includes(etat);
+}
+
+// v0.62.3 — Texte de confirmation de l'annulation.
+function atelRefTexteAnnulation(r) {
+  return `Annuler le référentiel "${r.id}" ?\n\n`
+    + "Il passe à l'état « annulé » : il n'est plus proposé (création de progressions, "
+    + "publication). Rien n'est effacé (instantané, PDF figés, documents gardés). "
+    + 'Cette action ne se défait pas depuis l\'interface.';
+}
+
+async function atelRefAnnuler() {
+  if (!ATL_REF_SELECTION) return;
+  const r = ATL_REF_SELECTION;
+  if (!atelRefAnnulable(r.etat)) return;
+  if (!confirm(atelRefTexteAnnulation(r))) return;
+  try {
+    const rr = await fetch(`/api/referentiels/${encodeURIComponent(r.id)}/annuler`, { method: 'POST' });
+    const d = await rr.json().catch(() => ({}));
+    if (!rr.ok) throw new Error(d.error || ('HTTP ' + rr.status));
+    ATL_REF_SELECTION = null;
+    await atelRefRechargerListe();
+    atelRefRendreSidebar();
+    atelRefRendreDetail();
+    if (typeof showToast === 'function') showToast(`Référentiel ${r.id} annulé.`);
+  } catch (e) {
+    alert("Échec de l'annulation : " + (e.message || e));
   }
 }
 
@@ -2359,6 +2422,8 @@ window.atelRefInit          = atelRefInit;
 window.atelRefSelectionner  = atelRefSelectionner;
 window.atelRefCreerCoquille = atelRefCreerCoquille;
 window.atelRefSupprimer     = atelRefSupprimer;
+window.atelRefAnnuler       = atelRefAnnuler;              // v0.62.3
+window.atelRefCocherIssus   = atelRefCocherIssus;          // v0.62.3
 window.atelRefFiger         = atelRefFiger;
 window.atelRefBasculerSection = atelRefBasculerSection;
 

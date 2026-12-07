@@ -224,38 +224,68 @@ async function refuMerCharger(id) {
   z.innerHTML = refuMerHtml(d);
 }
 
+// v0.62.3 (MU1, MU4) — Trois modes exclusifs : aucune, cartes d'automatisme (Leitner),
+// objectifs traités en MER. Plus de référentiel de MER à choisir ; un référentiel d'avant
+// lié à un référentiel de MER (2026_N09 ↔ 2026_N09b) l'affiche tel quel. Changer de mode
+// montre d'abord ce qui sera ignoré (rien n'est effacé).
+const REFU_MODES_MER = [['aucune', 'aucune MER'], ['cartes', "cartes d'automatisme (Leitner)"],
+                        ['objectifs_mer', 'objectifs traités en MER']];
+
+function refuModeNormalise(m) {
+  return m === 'progression' ? 'objectifs_mer' : (m || '');
+}
+
 function refuMerHtml(d) {
-  const modes = [['', 'non renseigné'], ['aucune', 'aucune MER'],
-                 ['cartes', "cartes d'automatisme"], ['progression', 'progression de MER']];
+  const actuel = refuModeNormalise(d.mode);
+  const modes = (actuel ? [] : [['', 'non renseigné']]).concat(REFU_MODES_MER);
   const dis = d.modifiable ? '' : ' disabled';
-  const optM = modes.map(([v, l]) => `<option value="${v}"${v === (d.mode || '') ? ' selected' : ''}>${_refuE(l)}</option>`).join('');
-  // v0.62.2 (D18e) — référentiel qui coche des objectifs « traités en MER » : sa MER, ce
-  // sont ces objectifs (pas de référentiel de MER séparé, valeur vide).
-  const optR = (d.objectifs_mer
-    ? `<option value=""${d.mer ? '' : ' selected'}>${_refuE('objectifs traités en MER de ce référentiel')}</option>` : '')
-    + (d.mers || []).map(m => `<option value="${_refuE(m.id)}"${m.id === d.mer ? ' selected' : ''}>${_refuE(m.id)}</option>`).join('');
+  const optM = modes.map(([v, l]) => `<option value="${v}"${v === actuel ? ' selected' : ''}>${_refuE(l)}</option>`).join('');
+  const lien = d.mer ? `<span class="refu-pub-info">(ancien modèle : référentiel de MER ${_refuE(d.mer)})</span>` : '';
   return `<span class="refu-pub-titre">Mise en route</span>
-    <select id="refu-mer-mode"${dis} onchange="document.getElementById('refu-mer-ref').style.display = this.value === 'progression' ? '' : 'none'">${optM}</select>
-    <select id="refu-mer-ref"${dis} style="${d.mode === 'progression' ? '' : 'display:none'}">${optR || '<option value="">aucun référentiel de MER</option>'}</select>
+    <select id="refu-mer-mode"${dis} data-actuel="${_refuE(actuel)}">${optM}</select>
+    ${lien}
     ${d.modifiable ? '<button type="button" class="btn-sm" onclick="refuMerEnregistrer()">Enregistrer</button>'
                    : '<span class="refu-pub-info">(référentiel figé : lecture seule)</span>'}
     <span id="refu-mer-res" class="refu-pub-info" role="status" aria-live="polite"></span>`;
 }
 
+// v0.62.3 (MU4) — Texte de l'avertissement avant un changement de mode ('' : rien d'ignoré).
+function refuMerTexteAvertissement(c) {
+  const ign = (c && c.ignores) || [];
+  if (!ign.length) return '';
+  return 'Avec ce mode de mise en route :\n\n- ' + ign.join('\n- ')
+    + "\n\nRien n'est effacé : revenir au mode d'avant rend tout. Enregistrer quand même ?";
+}
+
 async function refuMerEnregistrer() {
   if (!REFU.sel) return;
   const id = REFU.sel.slice(2);
-  const mode = (document.getElementById('refu-mer-mode') || {}).value || '';
-  const mer = (document.getElementById('refu-mer-ref') || {}).value || '';
+  const sel = document.getElementById('refu-mer-mode') || {};
+  const mode = sel.value || '';
   const res = document.getElementById('refu-mer-res');
   try {
+    if (mode !== ((sel.dataset && sel.dataset.actuel) || '')) {
+      const rc = await fetch(`/api/referentiels/${encodeURIComponent(id)}/mise-en-route/consequences?mode=${encodeURIComponent(mode)}`);
+      const c = rc.ok ? await rc.json() : {};
+      const texte = refuMerTexteAvertissement(c);
+      if (texte && !confirm(texte)) { if (res) res.textContent = 'Mode inchangé.'; return; }
+    }
     const r = await fetch(`/api/referentiels/${encodeURIComponent(id)}/mise-en-route`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode, mer: mode === 'progression' ? mer : '' }) });
+      body: JSON.stringify({ mode }) });
     const d = await r.json().catch(() => ({}));
-    if (res) res.textContent = r.ok ? `Enregistré : ${d.libelle}.` : (d.error || `Erreur ${r.status}`);
+    if (res) {
+      res.textContent = r.ok
+        ? `Enregistré : ${d.libelle}.` + ((d.avertissements || []).length ? ` Ignoré : ${d.avertissements.join(' ; ')}.` : '')
+        : (d.error || `Erreur ${r.status}`);
+    }
+    if (r.ok && sel.dataset) sel.dataset.actuel = refuModeNormalise(d.mode);
     // v0.61.1 (M1) — l'éditeur d'un référentiel externe montre le même réglage.
     if (r.ok && REFU.sel[0] === 'E' && typeof rpeCharger === 'function') await rpeCharger();
+    // v0.62.3 (MU3) — la case « traité en MER » dépend du mode : arbre redessiné.
+    if (r.ok && REFU.sel[0] === 'I' && typeof atelRefRendreArbre === 'function') {
+      await atelRefRendreArbre();
+    }
   } catch (e) { if (res) res.textContent = 'Erreur réseau.'; }
 }
 
@@ -447,12 +477,9 @@ function refuMajChoixModele() {
   // v0.60.1 (D18b) — mode de mise en route : référentiel principal seulement.
   const blocM = document.getElementById('refu-c-mer-bloc');
   if (blocM) blocM.style.display = type === 'principal' ? '' : 'none';
+  // v0.62.3 (MU1) — plus de case « cartes » à part : c'est le mode « cartes d'automatisme ».
   const blocC = document.getElementById('refu-c-cartes-bloc');
-  if (blocC) {
-    const ok = refuOptionCartesProposable(source, type, sel.value);
-    blocC.style.display = ok ? '' : 'none';
-    if (!ok) { const c = document.getElementById('refu-c-cartes'); if (c) c.checked = false; }
-  }
+  if (blocC) blocC.style.display = 'none';
   const desc = document.getElementById('refu-c-modele-desc');
   if (desc) {
     let m = (typeof atlModele === 'function') ? atlModele(sel.value) : null;
@@ -547,31 +574,18 @@ function refuPreremplirGabarit() {
 }
 
 // v0.60.1 (D18b) — Mode de mise en route choisi à la création (principal).
-// « progression de MER » : liste des référentiels de MER du niveau.
-async function refuMajChoixMer() {
-  const mode = (document.getElementById('refu-c-mer-mode') || {}).value || '';
+// v0.62.3 (MU1) — trois modes exclusifs, plus de référentiel de MER à choisir ;
+// « cartes d'automatisme » pose l'option cartes au modèle Fiches.
+function refuMajChoixMer() {
   const sel = document.getElementById('refu-c-mer-ref');
-  if (!sel) return;
-  sel.style.display = mode === 'progression' ? '' : 'none';
-  if (mode !== 'progression') return;
-  const niveau = (typeof ATL_FILTRE_NIVEAU !== 'undefined' && ATL_FILTRE_NIVEAU) || '';
-  let mers = [];
-  try {
-    const r = await fetch(`/api/referentiels/mises-en-route?niveau=${encodeURIComponent(niveau)}`);
-    mers = ((await r.json()) || {}).mers || [];
-  } catch (e) { mers = []; }
-  sel.innerHTML = mers.length
-    ? mers.map(m => `<option value="${_refuE(m.id)}">${_refuE(m.id)}</option>`).join('')
-    : '<option value="">aucun référentiel de MER</option>';
+  if (sel) sel.style.display = 'none';
 }
 
 function refuChoixMer(type) {
   if (type !== 'principal') return {};
   const mode = (document.getElementById('refu-c-mer-mode') || {}).value || '';
   if (!mode) return {};
-  const mer = (document.getElementById('refu-c-mer-ref') || {}).value || '';
-  return mode === 'progression' ? { mise_en_route: mode, mer_referentiel: mer }
-                                : { mise_en_route: mode };
+  return { mise_en_route: refuModeNormalise(mode) };
 }
 
 async function refuCreer(confirme) {
@@ -586,8 +600,9 @@ async function refuCreer(confirme) {
   refuRemplirAnnees();
   const selA = document.getElementById('refu-c-annee');
   const annee = (source === 'interne' && selA && selA.value) ? selA.value : undefined;
-  const chk = document.getElementById('refu-c-cartes');
-  const cartes = !!(chk && chk.checked && refuOptionCartesProposable(source, type, gabarit));
+  // v0.62.3 (MU1) — l'option cartes suit le mode « cartes d'automatisme » (modèle Fiches).
+  const cartes = !!(refuChoixMer(type).mise_en_route === 'cartes'
+                    && refuOptionCartesProposable(source, type, gabarit));
   const desc = document.getElementById('refu-c-desc');
   const st = document.getElementById('refu-status');
   const niveau = (typeof ATL_FILTRE_NIVEAU !== 'undefined' && ATL_FILTRE_NIVEAU) || '';

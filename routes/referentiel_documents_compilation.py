@@ -82,8 +82,11 @@ def api_compiler(ref_id: str, doc_id: str):
             if a is not None:
                 return jsonify({
                     "error": "structure_archivee",
-                    "message": (f"Référentiel figé : la structure de 2025 de {ref['niveau']} "
-                                f"est archivée depuis le {a['fait_le']} ({a['resume']}). Ses "
+                    "message": (f"Référentiel figé : "
+                                + ("la structure d'avant de N09 (mises en route converties, "
+                                   "v0.62.3) " if ref["niveau"] == "N09" else
+                                   f"la structure de 2025 de {ref['niveau']} ")
+                                + f"est archivée depuis le {a['fait_le']} ({a['resume']}). Ses "
                                 "PDF figés font foi ; une recompilation partirait de "
                                 "l'atelier archivé."),
                 }), 409

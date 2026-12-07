@@ -122,6 +122,10 @@ def base(app):
     for rid in (RID, RIDL):
         _ins(c, "referentiel_niveaux", id=rid, niveau="N11", version=rid, etat="en_cours",
              source="interne", type_ref="principal", gabarit_documents="sixieme")
+    # v0.62.3 (MU3) — la case « traité en MER » ne compte qu'en mode « objectifs traités en
+    # MER » : le référentiel de l'équipe est dans ce mode.
+    c.execute("UPDATE referentiel_niveaux SET mise_en_route = 'objectifs_mer' WHERE id = ?",
+              (RID,))
     om.rattacher_test_court(c, "tc3", "ob03")
     c.commit()
     yield c
@@ -376,23 +380,23 @@ def test_om9_cocher_un_objectif_en_mer_perime_les_documents_compiles_avant(base)
 
 # ── D18e Mode de mise en route ───────────────────────────────────────────────
 
-def test_d18e_progression_sans_referentiel_separe_quand_le_referentiel_coche_des_objectifs(base):
+def test_d18e_devenue_mu5_objectifs_mer_sans_referentiel_separe(base):
+    """v0.62.3 — D18e remplacée par MU1 / MU5 : le mode `objectifs_mer` ne demande ni
+    référentiel de MER ni objectif coché (avertissement) ; le format d'échange garde le nom
+    `progression` (MU2)."""
     from services import mise_en_route_referentiel as mer
-    with pytest.raises(mer.MiseEnRouteErreur):
-        mer.poser(base, RID, "progression", "")
-    _mer(base, "03")
-    assert mer.poser(base, RID, "progression", "")["mode"] == "progression"
+    assert mer.poser(base, RID, "progression", "")["mode"] == "objectifs_mer"
     assert mer.pour_echange(base, RID) == {"mode": "progression"}
     assert mer.raison_objectifs_mer(base, RID) == ""
 
 
-def test_d18e_un_referentiel_en_mer_en_mode_cartes_n_est_pas_validable(base):
+def test_d18e_devenue_mu3_en_mode_cartes_les_cases_sont_ignorees(base):
     from services import mise_en_route_referentiel as mer
-    mer.poser(base, RID, "cartes")
-    assert mer.raison_objectifs_mer(base, RID) == ""     # aucun objectif en MER
     _mer(base, "03")
-    assert "progression de mise en route" in mer.raison_objectifs_mer(base, RID)
-    assert any("progression de mise en route" in r for r in om.raisons_validation(base, RID))
+    mer.poser(base, RID, "cartes")
+    assert mer.raison_objectifs_mer(base, RID) == ""
+    assert om.raisons_validation(base, RID) == []                # ignorées, pas bloquantes
+    assert any("ignoré" in a for a in mer.avertissements(base, RID))
 
 
 # ── E6, E7 Publication 1.9, import côté classe ───────────────────────────────

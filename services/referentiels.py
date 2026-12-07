@@ -347,6 +347,33 @@ def supprimer(conn: sqlite3.Connection, ref_id: str) -> None:
     conn.commit()
 
 
+ETATS_ANNULABLES = ("en_cours", "valide", "verrouille")
+
+
+def annuler(conn: sqlite3.Connection, ref_id: str) -> dict:
+    """v0.62.3 — Annulation explicite d'un référentiel (interne ou externe, principal
+    ou de mises en route) : état terminal `annule`, comme un concurrent écarté au
+    verrouillage. Rien n'est effacé (instantané, publications, PDF figés,
+    documents : gardés pour traçabilité) ; le référentiel n'est plus proposé.
+
+    Permise depuis `en_cours`, `valide` et `verrouille` ; refusée pour `utilise`
+    (associé à une progression) et `annule` (déjà fait). Ne valide pas la
+    transaction (l'appelant le fait). Retour : {id, etat_avant, etat}.
+    Lève ValueError (introuvable, état)."""
+    row = conn.execute("SELECT etat FROM referentiel_niveaux WHERE id = ?",
+                       (ref_id,)).fetchone()
+    if row is None:
+        raise ValueError(f"Référentiel introuvable : {ref_id}")
+    etat = row["etat"] if isinstance(row, sqlite3.Row) else row[0]
+    if etat == "annule":
+        raise ValueError(f"Le référentiel {ref_id} est déjà annulé.")
+    if etat not in ETATS_ANNULABLES:
+        raise ValueError(f"Le référentiel {ref_id} est utilisé par une progression : il ne "
+                         f"peut pas être annulé (état : {etat}).")
+    conn.execute("UPDATE referentiel_niveaux SET etat = 'annule' WHERE id = ?", (ref_id,))
+    return {"id": ref_id, "etat_avant": etat, "etat": "annule"}
+
+
 def lister_concurrents_a_annuler(conn: sqlite3.Connection,
                                    ref_id: str) -> list[dict]:
     """

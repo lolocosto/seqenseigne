@@ -353,8 +353,12 @@ def _lister_cibles(conn: sqlite3.Connection, doc_id: str,
     # v0.62.2 (FM1) — objectifs traités en MER par ce référentiel (vide : cibles d'avant).
     from services.filtrage_mer import objectifs_exclus
     exclus = objectifs_exclus(conn, ref_id)
-    if exclus and type_document in TYPES_CARTES_FM7:
-        return []                                  # FM7 — pas de cartes d'automatisme
+    if type_document in TYPES_CARTES_FM7:
+        # FM7 — pas de cartes d'automatisme ; v0.62.3 (MU3) — ni en mode « aucune » ou
+        # « objectifs traités en MER » (cartes ignorées, gardées).
+        from services.mise_en_route_referentiel import cartes_ignorees
+        if exclus or cartes_ignorees(conn, ref_id):
+            return []
     if type_document in TYPES_OBJECTIFS_MER:       # v0.62.2 — document de MER
         return _cibles_objectifs_mer(conn, ref_id, niveau, type_document)
 

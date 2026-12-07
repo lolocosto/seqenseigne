@@ -21,6 +21,30 @@ Versionnement : [Semantic Versioning](https://semver.org/lang/fr/)
 
 ---
 
+## Appli v0.62.3 — 2026-12-06 : modèle unique (un référentiel par niveau, mode de mise en route), conversion des mises en route de 6e (paquet inchangé)
+
+- Aucun changement du paquet LaTeX ni du format d'échange (1.9 ; le mode « objectifs traités
+  en MER » voyage toujours sous le nom `progression`).
+- **Mode de mise en route à trois valeurs exclusives** : aucune, cartes d'automatisme
+  (Leitner), objectifs traités en MER (`progression` devenu `objectifs_mer` au démarrage).
+  La case « traité en MER » n'existe qu'en mode objectifs en MER, les cartes qu'en mode
+  cartes ; le reste est ignoré, jamais effacé ; avertissement avant de changer de mode.
+- **Fin du modèle à deux référentiels** : plus de création de référentiel de mises en route
+  ni de séquence Mnn ; les anciens restent lisibles et publiables ; la validation ne réclame
+  plus de référentiel de MER lié.
+- **Annuler un référentiel** (en cours, validé, verrouillé ; jamais utilisé) : rien n'est
+  effacé.
+- **Conversion des mises en route de 6e** : `outils/convertir_mer_6e.py` (essai à blanc /
+  `--apply`, sauvegarde, idempotent ; correspondance `outils/correspondance_mer_6e.json`) —
+  séquence F1 « Grandeurs et mesures », objectifs de M01–M07 rattachés à leur séquence avec
+  leur code d'origine (A3-02, A3-32, A3-33, C1-03…), exercices MR, fiches de cours, tests
+  courts gardés, M01–M07 en archive X21–X27 ; référentiels figés et PDF figés inchangés.
+- Lots de 6e : un lot Mnn n'est plus importé après la conversion (message clair) ; la clé
+  `exercices_mer` d'un lot S saute les numéros des exercices convertis.
+- Référentiel au nouveau modèle : bouton « Cocher les objectifs issus des anciennes mises en
+  route ».
+- Détail : `doc/redemarrage_v0_62_3.md`.
+
 ## Appli v0.62.2 — 2026-12-06 : objectifs traités en mise en route (documents, publication 1.9), « méthode = objectif » (paquet inchangé)
 
 - Aucun changement du paquet LaTeX ; format d'échange **1.9** (blocs facultatifs

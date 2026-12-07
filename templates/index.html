@@ -3122,7 +3122,9 @@
           <!-- v0.54.0 (RI10) — libellés explicites ; le modèle est proposé pour
                les deux types internes ; « + Créer » montre d'abord le contenu. -->
           <select id="atl-ref-type" class="atl-ref-type" title="Type du nouveau référentiel" onchange="refuAnnulerCreation(); refuChargerModeles(); refuMajChoixModele()">
-            <option value="principal">Référentiel principal</option><option value="mer">Référentiel de mises en route</option></select>
+            <option value="principal">Référentiel principal</option></select>
+          <!-- v0.62.3 (modèle unique) — plus de « Référentiel de mises en route » à créer :
+               un seul référentiel par niveau, dont le mode de mise en route décide. -->
           <!-- v0.51.6 — Structure de départ d'un référentiel externe (aperçu à droite). -->
           <select id="refu-c-modele" class="refu-c-modele" title="Structure de départ" style="display:none"
                   onchange="refuApercuModele(this.value)"><option value="">Structure vide</option></select>
@@ -3165,11 +3167,14 @@
                progression de MER (et laquelle). -->
           <label id="refu-c-mer-bloc" class="refu-c-annee"
                  title="Comment se fait la mise en route de début de séance avec ce référentiel">Mise en route
+            <!-- v0.62.3 (MU1) — trois modes exclusifs ; « cartes d'automatisme » pose
+                 l'option cartes (modèle Fiches) ; « objectifs traités en MER » : modèle
+                 Fiches, cases « traité en MER » dans le référentiel. -->
             <select id="refu-c-mer-mode" onchange="refuAnnulerCreation(); refuMajChoixMer()">
-              <option value="">non renseigné</option>
+              <option value="">à choisir (non renseigné)</option>
               <option value="aucune">aucune MER</option>
-              <option value="cartes">cartes d'automatisme</option>
-              <option value="progression">progression de MER</option></select>
+              <option value="cartes">cartes d'automatisme (Leitner)</option>
+              <option value="objectifs_mer">objectifs traités en MER</option></select>
             <select id="refu-c-mer-ref" style="display:none" onchange="refuAnnulerCreation()"
                     title="Référentiel de mise en route"></select></label>
           <input id="refu-c-desc" placeholder="Description (facultative)">
@@ -3225,6 +3230,13 @@
                 <button class="btn-sm" id="atl-ref-btn-supprimer"
                         onclick="atelRefSupprimer()" style="display:none">
                   Supprimer
+                </button>
+                <!-- v0.62.3 — Annuler (état terminal, rien n'est effacé) : en cours,
+                     validé ou verrouillé ; jamais un référentiel utilisé. -->
+                <button class="btn-sm" id="atl-ref-btn-annuler"
+                        onclick="atelRefAnnuler()" style="display:none"
+                        title="Écarte ce référentiel (état « annulé ») : il n'est plus proposé ; rien n'est effacé">
+                  Annuler ce référentiel
                 </button>
                 <!-- v0.15.3 — « Figer » renommé en « Verrouiller » -->
                 <button class="btn-sm btn-prim" id="atl-ref-btn-verrouiller"

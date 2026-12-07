@@ -80,11 +80,15 @@ def test_progression_de_mer(st):
             rpe.supprimer(c, rid, st.data_dir)                  # utilisé
 
 
-def test_routes(client):
+def test_routes(app, client):
     P = "/api/referentiels-principaux-externes"
+    # v0.62.3 (modèle unique) — la route ne crée plus de MER ; un référentiel de MER
+    # d'avant (créé ici par le service) reste lisible et modifiable par les routes.
     r = client.post(P, json={"niveau": "N09", "annee": ANNEE, "type_ref": "mer"})
-    assert r.status_code == 201 and r.get_json()["type_ref"] == "mer"
-    rid = r.get_json()["id"]
+    assert r.status_code == 400
+    with app.json_store._conn() as c:
+        rid = rpe.creer(c, "N09", ANNEE, type_ref="mer")["id"]
+        c.commit()
     assert client.post(P, json={"niveau": "N09", "annee": ANNEE, "type_ref": "zz"}).status_code == 400
     assert len(client.get(f"{P}?niveau=N09&type=mer").get_json()["referentiels"]) == 1
     assert len(client.get(f"{P}?niveau=N09&type=tous").get_json()["referentiels"]) == 1

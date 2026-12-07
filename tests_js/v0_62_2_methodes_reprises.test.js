@@ -90,17 +90,12 @@ describe('v0.62.2 — avertissements des objectifs traités en MER (FM5, FM6)', 
   });
 });
 
-describe('v0.62.2 — mode « progression de MER » sans référentiel séparé (D18e)', () => {
-  it('le choix « objectifs traités en MER de ce référentiel » est proposé quand il y en a', () => {
+describe('v0.62.3 — modèle unique : plus de référentiel de MER à choisir (remplace D18e)', () => {
+  it('le mode « objectifs traités en MER » est proposé, sans liste de référentiels de MER', () => {
     charger('referentiel_unifie.js');
-    const html = globalThis.window.refuMerHtml
-      ? globalThis.window.refuMerHtml({ mode: 'progression', mer: '', modifiable: true,
-        mers: [], objectifs_mer: true })
-      : null;
-    if (html === null) {
-      expect(lire('static/referentiel_unifie.js')).toMatch(/objectifs traités en MER de ce référentiel/);
-      return;
-    }
-    expect(html).toMatch(/<option value="" selected>objectifs traités en MER de ce référentiel<\/option>/);
+    const src = lire('static/referentiel_unifie.js');
+    expect(src).toMatch(/\['objectifs_mer', 'objectifs traités en MER'\]/);
+    expect(src).not.toMatch(/objectifs traités en MER de ce référentiel/);
+    expect(src).not.toMatch(/id="refu-mer-ref"/);
   });
 });

@@ -182,5 +182,5 @@ def test_routes(app):
     assert d["doublons"] == [] and d["cree_depuis"]
     assert cl.post(P, json={"niveau": "N09", "annee": ANNEE, "modele": "ref:inconnu"}).status_code == 404
     assert cl.get(f"{P}/modeles?niveau=N09&type=autre").status_code == 400
-    v = cl.post(P, json={"niveau": "N09", "annee": ANNEE, "type_ref": "mer"}).get_json()
-    assert v["sequences"] == [] and v["cree_depuis"] == ""
+    # v0.62.3 (modèle unique) — plus de référentiel de mises en route créé par la route.
+    assert cl.post(P, json={"niveau": "N09", "annee": ANNEE, "type_ref": "mer"}).status_code == 400

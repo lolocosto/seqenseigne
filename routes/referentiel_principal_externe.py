@@ -57,13 +57,17 @@ def api_creer():
     b = _b()
 
     def _creer(c):
+        # v0.62.3 (modèle unique) — plus de référentiel de mises en route à créer.
+        if (b.get("type_ref") or "principal") != "principal":
+            from routes.referentiels import MESSAGE_PLUS_DE_MER
+            raise RefExtErreur(MESSAGE_PLUS_DE_MER)
         # v0.60.1 (D18b) — mode de mise en route contrôlé avant la création.
         if b.get("mise_en_route") and b.get("type_ref", "principal") == "principal":
             from services import mise_en_route_referentiel as _m
             _m.migrer(c)
             try:
                 _m.valider(c, None, b["mise_en_route"], b.get("mer_referentiel"),
-                           niveau=b.get("niveau", ""))
+                           niveau=b.get("niveau", ""), source="externe")
             except _m.MiseEnRouteErreur as e:
                 raise RefExtErreur(str(e)) from None
         # v0.52.1 — gabarit de documents (liste préremplie selon le niveau).

@@ -21,8 +21,12 @@ def test_nom_calcule():
 
 
 def test_creation_interne_avec_type(app, client):
+    # v0.62.3 (modèle unique) — la route ne crée plus de référentiel de mises en route ;
+    # le service garde le type (référentiels d'avant lisibles, nom calculé « … MER »).
     r = client.post("/api/referentiels/coquille", json={"niveau": "N11", "type_ref": "mer"})
-    assert r.status_code in (200, 201)
+    assert r.status_code == 400
+    with app.json_store._conn() as c:
+        refs.creer_coquille(c, "N11", type_ref="mer")
     l = client.get("/api/referentiels?niveau=N11").get_json()["referentiels"]
     assert l[0]["type_ref"] == "mer" and l[0]["nom"].endswith("MER")
     with app.json_store._conn() as c:

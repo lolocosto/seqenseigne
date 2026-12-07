@@ -302,7 +302,9 @@ def test_d18a_deduction_sure_une_seule_fois_sans_toucher_aux_instantanes(tmp_pat
     modes = {r[0]: (r[1], r[2]) for r in c.execute(
         "SELECT id, mise_en_route, mer_referentiel FROM referentiel_niveaux")}
     assert modes["2027_N11"] == ("cartes", "")
-    assert modes["2026_N09"] == ("progression", "2026_N09b")
+    # v0.62.3 (MU1) — la déduction « progression » est aussitôt rangée « objectifs_mer »,
+    # le lien d'avant gardé.
+    assert modes["2026_N09"] == ("objectifs_mer", "2026_N09b")
     assert modes["X2026_N09"] == ("", "") and modes["2025_N10"] == ("", "")
     assert c.execute("SELECT instantane FROM referentiel_niveaux WHERE id='2026_N09'"
                      ).fetchone()[0] == "{fige}"
@@ -330,9 +332,10 @@ def test_d18b_saisie_controlee_et_lecture_seule_quand_fige(tmp_path):
         ("M", "N09", "2027b", "en_cours", "interne", "mer", 0, ""),
         ("M10", "N10", "2027b", "en_cours", "interne", "mer", 0, "")])
     mer.migrer(c)
-    assert mer.poser(c, "P", "progression", "M")["libelle"] == \
-        "progression de mise en route (M)"
-    for mode, ref in (("progression", ""), ("progression", "M10"), ("leitner", "")):
+    # v0.62.3 (MU1, MU5) — « progression » est lu « objectifs_mer », sans référentiel de
+    # MER ; désigner un référentiel de MER est refusé (modèle unique).
+    assert mer.poser(c, "P", "progression", "")["libelle"] == "objectifs traités en MER"
+    for mode, ref in (("progression", "M"), ("progression", "M10"), ("leitner", "")):
         with pytest.raises(mer.MiseEnRouteErreur):
             mer.poser(c, "P", mode, ref)
     with pytest.raises(mer.MiseEnRouteErreur) as e:

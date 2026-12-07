@@ -69,12 +69,17 @@ def migrer(conn) -> list[str]:
 # ── D4 — Option « cartes d'automatisme » du modèle Fiches ───────────────────
 
 def option_cartes(conn, ref_id: str) -> bool:
-    """L'option est-elle posée sur ce référentiel ? (False si colonne absente)."""
+    """L'option est-elle posée sur ce référentiel ? (False si colonne absente).
+    v0.62.3 (MU3) — et le mode de mise en route s'en sert : en mode « aucune » ou
+    « objectifs traités en MER », l'option posée est ignorée (rien n'est effacé)."""
     if not ref_id or "cartes_automatisme" not in _cols(conn, "referentiel_niveaux"):
         return False
     r = conn.execute("SELECT cartes_automatisme FROM referentiel_niveaux WHERE id = ?",
                      (ref_id,)).fetchone()
-    return bool(r and r[0])
+    if not (r and r[0]):
+        return False
+    from services.mise_en_route_referentiel import cartes_ignorees
+    return not cartes_ignorees(conn, ref_id)
 
 
 def poser_option_cartes(conn, ref_id: str, valeur: bool) -> bool:

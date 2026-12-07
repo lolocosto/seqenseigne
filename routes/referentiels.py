@@ -110,6 +110,15 @@ def api_lister():
     return jsonify({"referentiels": refs})
 
 
+# v0.62.3 (modèle unique, décisions du 6 décembre 22 h 40) — message commun aux refus de
+# création d'un référentiel de mises en route (interne ou externe).
+MESSAGE_PLUS_DE_MER = ("Plus de référentiel de mises en route (modèle unique, v0.62.3) : un seul "
+                       "référentiel par niveau, avec tous ses objectifs ; choisir son mode de "
+                       "mise en route (aucune, cartes d'automatisme ou objectifs traités en "
+                       "MER). Les référentiels de mises en route existants restent lisibles et "
+                       "publiables.")
+
+
 # ── v0.13.5.1 — Création coquille ─────────────────────────────────────────────
 
 @bp.route("/api/referentiels/coquille", methods=["POST"])
@@ -140,23 +149,38 @@ def api_creer_coquille():
     gabarit = body.get("gabarit") or None
     if gabarit is not None and gabarit not in gd.GABARITS:
         return jsonify({"error": f"Gabarit de documents inconnu : {gabarit!r}"}), 400
+    # v0.62.3 (modèle unique) — plus de référentiel de mises en route à créer : un seul
+    # référentiel par niveau, dont le mode de mise en route décide.
+    if (body.get("type_ref") or "principal") != "principal":
+        return jsonify({"error": MESSAGE_PLUS_DE_MER, "code": "modele_unique"}), 400
 
     # v0.59.0 (D4) — option « cartes d'automatisme » : modèle Fiches seulement
     # (au modèle « Notions et méthodes », les cartes comptent déjà).
     cartes = bool(body.get("cartes_automatisme"))
-    if cartes and not gd.est_modele_fiches(gabarit or gd.gabarit_par_defaut(niveau)):
+    gab_effectif = gabarit or gd.gabarit_par_defaut(niveau)
+    if cartes and not gd.est_modele_fiches(gab_effectif):
         return jsonify({"error": "L'option « cartes d'automatisme » ne concerne que le modèle "
                                  "« Fiches de cours par objectif » (au modèle « Notions et "
                                  "méthodes », les cartes comptent déjà)."}), 400
+    from services import mise_en_route_referentiel as mer
+    mode_demande = mer.normaliser_mode(body.get("mise_en_route"))
+    # v0.62.3 (MU1, MU3) — les trois modes s'excluent : « cartes » pose l'option
+    # cartes au modèle Fiches ; l'option cartes avec un autre mode est refusée.
+    if cartes and mode_demande in ("aucune", "objectifs_mer"):
+        return jsonify({"error": "Cartes d'automatisme et mode de mise en route « "
+                                 + mer.LIBELLES[mode_demande] + " » s'excluent : choisir le "
+                                 "mode « cartes d'automatisme »."}), 400
+    if mode_demande == "cartes" and gd.est_modele_fiches(gab_effectif):
+        cartes = True
     with store._conn() as conn:
         # v0.60.1 (D18b) — mode de mise en route contrôlé AVANT la création
         # (creer_coquille valide sa transaction) : un refus ne crée rien.
-        if body.get("mise_en_route") and (body.get("type_ref") or "principal") == "principal":
-            from services import mise_en_route_referentiel as mer
+        if body.get("mise_en_route"):
             mer.migrer(conn)
             try:
                 mer.valider(conn, None, body.get("mise_en_route"),
-                            body.get("mer_referentiel"), niveau=niveau)
+                            body.get("mer_referentiel"), niveau=niveau,
+                            gabarit=gab_effectif, source="interne")
             except mer.MiseEnRouteErreur as e:
                 return jsonify({"error": str(e)}), 400
         try:
@@ -172,7 +196,6 @@ def api_creer_coquille():
             # v0.60.1 (D18b) — mode de mise en route d'un principal, choisi à la
             # création (option cartes sans choix explicite : « cartes »).
             if (body.get("type_ref") or "principal") == "principal":
-                from services import mise_en_route_referentiel as mer
                 mode = body.get("mise_en_route")
                 if mode is None and cartes:
                     mode = "cartes"
@@ -200,7 +223,8 @@ def api_referentiels_mer():
     from services import mise_en_route_referentiel as mer
     niveau = (request.args.get("niveau") or "").strip()
     with _store()._conn() as conn:
-        return jsonify({"mers": mer.referentiels_mer(conn, niveau) if niveau else [],
+        # v0.62.3 (MU1) — plus de référentiel de MER à choisir (liste vide).
+        return jsonify({"mers": [],
                         "modes": [{"valeur": "", "libelle": mer.LIBELLES[""]}]
                         + [{"valeur": m, "libelle": mer.LIBELLES[m]} for m in mer.MODES]})
 
@@ -216,16 +240,26 @@ def api_mise_en_route(ref_id):
                          "referentiel_niveaux WHERE id = ?", (ref_id,)).fetchone()
         if r is None:
             return jsonify({"error": "introuvable"}), 404
-        return jsonify({**mer.lire(conn, ref_id), "type_ref": r[2], "etat": r[1],
-                        "modifiable": r[2] == "principal" and r[1] not in mer.ETATS_FIGES
-                        and r[1] != "annule",
-                        "mers": mer.referentiels_mer(conn, r[0])})
+        return jsonify({**mer.editeur(conn, ref_id), "etat": r[1]})
+
+
+@bp.route("/api/referentiels/<ref_id>/mise-en-route/consequences", methods=["GET"])
+def api_mise_en_route_consequences(ref_id):
+    """v0.62.3 (MU4) — ?mode=… : ce que ce mode ignorerait (rien n'est effacé)."""
+    from services import mise_en_route_referentiel as mer
+    with _store()._conn() as conn:
+        mer.migrer(conn)
+        if conn.execute("SELECT 1 FROM referentiel_niveaux WHERE id = ?",
+                        (ref_id,)).fetchone() is None:
+            return jsonify({"error": "introuvable"}), 404
+        return jsonify(mer.consequences(conn, ref_id, request.args.get("mode") or ""))
 
 
 @bp.route("/api/referentiels/<ref_id>/mise-en-route", methods=["PUT"])
 def api_poser_mise_en_route(ref_id):
-    """Body : {mode: '' | 'aucune' | 'cartes' | 'progression', mer?: id}.
-    409 si le référentiel est figé (verrouillé, utilisé) ou annulé."""
+    """Body : {mode: '' | 'aucune' | 'cartes' | 'objectifs_mer' ('progression' lu
+    'objectifs_mer', v0.62.3)}. 409 si le référentiel est figé (verrouillé, utilisé) ou
+    annulé. Réponse : `lire` + `avertissements` (ce qui est désormais ignoré)."""
     from services import mise_en_route_referentiel as mer
     b = request.get_json(silent=True) or {}
     store = _store()
@@ -286,6 +320,27 @@ def api_supprimer(ref_id):
             return jsonify({"error": msg}), 409
 
     return "", 204
+
+
+# ── v0.62.3 — Annulation explicite ─────────────────────────────────────────────
+
+@bp.route("/api/referentiels/<ref_id>/annuler", methods=["POST"])
+def api_annuler(ref_id):
+    """v0.62.3 — Annule un référentiel en cours, validé ou verrouillé (interne ou
+    externe) : état terminal `annule`, rien n'est effacé (`services.referentiels.
+    annuler`). 200 + {id, etat_avant, etat} ; 404 introuvable ; 409 utilisé ou déjà
+    annulé."""
+    store = _store()
+    if not hasattr(store, "_conn"):
+        return jsonify({"error": "store non SQLite"}), 500
+    with store._conn() as conn:
+        try:
+            res = svc.annuler(conn, ref_id)
+        except ValueError as e:
+            msg = str(e)
+            return jsonify({"error": msg}), (404 if "introuvable" in msg.lower() else 409)
+        conn.commit()
+    return jsonify(res), 200
 
 
 # ── v0.13.5.1 — Figer (transition d'état seule, pas de PDF) ──────────────────
@@ -364,7 +419,10 @@ def _refus_deverrouillage_archive(conn, ref_id: str) -> str:
         return ""
     if an_ref > int(svc.calculer_annee_scolaire(fait)):
         return ""
-    return (f"Référentiel {ref_id} : la structure de 2025 de {r['niveau']} est archivée depuis "
+    # v0.62.3 (CV6) — 6e : marque posée par la conversion des mises en route.
+    quoi = ("la structure d'avant de N09 (mises en route converties)" if r["niveau"] == "N09"
+            else f"la structure de 2025 de {r['niveau']}")
+    return (f"Référentiel {ref_id} : {quoi} est archivée depuis "
             f"le {a['fait_le']} ({a['resume']}). Un déverrouillage recalculerait son instantané "
             "sur l'atelier, qui porte désormais la nouvelle structure : il reste verrouillé "
             "(il peut être annulé s'il ne sert pas).")
@@ -677,6 +735,8 @@ def _om_arbre(conn, om, ref_id: str, arbre: dict) -> dict:
            "modifiable": bool(ok and etat and etat[0] not in om.ETATS_FIGES)}
     if not ok:
         return res
+    # v0.62.3 (CV2) — bouton « Cocher les objectifs issus des anciennes mises en route ».
+    res["issus_a_cocher"] = om.nb_objectifs_issus_a_cocher(conn, ref_id)
     ids = om.ids_traites_en_mer(conn, ref_id)
     for s in (arbre or {}).get("sequences", []) or []:
         for p in s.get("parties", []) or []:
@@ -684,6 +744,10 @@ def _om_arbre(conn, om, ref_id: str, arbre: dict) -> dict:
                 if o.get("est_cours") or o.get("mer"):
                     continue
                 t = om.test_court(conn, o["id"])
+                if t is None:                      # v0.62.3 (CV5) — test court de la partie
+                    t = om.test_court_partage(conn, o["id"])
+                    if t is not None:
+                        t = {**t, "titre": t["titre"] + " (partagé)"}
                 o["traite_en_mer"] = o["id"] in ids
                 o["test_court"] = ({"type": "evaluation", "id": t["id"],
                                     "code": f"TC{t['numero']}", "titre": t["titre"],

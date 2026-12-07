@@ -69,6 +69,7 @@ TABLES_ATELIER = (
     "referentiel_objectifs_mer",     # v0.62.1 : objectifs traités en MER par un référentiel
     "objectif_methodes_reprises",    # v0.62.2 : méthodes reprises dans les fiches de cours
     "referentiel_objectifs_mer_maj", # v0.62.2 : date du dernier changement des objectifs en MER
+    "objectifs_issus_mer",           # v0.62.3 : objectifs issus des mises en route de 6e
     # Mise en forme LaTeX (tables créées par l'import du paquet)
     "paquet_definitions", "paquet_requirepackage",
     # Échanges propres à l'atelier

@@ -73,43 +73,51 @@ describe('TC — titre court dans l\'assemblage', () => {
   });
 });
 
-describe('D18b — mode de mise en route', () => {
+describe('D18b — mode de mise en route (v0.62.3 : trois modes exclusifs, MU1)', () => {
   beforeAll(() => {
     globalThis.escapeHtml = globalThis.escapeHtml || (s => String(s).replace(/&/g, '&amp;')
       .replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'));
     // Fonctions de création et de l'onglet, extraites du fichier.
     const src = lire('static/referentiel_unifie.js');
-    const fonctions = ['_refuE', 'refuChoixMer', 'refuMerHtml'].map(nom => {
+    const modes = src.match(/const REFU_MODES_MER = [\s\S]*?\];\n/)[0];
+    const fonctions = ['_refuE', 'refuModeNormalise', 'refuChoixMer', 'refuMerHtml'].map(nom => {
       const m = src.match(new RegExp(`function ${nom}\\([^)]*\\) \\{[\\s\\S]*?\\n\\}\\n`));
       if (!m) throw new Error(`${nom} introuvable`);
       return m[0];
     }).join('\n');
-    new Function(`${fonctions}; Object.assign(globalThis, { _refuE, refuChoixMer, refuMerHtml });`)();   // eslint-disable-line no-new-func
+    new Function(`${modes}${fonctions}; Object.assign(globalThis, { _refuE, refuChoixMer, refuMerHtml });`)();   // eslint-disable-line no-new-func
   });
 
-  it('création : envoyé pour un principal (MER désignée si progression), jamais pour une MER', () => {
+  it('création : envoyé pour un principal (plus de référentiel de MER désigné), jamais pour une MER', () => {
     const html = lire('templates/index.html');
     const bloc = html.slice(html.indexOf('<label id="refu-c-mer-bloc"'), html.indexOf('<input id="refu-c-desc"'));
     document.body.innerHTML = bloc;
     expect(globalThis.refuChoixMer('principal')).toEqual({});
-    document.getElementById('refu-c-mer-mode').value = 'progression';
-    document.getElementById('refu-c-mer-ref').innerHTML = '<option value="2026_N09b">2026_N09b</option>';
-    expect(globalThis.refuChoixMer('principal')).toEqual({ mise_en_route: 'progression', mer_referentiel: '2026_N09b' });
+    document.getElementById('refu-c-mer-mode').value = 'objectifs_mer';
+    expect(globalThis.refuChoixMer('principal')).toEqual({ mise_en_route: 'objectifs_mer' });
     expect(globalThis.refuChoixMer('mer')).toEqual({});
     document.getElementById('refu-c-mer-mode').value = 'cartes';
     expect(globalThis.refuChoixMer('principal')).toEqual({ mise_en_route: 'cartes' });
+    // Plus d'option « progression de MER » à la création.
+    expect(bloc).not.toMatch(/value="progression"/);
   });
 
   it('onglet : modifiable (bouton) ou lecture seule quand le référentiel est figé', () => {
-    const d = { mode: 'progression', mer: 'M', mers: [{ id: 'M' }], modifiable: true };
+    const d = { mode: 'objectifs_mer', mer: '', modifiable: true };
     document.body.innerHTML = globalThis.refuMerHtml(d);
-    expect(document.getElementById('refu-mer-mode').value).toBe('progression');
-    expect(document.getElementById('refu-mer-ref').style.display).toBe('');
+    expect(document.getElementById('refu-mer-mode').value).toBe('objectifs_mer');
+    expect(document.getElementById('refu-mer-ref')).toBe(null);
     expect(document.body.innerHTML).toMatch(/refuMerEnregistrer/);
     document.body.innerHTML = globalThis.refuMerHtml({ ...d, mode: 'cartes', modifiable: false });
     expect(document.getElementById('refu-mer-mode').disabled).toBe(true);
-    expect(document.getElementById('refu-mer-ref').style.display).toBe('none');
     expect(document.body.innerHTML).toMatch(/lecture seule/);
+  });
+
+  it('un référentiel d\'avant lié à un référentiel de MER (2026_N09) l\'affiche tel quel', () => {
+    document.body.innerHTML = globalThis.refuMerHtml({ mode: 'progression', mer: '2026_N09b',
+                                                       modifiable: false });
+    expect(document.getElementById('refu-mer-mode').value).toBe('objectifs_mer');
+    expect(document.body.innerHTML).toMatch(/ancien modèle : référentiel de MER 2026_N09b/);
   });
 });
 

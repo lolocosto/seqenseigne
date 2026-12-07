@@ -75,6 +75,24 @@ class SequenceEnUsage(SequenceErreur):
         self.details = details
 
 
+class SequenceMerRefusee(SequenceErreur):
+    """v0.62.3 (modèle unique) — plus de séquence de mise en route `Mnn` créée dans
+    l'interface : les objectifs traités en MER restent dans leur séquence."""
+    def __init__(self, code: str):
+        super().__init__(
+            f"Code {code!r} : plus de séquence de mise en route (Mnn) depuis la v0.62.3 "
+            "(modèle unique) ; un objectif traité en mise en route reste dans sa séquence "
+            "et se coche « traité en MER » dans le référentiel.",
+            "code_mer"
+        )
+
+
+def _refuser_code_mer(code: str | None) -> None:
+    from services.codes_sequence import est_code_mer
+    if est_code_mer(code):
+        raise SequenceMerRefusee((code or "").strip())
+
+
 class CycleIntrouvable(SequenceErreur):
     def __init__(self, cycle_code: str):
         super().__init__(
@@ -185,6 +203,7 @@ def creer_sequence(
     conn.row_factory = sqlite3.Row
 
     _valider_donnees(code, numero, nom)
+    _refuser_code_mer(code)                       # v0.62.3 (modèle unique)
     code   = code.strip()
     numero = int(numero)
     nom    = nom.strip()
@@ -251,6 +270,8 @@ def modifier_sequence(
     nouveau_num  = int(numero) if numero is not None else actuel["numero"]
 
     _valider_donnees(nouveau_code, nouveau_num, nouveau_nom)
+    if nouveau_code != actuel["code"]:
+        _refuser_code_mer(nouveau_code)           # v0.62.3 (modèle unique)
 
     # Unicité code (en excluant la ligne courante)
     if nouveau_code != actuel["code"]:

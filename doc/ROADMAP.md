@@ -22,14 +22,18 @@ les notes `redemarrage_vX.md` (qui documentent chaque livraison faite).
    des lots de 6e à séances).
 3. **Suivi de classe (progressions)** — cadrage `col4/progressions/CADRAGE_PROGRESSIONS.md`
    (3 décembre) et décisions du 6 décembre (`col4/progressions/DECISIONS_PROGRESSIONS.md`,
-   qui priment) ; découpage v0.62.0 à v0.62.6. **v0.62.0 livrée** (format d'échange 1.8 :
+   qui priment) ; découpage v0.62.0 à v0.62.9 (renuméroté le 6 décembre au soir). **v0.62.0 livrée** (format d'échange 1.8 :
    évaluations, cartes, dépendances ; dépendances entre parties dans l'atelier ; lecture
    côté classe) : voir « Progressions : rituels et séances d'évaluation » plus bas.
 4. **Objectifs traités en mise en route** (décisions du 6 décembre, 15 h 25, 16 h 47 et
    16 h 49 ; passe **avant** la progression en semaines) — **v0.62.1 et v0.62.2 livrées**
    (`doc/redemarrage_v0_62_1.md`, `doc/redemarrage_v0_62_2.md` : filtrage des documents,
-   document de MER, publication 1.9, « méthode = objectif ») ; **suite : progressions en
-   semaines (v0.62.3)**, avec le calendrier des objectifs en MER : voir « Progressions :
+   document de MER, publication 1.9, « méthode = objectif ») ; **v0.62.3 livrée — modèle
+   unique** (décisions du 6 décembre, 22 h 40 – 22 h 43 ; `doc/redemarrage_v0_62_3.md` : un
+   référentiel par niveau, mode de mise en route aucune / cartes / objectifs en MER, fin du
+   couple principal / MER, conversion des mises en route de 6e, F1 « Grandeurs et
+   mesures ») ; **suite : progressions en semaines (v0.62.4)**, avec le calendrier des
+   objectifs en MER : voir « Progressions :
    rituels et séances d'évaluation » et « Objectifs traités en mise en route (modèle à un
    seul référentiel) » plus bas.
 
@@ -499,7 +503,7 @@ priment sur le cadrage) :
   mise en route le jour d'évaluation), Q7 (dernière séquence non évaluée, débordement
   signalé), Q8 (sujets A, B, C publiés), Q9 (dépendances saisies dans l'atelier,
   avertissement seulement côté classe), Q10, Q11 (calcul des rituels de l'atelier retiré
-  en v0.62.6), Q12 (progressions anciennes inchangées).
+  en v0.62.9), Q12 (progressions anciennes inchangées).
 - **Mode de mise en route choisi pour tout le référentiel** (donc toute la progression),
   pas par partie (Q6) : **Leitner** (cartes) ou **progression de MER** (ou aucune) ; il
   voyage avec le référentiel publié (`referentiel.mise_en_route`, format 1.7).
@@ -528,10 +532,10 @@ priment sur le cadrage) :
   `outils/dependances_2027.json` : 95 dépendances des quatre référentiels) ; classe : trois
   tables, rapport d'import, lecture par partie. Une appli de classe 1.7 refuse un paquet
   1.8 (rien importé) : mettre à jour l'appli de classe d'abord.
-- **Suite (renumérotée le 6 décembre : les objectifs traités en MER passent avant)** :
-  v0.62.1 et v0.62.2 = objectifs traités en mise en route (faites, section suivante) ;
-  puis :
-  - **v0.62.3 — progression en semaines** (ancienne v0.62.1 du cadrage
+- **Suite (renumérotée le 6 décembre : les objectifs traités en MER passent avant ; puis le
+  soir, v0.62.3 = modèle unique)** : v0.62.1, v0.62.2 et v0.62.3 = objectifs traités en
+  mise en route (faites, section suivante) ; puis :
+  - **v0.62.4 — progression en semaines** (ancienne v0.62.1 du cadrage
     `col4/progressions/CADRAGE_PROGRESSIONS.md` § 5) : mode `semaines` (parties posées dans
     l'ordre, enchaînées en semaines entières sur les semaines de l'année, vacances sautées),
     budget 30 / 28 (`services/rythme_niveau.py`), marge, allongement d'une partie,
@@ -546,13 +550,13 @@ priment sur le cadrage) :
     progression de mise en route (un bloc = un objectif, par période ; pas de MER le jour
     d'une séance d'évaluation, question 4 du cadrage des progressions) ; avertissement
     quand un objectif en MER n'est pas posé avant la fin de sa partie (dépendances).
-  - **v0.62.4 — séances d'évaluation par classe** (case d'évaluation, placement P5/P6,
+  - **v0.62.5 — séances d'évaluation par classe** (case d'évaluation, placement P5/P6,
     corrections, rang n/N sans la séance d'évaluation) : **tests courts des objectifs en MER
     les jours d'évaluation** (première séance d'évaluation après le dernier bloc de MER de
     l'objectif, 10 min ; sujets A/B du document « Mise en route — tests courts ») ; en
     Leitner, pas de test court : **temps libéré = retour sur l'évaluation précédente**
     (correction avec le corrigé ou fiche de remédiation).
-  - **v0.62.5 — Leitner par classe** (décisions du 6 décembre ; remplace « rituels » : plus
+  - **v0.62.6 — Leitner par classe** (décisions du 6 décembre ; remplace « rituels » : plus
     de rappels collectifs, les cartes ne servent qu'aux enveloppes) : enveloppes par élève ;
     **interrogation orale** les jours où **seule l'enveloppe 1** est révisée, **deux élèves
     par séance**, ordre alphabétique (les autres travaillent l'enveloppe 1) ; l'élève
@@ -563,13 +567,12 @@ priment sur le cadrage) :
     4 × min(1, n / n_attendu), n_attendu = moitié des cartes distribuées à la classe depuis
     son dernier passage (depuis la rentrée pour le premier) ; tests courts QCM des lots du
     cycle 4 non programmés (ressources).
-  - v0.62.6 documents (calendrier annuel A3, feuille de séance d'évaluation, sujet C pour
-    les absents) ; v0.62.7 année réelle ; v0.62.8 ménage de `progression_rituels`.
-- Ouvert : contraintes entre le référentiel de mises en route et le principal (6e :
-  M02-12 avant C2, M02-22 avant A3-P4, cycle M06-02 ↔ C1-02 à trancher) — deux
-  référentiels, hors des dépendances entre parties d'un même référentiel (avec le modèle
-  à un seul référentiel, ces contraintes deviennent des dépendances ordinaires une fois la
-  6e convertie) ; n = 0 du barème Leitner (proposition : « aucune carte », régularité 0,
+  - v0.62.7 documents (calendrier annuel A3, feuille de séance d'évaluation, sujet C pour
+    les absents) ; v0.62.8 année réelle ; v0.62.9 ménage de `progression_rituels`.
+- Ouvert : contraintes de la 6e entre mises en route et principal (M02-12 avant C2,
+  M02-22 avant A3-P4, cycle M06-02 ↔ C1-02 à trancher) — avec la conversion de la v0.62.3,
+  ce sont des dépendances ordinaires du même atelier (D1-P2 avant C2, A3-32 dans A3-P4,
+  C1-03 ↔ C1-02), à saisir dans l'onglet « Dépendances » ; n = 0 du barème Leitner (proposition : « aucune carte », régularité 0,
   maîtrise non évaluée).
 
 ### Objectifs traités en mise en route (modèle à un seul référentiel)
@@ -616,14 +619,27 @@ suivants). Base pour la 5e de l'équipe : `col4/mer/CORRESPONDANCE_5E_EQUIPE.md`
   livret de séquence « Notions et méthodes » des structures 2027 (compteur
   `\theHDefinitionNum` non défini dans le préambule : constaté à la compilation d'essai,
   aussi sans la v0.62.2).
-- **Progressions en semaines (v0.62.3…)** : voir la suite plus haut ; **calendrier des
+- **v0.62.3 — fait** (`doc/redemarrage_v0_62_3.md`) : **modèle unique** (décisions du
+  6 décembre, 22 h 40 – 22 h 43) — un référentiel par niveau ; mode de mise en route
+  **aucune / cartes d'automatisme / objectifs traités en MER** (`progression` devenu
+  `objectifs_mer`, nom d'échange inchangé) ; la case « traité en MER » n'existe qu'en mode
+  objectifs en MER, les cartes qu'en mode cartes (le reste est ignoré, jamais effacé ;
+  avertissement avant de changer de mode) ; plus de création de référentiel de MER ni de
+  séquence Mnn ; **annulation** d'un référentiel ; **conversion des mises en route de 6e**
+  (`outils/convertir_mer_6e.py`, `outils/correspondance_mer_6e.json` : séquence F1
+  « Grandeurs et mesures », objectifs rattachés à leur séquence avec leur code d'origine,
+  exercices MR, fiches de cours, tests courts, M01–M07 en archive X21–X27) ; lots Mnn refusés
+  après la conversion ; bouton « Cocher les objectifs issus des anciennes mises en route ».
+- **À confirmer par Laurent (v0.62.3)** : les 10 rattachements « à confirmer » de
+  `outils/correspondance_mer_6e.json` (M01-02, M01-12, M01-22 → A3 ; M05-02 → B1 ; M05-12,
+  M05-22, M05-23 → B4 ; M07 → D1) ; critères E des objectifs issus des mises en route (vides) ;
+  dépendances maintenant exprimables (A3-32 avant A3-P4, D1-P2 avant C2, cycle C1-03 ↔ C1-02).
+- **Progressions en semaines (v0.62.4…)** : voir la suite plus haut ; **calendrier des
   objectifs en MER** (blocs de séances de MER, tests courts les jours d'évaluation, pas de
-  MER le jour d'une séance d'évaluation) en v0.62.4.
-- **Plus tard** : conversion des mises en route de 6e (séquences M01–M07 de N09, 2026_N09b)
-  en objectifs traités en MER (cadrage `col4/mer/CADRAGE_OBJECTIFS_MER.md` § 3 : M03 et M04
-  sans séquence principale) ; **la 6e de cette année n'est jamais touchée** (M2026_N09,
-  X2026_N09 et la base de classe) ; progressions distinctes par enseignant (Laurent Leitner,
-  collègues MER) dans l'appli de classe multi-utilisateur.
+  MER le jour d'une séance d'évaluation) en v0.62.5.
+- **Plus tard** : progressions distinctes par enseignant (Laurent Leitner, collègues MER)
+  dans l'appli de classe multi-utilisateur ; **la 6e de cette année n'est jamais touchée**
+  (X2026_N09 et la base de classe).
 
 **Notes du 18 novembre (gardées pour mémoire ; les décisions du 6 décembre priment)** :
 

@@ -56,8 +56,9 @@ describe('RI10 : aperçu avant création', () => {
     expect(h).toMatch(/aucun document/);
   });
 
-  it('la liste de création nomme clairement les deux types', () => {
-    expect(HTML).toMatch(/<option value="principal">Référentiel principal<\/option><option value="mer">Référentiel de mises en route<\/option>/);
+  it('la liste de création ne propose plus que le référentiel principal (v0.62.3, modèle unique)', () => {
+    expect(HTML).toMatch(/<option value="principal">Référentiel principal<\/option><\/select>/);
+    expect(HTML).not.toMatch(/<option value="mer">Référentiel de mises en route<\/option>/);
     const code = src('referentiel_unifie.js');
     expect(code).toMatch(/source === 'interne' && confirme !== true/);
   });

@@ -587,8 +587,9 @@ def _appliquer(conn, data_dir: Path, rid: str, doc: dict, z: zipfile.ZipFile,
     from services import mise_en_route_referentiel as _mer
     _mer.migrer(conn)
     mer = ref.get("mise_en_route") or {}
+    # v0.62.3 (MU2) — `progression` (nom d'échange) rangé `objectifs_mer`.
     conn.execute("UPDATE referentiel_niveaux SET mise_en_route=?, mer_referentiel=? WHERE id=?",
-                 (mer.get("mode") or "", mer.get("mer") or "", rid))
+                 (_mer.normaliser_mode(mer.get("mode") or ""), mer.get("mer") or "", rid))
     for t in st["themes"]:
         conn.execute("INSERT INTO referentiel_themes (referentiel_id, code, nom, couleur, "
                      "ordre) VALUES (?,?,?,?,?)",

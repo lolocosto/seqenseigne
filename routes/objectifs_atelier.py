@@ -273,6 +273,19 @@ def api_ref_mer_poser(ref_id, obj_id):
         return _erreur(e)
 
 
+@bp.route("/api/referentiels/<ref_id>/objectifs-mer/issus-mer", methods=["POST"])
+def api_ref_mer_issus(ref_id):
+    """v0.62.3 — « Cocher les objectifs issus des anciennes mises en route » (6e)."""
+    try:
+        with _conn() as conn:
+            res = om.cocher_objectifs_issus(conn, ref_id)
+            conn.commit()
+            return jsonify({**_liste_ref(conn, ref_id), "coches": res["coches"],
+                            "deja": res["deja"]})
+    except om.ObjectifMerErreur as e:
+        return _erreur(e)
+
+
 def _tex_ref(conn, ref_id: str) -> str:
     from routes.livret_sequence import _configuration
     config = _configuration()

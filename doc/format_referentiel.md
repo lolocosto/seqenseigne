@@ -365,6 +365,12 @@ plus — et empreinte inchangés) :
   convertis par `outils/convertir_tests_courts_6e.py`).
 - **Mode de mise en route** — un principal qui coche des objectifs en MER est en mode
   `progression` **sans** `mer` (pas de référentiel de MER séparé : `{"mode": "progression"}`).
+- **v0.62.3 (modèle unique, MU2)** — dans l'appli, le mode s'appelle désormais
+  `objectifs_mer` (« objectifs traités en MER ») ; **le nom ne voyage pas changé** : le
+  format d'échange écrit toujours `progression` (formats 1.7 à 1.9 inchangés, schéma
+  inchangé, empreinte des référentiels figés identique, appli de classe 1.9 compatible) ;
+  l'import range `progression` en `objectifs_mer`. Un `mer` n'apparaît plus que pour un
+  référentiel d'avant (2026_N09 ↔ 2026_N09b).
 - **Côté classe** — tables `referentiel_objectifs_mer_publies` et
   `referentiel_tests_courts_publies` ; rapport d'import (« … objectif(s) traité(s) en mise en
   route », « … test(s) court(s) rattaché(s) à un objectif ») ; lecture

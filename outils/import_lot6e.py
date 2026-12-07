@@ -838,6 +838,45 @@ def normaliser_codes(conn, ref: dict, lots: list[dict], ref_mer: dict,
     return ref2, lots2, traduire_ref_mer(ref_mer, table, cible), cible
 
 
+# ── v0.62.3 — Mises en route converties (modèle unique) ─────────────────────
+
+def mises_en_route_converties(conn) -> bool:
+    """Les mises en route de 6e ont-elles été converties par outils/convertir_mer_6e.py
+    (objectifs issus des mises en route présents) ?"""
+    if NIVEAU != "N09":
+        return False
+    from services.conversion_mer_6e import objectifs_issus
+    return bool(objectifs_issus(conn, "N09"))
+
+
+def message_lot_mer_converti(conn, sequence: str) -> str:
+    """Message clair pour un lot Mnn après la conversion (lot ignoré, rien écrit)."""
+    from services.conversion_mer_6e import objectifs_issus
+    codes = [f"{d['ancien_code']} → {d['nouveau_code']}" for d in objectifs_issus(conn, "N09")
+             if d["ancien_code"].startswith(sequence + "-")]
+    return (f"lot {sequence} ignoré : les mises en route de 6e sont converties en objectifs "
+            "traités en MER (v0.62.3, outil convertir_mer_6e.py)"
+            + (f" — {', '.join(codes)}" if codes else "")
+            + ". Ce lot ne s'importe plus : corriger ces contenus dans l'atelier (atelier "
+            "Objectif, exercices MR) ou, pour de nouveaux exercices de séance, dans la clé "
+            "« exercices_mer » du lot de la séquence ; ranger le dossier du lot hors de "
+            "reference\\lot6e (par exemple reference\\lot6e_mer_archive).")
+
+
+def nums_mr_reserves(conn, seq: str) -> set:
+    """v0.62.3 — numéros MR de la séquence pris par les exercices de séance des
+    mises en route converties : la clé `exercices_mer` d'un lot les saute (sinon MR01
+    du lot réécrirait l'exercice de séance converti)."""
+    try:
+        return {r[0] for r in conn.execute(
+            "SELECT DISTINCT e.num FROM exercices e JOIN objectif_exos oe ON "
+            "oe.exercice_id = e.id AND oe.serie = 'MR' JOIN objectifs_issus_mer i ON "
+            "i.objectif_id = oe.objectif_id WHERE e.niveau = ? AND e.sequence = ? AND "
+            "e.serie_code = 'MR'", (NIVEAU, seq))}
+    except sqlite3.Error:
+        return set()
+
+
 # ── 1. Archivage de l'ancien cycle 3 ─────────────────────────────────────────
 
 def archivage_fait(conn) -> bool:
@@ -2398,7 +2437,12 @@ def importer_documents(conn, lot: dict, objectifs_ids: dict, rapport: Rapport) -
     figures: set = set()
     liens: "OrderedDict[tuple, list]" = OrderedDict()
     for cle_lot, serie, libelle in DOCUMENTS_LOT:
-        for k, src in enumerate(lot.get(cle_lot, []) or [], start=1):
+        reserves = nums_mr_reserves(conn, seq) if serie == "MR" else set()   # v0.62.3
+        k = 0
+        for src in lot.get(cle_lot, []) or []:
+            k += 1
+            while k in reserves:
+                k += 1
             code = f"{serie}{k:02d}"
             marques = marqueurs_lot(src, f"{seq} {code}", rapport)
             _compter_marqueurs(rapport, seq, marques)
@@ -3488,6 +3532,12 @@ def _executer(conn, lots: list[dict], ref: dict, rapport: Rapport, images: Path,
             rapport.anomalie(f"lot {lot['sequence']} : mise en route hors 6e (au modèle Fiches "
                              f"de {NIVEAU}, les cartes d'automatisme sont rattachées aux "
                              "objectifs du principal) — lot ignoré")
+            figures[lot["sequence"]] = set()
+        elif mer_imp.est_lot_mer(lot) and mises_en_route_converties(conn):
+            # v0.62.3 (modèle unique) — mises en route converties en objectifs traités en
+            # MER : un lot Mnn recréerait une séquence de mise en route ; il ne s'importe
+            # plus (ses contenus sont dans les séquences, voir le message).
+            rapport.anomalie(message_lot_mer_converti(conn, lot["sequence"]))
             figures[lot["sequence"]] = set()
         elif mer_imp.est_lot_mer(lot):
             figures[lot["sequence"]] = mer_imp.importer_lot_mer(conn, imp, lot, themes,

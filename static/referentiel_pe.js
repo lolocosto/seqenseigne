@@ -93,6 +93,7 @@ function _rpeRef(r) {
       <input class="rpe-desc-ref" value="${_rpeE(r.description)}" placeholder="description"
         onchange="rpeModifierDesc('${r.id}', this.value)">
       <span class="rpe-espace"></span>
+      ${r.utilise ? '' : `<button class="btn-sm" onclick="rpeAnnuler('${r.id}')" title="État « annulé » : il n'est plus proposé ; rien n'est effacé (v0.62.3)">Annuler</button>`}
       ${r.utilise ? '' : `<button class="btn-sm rpe-danger" onclick="rpeSupprimer('${r.id}')">Supprimer</button>`}
     </div>
     ${ouvert ? `<div class="rpe-corps">
@@ -126,16 +127,18 @@ function _rpeRef(r) {
 function _rpeMiseEnRoute(r) {
   const m = r.mise_en_route;
   if (!m || m.type_ref !== 'principal') return '';
-  const modes = [['', 'non renseigné'], ['aucune', 'aucune MER'],
-                 ['cartes', "cartes d'automatisme"], ['progression', 'progression de MER']];
+  // v0.62.3 (MU1) — trois modes exclusifs ; plus de référentiel de MER à choisir ; un lien
+  // d'avant reste affiché.
+  const actuel = m.mode === 'progression' ? 'objectifs_mer' : (m.mode || '');
+  const modes = (actuel ? [] : [['', 'non renseigné']]).concat([['aucune', 'aucune MER'],
+    ['cartes', "cartes d'automatisme (Leitner)"], ['objectifs_mer', 'objectifs traités en MER']]);
   const dis = m.modifiable ? '' : ' disabled';
   const id = _rpeE(r.id);
-  const optM = modes.map(([v, l]) => `<option value="${v}"${v === (m.mode || '') ? ' selected' : ''}>${_rpeE(l)}</option>`).join('');
-  const optR = (m.mers || []).map(x => `<option value="${_rpeE(x.id)}"${x.id === m.mer ? ' selected' : ''}>${_rpeE(x.id)}</option>`).join('');
+  const optM = modes.map(([v, l]) => `<option value="${v}"${v === actuel ? ' selected' : ''}>${_rpeE(l)}</option>`).join('');
   return `<div class="rpe-mer rx-petit" data-rpe-mer="${id}">
     <strong>Mise en route :</strong>
-    <select class="rpe-mer-mode"${dis} onchange="this.parentElement.querySelector('.rpe-mer-ref').style.display = this.value === 'progression' ? '' : 'none'">${optM}</select>
-    <select class="rpe-mer-ref"${dis} style="${m.mode === 'progression' ? '' : 'display:none'}">${optR || '<option value="">aucun référentiel de MER</option>'}</select>
+    <select class="rpe-mer-mode"${dis}>${optM}</select>
+    ${m.mer ? `<span>(ancien modèle : référentiel de MER ${_rpeE(m.mer)})</span>` : ''}
     ${m.modifiable ? `<button type="button" class="btn-sm" onclick="rpeMerEnregistrer('${id}', this)">Enregistrer</button>`
                    : '<span>(référentiel figé : lecture seule)</span>'}
   </div>`;
@@ -145,10 +148,13 @@ async function rpeMerEnregistrer(rid, bouton) {
   const z = bouton && bouton.closest('[data-rpe-mer]');
   if (!z) return;
   const mode = (z.querySelector('.rpe-mer-mode') || {}).value || '';
-  const mer = (z.querySelector('.rpe-mer-ref') || {}).value || '';
   try {
+    // v0.62.3 (MU4) — ce qui sera ignoré est annoncé avant d'enregistrer.
+    const c = await _rpeApi(`/api/referentiels/${encodeURIComponent(rid)}/mise-en-route/consequences?mode=${encodeURIComponent(mode)}`);
+    const texte = (typeof refuMerTexteAvertissement === 'function') ? refuMerTexteAvertissement(c) : '';
+    if (texte && !confirm(texte)) return;
     const d = await _rpeApi(`/api/referentiels/${encodeURIComponent(rid)}/mise-en-route`, {
-      method: 'PUT', body: JSON.stringify({ mode, mer: mode === 'progression' ? mer : '' }) });
+      method: 'PUT', body: JSON.stringify({ mode }) });
     _rpeStatus(`Mise en route enregistrée : ${d.libelle}.`);
   } catch (e) { _rpeStatus(e.message, true); }
   // La barre du référentiel choisi montre le même réglage.
@@ -306,6 +312,13 @@ function rpeBasculer(id) { RPE.ouverts.has(id) ? RPE.ouverts.delete(id) : RPE.ou
 const _rpeJ = (o) => ({ method: o.m || 'POST', body: JSON.stringify(o.b || {}) });
 
 function rpeModifierDesc(id, v) { return _rpeAction(`${_RPE_API}/${id}`, _rpeJ({ m: 'PUT', b: { description: v } })); }
+// v0.62.3 — Annulation (état terminal, rien n'est effacé ; même route que l'interne).
+function rpeAnnuler(id) {
+  if (!confirm(`Annuler le référentiel ${id} ?\n\nIl passe à l'état « annulé » et n'est plus `
+    + "proposé ; ses documents et sa structure sont gardés. Cette action ne se défait pas depuis l'interface.")) return;
+  return _rpeAction(`/api/referentiels/${encodeURIComponent(id)}/annuler`, { method: 'POST' },
+                    'Référentiel annulé.');
+}
 function rpeSupprimer(id) {
   if (!confirm('Supprimer ce référentiel et tous ses documents ?')) return;
   return _rpeAction(`${_RPE_API}/${id}`, { method: 'DELETE' }, 'Référentiel supprimé.');

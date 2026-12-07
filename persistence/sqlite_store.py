@@ -1693,6 +1693,16 @@ class SqliteStore:
             conn.commit()
         except Exception as _e:                       # pragma: no cover
             print(f"  [v0.62.2] migration impossible : {_e}")
+        # ── v0.62.3 — modèle unique : mode de mise en route « progression » devenu
+        #    « objectifs_mer » (fait par mise_en_route_referentiel.migrer, plus
+        #    haut) ; table vide des objectifs issus des anciennes mises en route de
+        #    6e (outil outils/convertir_mer_6e.py, essai à blanc puis --apply) ─
+        try:
+            from services import conversion_mer_6e as _cv
+            _cv.migrer(conn)
+            conn.commit()
+        except Exception as _e:                       # pragma: no cover
+            print(f"  [v0.62.3] migration impossible : {_e}")
         # ── v0.61.0 (A4) — Encarts devenus des atomes : colonnes `etat_code`
         #    et `ancre`, positions traduites en ancres (même place dans le
         #    livret, état de la séquence, mtime inchangé). En dernier : la
