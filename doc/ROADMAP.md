@@ -630,6 +630,10 @@ suivants). Base pour la 5e de l'équipe : `col4/mer/CORRESPONDANCE_5E_EQUIPE.md`
   « Grandeurs et mesures », objectifs rattachés à leur séquence avec leur code d'origine,
   exercices MR, fiches de cours, tests courts, M01–M07 en archive X21–X27) ; lots Mnn refusés
   après la conversion ; bouton « Cocher les objectifs issus des anciennes mises en route ».
+- **v0.62.3.1 — fait** (`doc/redemarrage_v0_62_3_1.md`) : correctif — F1 et les séquences de
+  6e qui reçoivent des objectifs convertis se valident (objectif « de mise en route » : règle
+  OM4 ; objectif mixte : règle ordinaire) ; l'outil de conversion complète les critères vides
+  et contrôle la validation (repassage idempotent sur une base convertie).
 - **À confirmer par Laurent (v0.62.3)** : les 10 rattachements « à confirmer » de
   `outils/correspondance_mer_6e.json` (M01-02, M01-12, M01-22 → A3 ; M05-02 → B1 ; M05-12,
   M05-22, M05-23 → B4 ; M07 → D1) ; critères E des objectifs issus des mises en route (vides) ;

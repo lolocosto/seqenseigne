@@ -21,6 +21,22 @@ Versionnement : [Semantic Versioning](https://semver.org/lang/fr/)
 
 ---
 
+## Appli v0.62.3.1 — 2026-12-07 : correctif, validation des séquences de 6e converties (paquet inchangé)
+
+- Aucun changement du paquet LaTeX, du format d'échange (1.9) ni de la base.
+- Signalement du 7 décembre : F1 ne se validait pas après la conversion des mises en route
+  (A1, A3, B1, B4, C1, D1 non plus) — le contrôle exigeait des exercices EN et AP d'objectifs
+  qui n'ont que des exercices MR.
+- Modèle Fiches : un objectif « de mise en route » (exercices MR seulement, avec EV / AC) est
+  valide avec sa fiche de cours (la sienne ou celle de sa partie), son test court (le sien ou
+  celui de sa partie), un exercice MR et ses critères F et A (règle OM4) ; objectif mixte :
+  règle ordinaire ; cycle 4 inchangé.
+- `outils/convertir_mer_6e.py` : complète les critères vides des objectifs convertis
+  (ancienne mise en route, sinon valeur sobre « à revoir ») et de l'objectif « Cours » de
+  leurs parties ; rapport avec le contrôle de validation des séquences touchées (simulé) ;
+  repassage sur une base déjà convertie : essai à blanc, puis `--apply`, sinon « rien à faire ».
+- Détail : `doc/redemarrage_v0_62_3_1.md`.
+
 ## Appli v0.62.3 — 2026-12-06 : modèle unique (un référentiel par niveau, mode de mise en route), conversion des mises en route de 6e (paquet inchangé)
 
 - Aucun changement du paquet LaTeX ni du format d'échange (1.9 ; le mode « objectifs traités

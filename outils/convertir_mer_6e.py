@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-r"""outils/convertir_mer_6e.py — v0.62.3
+r"""outils/convertir_mer_6e.py — v0.62.3, v0.62.3.1
 
 Convertit les **mises en route de 6e** (séquences M01 à M07 de l'atelier, ancien modèle à
 deux référentiels) en **objectifs traités en MER** du référentiel unique : décisions CV1 à
@@ -20,6 +20,13 @@ CV8 de `services/conversion_mer_6e.py` (décisions de Laurent du 6 décembre, 22
   - --apply : sauvegarde .db (`sauvegardes\avant_conversion_mer_6e_<date>.db`), une
     transaction, journal `sauvegardes\conversion_mer_6e_<date>.json` et rapport `.txt`.
 Idempotent : une fois convertie, « rien à faire ». Retour arrière : la sauvegarde.
+
+v0.62.3.1 (CV9) — la conversion produit des séquences validables : elle complète les
+critères F et A vides des objectifs convertis (repris de l'ancienne mise en route, sinon
+valeur sobre « à revoir ») et ceux de l'objectif « Cours » de leurs parties, et le rapport
+donne le contrôle de validation des séquences touchées (F1, A1, A3, B1, B4, C1, D1…),
+simulé. **Repassage sur une base déjà convertie** : complète ce qui manque (essai à blanc,
+puis --apply, avec sauvegarde), sinon « rien à faire » avec le contrôle de validation.
 
 Préalable : annuler les référentiels de mises en route encore modifiables (interne
 2026_N09b ; externe M2026_N09, décision du 6 décembre) — Ateliers › Référentiel ›
@@ -49,7 +56,7 @@ if str(RACINE_APPLI) not in sys.path:          # lancement par chemin (Windows)
 
 from services import conversion_mer_6e as cv   # noqa: E402
 
-VERSION = "0.62.3"
+VERSION = "0.62.3.1"
 
 
 def resoudre_base(db: str | None) -> Path:
@@ -83,7 +90,7 @@ def sauvegarder(db: Path, horodatage: str) -> Path:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Convertir les mises en route de 6e en objectifs "
-                                             "traités en MER (v0.62.3)")
+                                             "traités en MER (v0.62.3.1)")
     ap.add_argument("--apply", action="store_true", help="applique (sinon essai à blanc)")
     ap.add_argument("--yes", action="store_true", help="sans confirmation")
     ap.add_argument("--db", help="chemin de la base (défaut : base du profil atelier)")
@@ -115,8 +122,10 @@ def main(argv=None) -> int:
             print(f"Refus : {e}")
             return 2
         conn.rollback()                        # le plan n'écrit rien
+        verification = cv.verifier_validation(conn, plan)   # simulé, rien n'est écrit
+        conn.rollback()
         print()
-        print(cv.rapport_texte(plan))
+        print(cv.rapport_texte(plan, verification=verification))
         if plan["etat"] == "rien_a_faire":
             return 0
         if plan["refus"]:
@@ -126,8 +135,9 @@ def main(argv=None) -> int:
             print("(essai à blanc : rien n'a été écrit — relancer avec --apply pour appliquer)")
             return 0
         if not args.yes:
-            rep = input(f"Convertir {len(plan['objectifs'])} objectif(s) de mise en route ? "
-                        "[o/N] ").strip().lower()
+            question = (f"Convertir {len(plan['objectifs'])} objectif(s) de mise en route ? "
+                        if plan["etat"] == "a_faire" else "Appliquer les compléments ? ")
+            rep = input(question + "[o/N] ").strip().lower()
             if rep not in ("o", "oui", "y", "yes"):
                 print("Annulé.")
                 return 1
@@ -135,12 +145,16 @@ def main(argv=None) -> int:
         horodatage = f"{datetime.now():%Y-%m-%d_%H%M%S}"
         sauvegarde = sauvegarder(db, horodatage)
         print(f"Sauvegarde : {sauvegarde}")
-        journal = _nom_libre(db.parent / "sauvegardes" / f"conversion_mer_6e_{horodatage}.json")
+        nom = "conversion_mer_6e" if plan["etat"] == "a_faire" else "complement_mer_6e"
+        journal = _nom_libre(db.parent / "sauvegardes" / f"{nom}_{horodatage}.json")
         conn = ouvrir()
         try:
             plan = cv.planifier(conn, chemin=args.correspondance)
             res = cv.appliquer(conn, plan, journal_nom=journal.name)
             conn.commit()
+            verification = cv.verifier_validation(conn, cv.planifier(
+                conn, chemin=args.correspondance))
+            conn.rollback()
         except Exception as ex:
             conn.rollback()
             print(f"\nErreur, rien n'a été écrit dans la base : {ex}")
@@ -149,14 +163,20 @@ def main(argv=None) -> int:
                                        "sauvegarde": str(sauvegarde), "plan": plan,
                                        "resultat": res}, ensure_ascii=False, indent=1,
                                       default=str), encoding="utf-8")
-        texte = cv.rapport_texte(plan, res)
+        texte = cv.rapport_texte(plan, res, verification)
         rapport = journal.with_suffix(".txt")
         rapport.write_text(f"convertir_mer_6e {VERSION}\nBase : {db}\nSauvegarde : "
                            f"{sauvegarde}\n\n{texte}", encoding="utf-8")
-        print(f"Conversion faite. Journal : {journal}\nRapport : {rapport}")
-        print("Suite : Ateliers › Référentiel › créer le référentiel de 6e (mode « objectifs "
-              "traités en MER »), puis « Cocher les objectifs issus des anciennes mises en "
-              "route ».")
+        ko = [v["sequence"] for v in verification if not v["ok"]]
+        print("Contrôle de validation : " + (", ".join(v["sequence"] for v in verification)
+              + " validables" if not ko else "NON validables : " + ", ".join(ko)
+              + " (voir le rapport)"))
+        print(("Conversion faite" if plan["etat"] == "a_faire" else "Compléments faits")
+              + f". Journal : {journal}\nRapport : {rapport}")
+        if plan["etat"] == "a_faire":
+            print("Suite : Ateliers › Référentiel › créer le référentiel de 6e (mode « objectifs "
+                  "traités en MER »), puis « Cocher les objectifs issus des anciennes mises en "
+                  "route ».")
         return 0
     finally:
         try:

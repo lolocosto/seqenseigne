@@ -606,6 +606,26 @@ def manques_objectif(conn, objectif_id: str) -> list[str]:
     return manque
 
 
+# v0.62.3.1 (VM1) — séries qui accompagnent la catégorie MER sans en faire un objectif
+# « d'exercices » ordinaire : questions de tests courts (EV), activités complémentaires (AC).
+SERIES_COMPAGNES_MER = ("EV", "AC")
+
+
+def est_objectif_de_mise_en_route(series: set | list | tuple) -> bool:
+    """v0.62.3.1 (VM1) — objectif « de mise en route » de l'atelier : au moins un exercice de la
+    catégorie MER (série MR) et aucun exercice d'une autre série que MR, EV (questions de test
+    court) ou AC (activités complémentaires). Cas des objectifs issus des anciennes mises en
+    route de 6e (v0.62.3). Un objectif mixte (F/A… et MR) n'en est pas un. `series` = séries
+    présentes dans `objectif_exos` pour l'objectif."""
+    s = {x for x in series if x}
+    return SERIE_MER in s and s <= {SERIE_MER, *SERIES_COMPAGNES_MER}
+
+
+def series_objectif(conn, objectif_id: str) -> set:
+    return {r[0] for r in conn.execute("SELECT DISTINCT serie FROM objectif_exos WHERE "
+                                       "objectif_id = ?", (objectif_id,))}
+
+
 def raisons_validation(conn, ref_id: str) -> list[str]:
     """OM4 — une raison par objectif traité en MER incomplet (vide sinon, et vide hors
     du mode « objectifs traités en MER », v0.62.3)."""

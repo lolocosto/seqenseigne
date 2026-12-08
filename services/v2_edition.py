@@ -3140,6 +3140,14 @@ def _valider_sequence_hook(conn, sn_id: str) -> None:
     un exercice A, ses critères F et A (le critère E seulement s'il a des
     exercices E) et sa fiche de cours (`fiches_resume.objectif_id`). Le
     modèle « Notions et méthodes » garde la règle F, A, E.
+
+    v0.62.3.1 (VM1) — Modèle Fiches : un objectif « de mise en route »
+    (exercices de la seule catégorie MER, plus EV / AC : objectifs issus des
+    anciennes mises en route de 6e) est valide avec sa fiche de cours (celle
+    qui le désigne ou, à défaut, celle de sa partie par `objectif_fiches`),
+    son test court (le sien ou celui de sa partie), au moins un exercice MR et
+    ses critères F et A (règle OM4 de la v0.62.1). Un objectif mixte (F/A et
+    MR) garde la règle ordinaire.
     """
     raisons: list[str] = []
     row_sn = conn.execute("SELECT niveau, sequence_code FROM sequences_par_niveau WHERE id = ?",
@@ -3208,6 +3216,19 @@ def _valider_sequence_hook(conn, sn_id: str) -> None:
                     raisons.append(
                         f"{etiquette} n'a pas de critère {libelle}."
                     )
+
+            # v0.62.3.1 (VM1) — modèle Fiches : objectif « de mise en route »
+            # (exercices de la seule catégorie MER, avec EV / AC) : même règle
+            # que OM4 — fiche de cours, test court (le sien ou celui de sa
+            # partie), au moins un exercice MR ; critères F et A ci-dessus.
+            if not est_cours and modele_fiches:
+                from services import objectifs_mer as om
+                if om.est_objectif_de_mise_en_route(series_presentes):
+                    for m in om.manques_objectif(conn, o["id"]):
+                        de = "d'" if m[0] in "aeiouyé" else "de "
+                        raisons.append(f"{etiquette} (objectif de mise en route) "
+                                       f"n'a pas {de}{m}.")
+                    continue
 
             # Règle 4 — exos dans les séries exigées (exo seulement)
             if not est_cours:

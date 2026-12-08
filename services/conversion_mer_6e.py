@@ -1,4 +1,4 @@
-r"""services/conversion_mer_6e.py — v0.62.3
+r"""services/conversion_mer_6e.py — v0.62.3, v0.62.3.1
 
 Conversion des **mises en route de 6e** (séquences M01 à M07 de l'atelier N09, ancien
 modèle à deux référentiels) en **objectifs traités en MER** du référentiel unique
@@ -46,6 +46,19 @@ Décisions :
     `referentiel_*`, `referentiel_niveaux` identiques avant / après).
   - **CV8 Idempotence** — plus de séquence Mnn et objectifs déjà convertis : « rien à
     faire ».
+  - **CV9 Séquences validables** (v0.62.3.1, signalement du 7 décembre : F1 ne se validait
+    pas) — un objectif issu d'une mise en route n'a que des exercices MR (avec EV / AC) :
+    objectif « de mise en route », validé par la règle VM1 du hook (`v2_edition`, même
+    règle que OM4). La conversion complète ce qui manque pour cette règle : critères F et A
+    vides (repris de l'instantané de l'ancienne mise en route — `referentiel_objectifs`
+    des référentiels de MER de N09, le plus récent qui l'a —, sinon valeur sobre signalée
+    « à revoir »), nom et critères F, A de l'objectif « Cours » des parties concernées
+    (ceux de l'objectif « Cours » du niveau, sinon les valeurs habituelles), test court
+    libre rattaché (CV5). Ce qui ne se complète pas (fiche de cours, exercice MR absents)
+    est signalé « à faire dans l'atelier ». **Repassage** sur une base déjà convertie : plus
+    de séquence Mnn, mais des compléments à faire → état « a_completer » (essai à blanc,
+    puis `--apply`) ; sinon « rien à faire ». Le rapport donne, dans tous les cas, le
+    résultat du contrôle de validation des séquences touchées (simulé, rien n'est écrit).
 """
 from __future__ import annotations
 
@@ -197,11 +210,17 @@ def planifier(conn, correspondance: dict | None = None, chemin: str | None = Non
     seqs = _sequences_mer(conn)
     objs = _objectifs_mer(conn)
     if not seqs:
-        plan["etat"] = "rien_a_faire"
         n = len(objectifs_issus(conn, NIVEAU))
         plan["infos"].append("aucune séquence de mise en route Mnn dans l'atelier N09"
                              + (f" : déjà convertie ({n} objectif(s) issus des mises en "
                                 "route)" if n else ""))
+        # v0.62.3.1 (CV9) — repassage : compléter ce qui manque pour la validation.
+        convertis = _objectifs_convertis(conn)
+        plan["complements"] = _plan_complements(conn, convertis, [])
+        plan["tests"] = [t for t in _plan_tests(conn, {"objectifs": convertis})
+                         if t["action"] == "à rattacher"]
+        plan["etat"] = ("a_completer" if plan["complements"]["criteres"] or plan["tests"]
+                        else "rien_a_faire")
         return plan
     for r in _referentiels_mer_modifiables(conn):
         plan["refus"].append(
@@ -288,6 +307,7 @@ def planifier(conn, correspondance: dict | None = None, chemin: str | None = Non
     plan["exercices"] = _plan_exercices(conn, plan)
     plan["fiches"] = _plan_fiches(conn, plan)
     plan["tests"] = _plan_tests(conn, plan)
+    plan["complements"] = _plan_complements(conn, plan["objectifs"], plan["parties"])
     return plan
 
 
@@ -451,7 +471,163 @@ def _criteres_cours(conn) -> tuple:
         "sn.id = p.sequence_par_niveau_id WHERE sn.niveau = ? AND o.code = '01' AND "
         "sn.sequence_code NOT LIKE 'X%' ORDER BY sn.sequence_code LIMIT 1", (NIVEAU,)
     ).fetchone()
-    return tuple(r) if r else ("Connaître le cours", "", "", "")
+    if not r:
+        return CRITERES_COURS_HABITUELS
+    # v0.62.3.1 (CV9) — un champ vide prend la valeur habituelle.
+    return tuple((v or "").strip() or d for v, d in zip(r, CRITERES_COURS_HABITUELS))
+
+
+# v0.62.3.1 (CV9) — valeurs des objectifs « Cours » de 6e (base de l'atelier) et valeurs
+# sobres des critères d'un objectif de mise en route sans critère (signalées « à revoir »).
+CRITERES_COURS_HABITUELS = ("Connaître le cours", "A noté la trace écrite en classe",
+                            "A complété les fiches de cours.",
+                            "Sait résumer le cours à l'oral")
+CRITERES_SOBRES = {"critere_F": "Réussit seul les exercices de mise en route.",
+                   "critere_A": "Réussit le test court."}
+CHAMPS_INSTANTANE = {"critere_F": "critere_f", "critere_A": "critere_a"}
+
+
+def _critere_ancien(conn, ancien: str, champ: str):
+    """Critère de l'objectif `Mnn-xx` dans l'instantané le plus récent d'un référentiel de
+    mises en route de N09 qui l'a (non vide) : (valeur, référentiel) ou None."""
+    if "-" not in ancien:
+        return None
+    seq, code = ancien.split("-", 1)
+    col = CHAMPS_INSTANTANE[champ]
+    try:
+        r = conn.execute(
+            f"SELECT ro.{col}, rn.id FROM referentiel_objectifs ro JOIN referentiel_niveaux rn "
+            f"ON rn.id = ro.referentiel_id WHERE rn.niveau = ? AND ro.seq_code = ? AND "
+            f"ro.code = ? AND TRIM(COALESCE(ro.{col}, '')) <> '' ORDER BY "
+            f"(COALESCE(rn.type_ref, 'principal') = 'mer') DESC, rn.id DESC LIMIT 1",
+            (NIVEAU, seq, code)).fetchone()
+    except sqlite3.Error:
+        return None
+    return (r[0].strip(), r[1]) if r else None
+
+
+def _objectifs_convertis(conn) -> list[dict]:
+    """Objectifs issus des mises en route, avec leur place actuelle dans l'atelier (forme
+    des lignes `plan["objectifs"]`)."""
+    out = []
+    try:
+        rows = conn.execute(
+            "SELECT i.objectif_id, i.ancien_code, sn.sequence_code, p.numero, o.code, o.nom "
+            "FROM objectifs_issus_mer i JOIN objectifs o ON o.id = i.objectif_id JOIN "
+            "sequence_parties p ON p.id = o.partie_id JOIN sequences_par_niveau sn ON "
+            "sn.id = p.sequence_par_niveau_id WHERE i.niveau = ? ORDER BY sn.sequence_code, "
+            "o.code", (NIVEAU,)).fetchall()
+    except sqlite3.Error:
+        return out
+    for oid, ancien, seq, partie, code, nom in rows:
+        out.append({"ancien": ancien, "objectif_id": oid, "nom": nom or "", "sequence": seq,
+                    "partie": partie, "code": code, "nouveau": f"{seq}-{code}"})
+    return out
+
+
+def _plan_complements(conn, objectifs: list[dict], parties_creees: list[dict]) -> dict:
+    """CV9 — {criteres: [{objectif_id, etiquette, champ, valeur, source}], a_la_main: [...]}
+    pour les objectifs convertis (ou à convertir : mêmes identifiants) et l'objectif « Cours »
+    de leurs parties existantes (celles que la conversion crée reçoivent `_criteres_cours`)."""
+    out = {"criteres": [], "a_la_main": []}
+    from services import objectifs_mer as om
+    for o in objectifs:
+        r = conn.execute("SELECT nom, critere_F, critere_A FROM objectifs WHERE id = ?",
+                         (o["objectif_id"],)).fetchone()
+        if r is None:
+            continue
+        valeurs = {"critere_F": r[1], "critere_A": r[2]}
+        for champ, libelle in (("critere_F", "F"), ("critere_A", "A")):
+            if (valeurs[champ] or "").strip():
+                continue
+            anc = _critere_ancien(conn, o["ancien"], champ)
+            if anc:
+                val, src = anc[0], f"ancienne mise en route ({o['ancien']}, {anc[1]})"
+            else:
+                val, src = CRITERES_SOBRES[champ], "valeur sobre, à revoir"
+            out["criteres"].append({"objectif_id": o["objectif_id"], "etiquette": o["nouveau"],
+                                    "champ": champ, "libelle": libelle, "valeur": val,
+                                    "source": src})
+        if not (r[0] or "").strip():
+            out["a_la_main"].append(f"{o['nouveau']} : objectif sans nom")
+        if om.fiche_de_cours(conn, o["objectif_id"]) is None:
+            out["a_la_main"].append(f"{o['nouveau']} : pas de fiche de cours")
+        if not om.exercices_mer(conn, o["objectif_id"]):
+            out["a_la_main"].append(f"{o['nouveau']} : pas d'exercice MR")
+    # Objectif « Cours » des parties existantes qui reçoivent ces objectifs.
+    creees = {(p["sequence"], int(p["numero"])) for p in parties_creees}
+    nom_c, cf, ca, _ce = _criteres_cours(conn)
+    defauts = {"nom": nom_c, "critere_F": cf, "critere_A": ca}
+    vues = set()
+    for o in objectifs:
+        k = (o["sequence"], int(o["partie"]))
+        if k in vues or k in creees:
+            continue
+        vues.add(k)
+        sn = _sn(conn, o["sequence"])
+        if sn is None:
+            continue
+        r = conn.execute(
+            "SELECT o.id, o.nom, o.critere_F, o.critere_A FROM objectifs o JOIN "
+            "sequence_parties p ON p.id = o.partie_id WHERE p.sequence_par_niveau_id = ? AND "
+            "p.numero = ? AND o.code = ?", (sn[0], k[1], f"{k[1] - 1}1")).fetchone()
+        if r is None:
+            continue
+        for champ, libelle, val in (("nom", "nom", r[1]), ("critere_F", "F", r[2]),
+                                    ("critere_A", "A", r[3])):
+            if not (val or "").strip():
+                out["criteres"].append({"objectif_id": r[0],
+                                        "etiquette": f"{k[0]}-{k[1] - 1}1 (Cours)",
+                                        "champ": champ, "libelle": libelle,
+                                        "valeur": defauts[champ],
+                                        "source": "objectif « Cours » du niveau"})
+    return out
+
+
+def _appliquer_complements(conn, plan: dict) -> dict:
+    comp = plan.get("complements") or {}
+    n = 0
+    for c in comp.get("criteres", []):
+        if c["champ"] not in ("nom", "critere_F", "critere_A"):
+            continue
+        # Seulement si le champ est encore vide (repassage sûr).
+        n += conn.execute(f"UPDATE objectifs SET {c['champ']} = ? WHERE id = ? AND "
+                          f"TRIM(COALESCE({c['champ']}, '')) = ''",
+                          (c["valeur"], c["objectif_id"])).rowcount
+    return {"criteres": n}
+
+
+def sequences_touchees(conn, plan: dict) -> list[str]:
+    seqs = {o["sequence"] for o in plan.get("objectifs", [])}
+    seqs |= {o["sequence"] for o in _objectifs_convertis(conn)}
+    return sorted(seqs)
+
+
+def verifier_validation(conn, plan: dict) -> list[dict]:
+    """CV9 — contrôle de validation (hook de `v2_edition`) des séquences touchées, **après**
+    la conversion / le complément du plan, simulé dans un point de sauvegarde annulé : rien
+    n'est écrit. [{sequence, etat, ok, raisons}] ; [] si le plan a des refus."""
+    if plan.get("refus"):
+        return []
+    from services import v2_edition as v2
+    out = []
+    conn.execute("SAVEPOINT verifier_conversion_mer_6e")
+    try:
+        appliquer(conn, plan, journal_nom="(simulation)")
+        for seq in sequences_touchees(conn, plan):
+            sn = _sn(conn, seq)
+            if sn is None:
+                continue
+            try:
+                v2._valider_sequence_hook(conn, sn[0])
+                out.append({"sequence": seq, "etat": sn[2], "ok": True, "raisons": []})
+            except v2.ValidationSequenceErreur as e:
+                out.append({"sequence": seq, "etat": sn[2], "ok": False,
+                            "raisons": list(getattr(e, "raisons", [str(e)]))})
+    finally:
+        conn.execute("ROLLBACK TO verifier_conversion_mer_6e")
+        conn.execute("RELEASE verifier_conversion_mer_6e")
+    return out
 
 
 def appliquer(conn, plan: dict, maintenant: str | None = None,
@@ -465,6 +641,18 @@ def appliquer(conn, plan: dict, maintenant: str | None = None,
         return {"rien_a_faire": True}
     quand = maintenant or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     avant = _empreinte_tables(conn)
+    if plan["etat"] == "a_completer":                    # v0.62.3.1 (CV9) — repassage
+        res = _appliquer_complements(conn, plan)
+        for t in plan.get("tests", []):
+            if t["action"] == "à rattacher":
+                conn.execute("UPDATE evaluations SET objectif_id = ? WHERE id = ? AND "
+                             "objectif_id IS NULL", (t["objectif_id"], t["id"]))
+        res["tests"] = sum(1 for t in plan.get("tests", []) if t["action"] == "à rattacher")
+        if _empreinte_tables(conn) != avant:
+            raise ConversionErreur("tables figées modifiées : complément annulé", "integrite")
+        res["resume"] = (f"complément (v0.62.3.1) : {res['criteres']} champ(s), "
+                         f"{res['tests']} test(s) court(s)")
+        return res
     migrer(conn)
     from services import mises_en_route_6e as mer6
     mer6.migrer(conn)                                   # sequence_parties.libelle
@@ -543,6 +731,8 @@ def appliquer(conn, plan: dict, maintenant: str | None = None,
                          (x, NIVEAU, m))
         conn.execute("UPDATE objectif_exos SET origin_seq = ? WHERE origin_niveau = ? AND "
                      "origin_seq = ?", (x, NIVEAU, m))
+    # 7 bis. Compléments pour la validation des séquences (CV9).
+    comp = _appliquer_complements(conn, plan)
     # 8. Marque d'archivage du niveau (CV6).
     resume = ("mises en route converties (v0.62.3) : "
               + ", ".join(f"{m}→{x}" for m, x in plan["archives"].items())
@@ -561,16 +751,53 @@ def appliquer(conn, plan: dict, maintenant: str | None = None,
             "fiches": sum(1 for f in plan["fiches"] if f["sequence"]),
             "tests": sum(1 for t in plan["tests"] if t["action"] == "à rattacher"),
             "parties": len(plan["parties"]), "sequences": len(plan["sequences"]),
+            "criteres": comp["criteres"],
             "archives": dict(plan["archives"]), "resume": resume}
 
 
 # ── Rapport ─────────────────────────────────────────────────────────────────
 
-def rapport_texte(plan: dict, resultat: dict | None = None) -> str:
+def _rapport_complements(plan: dict, verification: list | None) -> list[str]:
+    L = []
+    comp = plan.get("complements") or {}
+    if comp.get("criteres"):
+        L += ["", f"Compléments pour la validation des séquences ({len(comp['criteres'])}) :"]
+        L += [f"  - {c['etiquette']} : {'nom' if c['champ'] == 'nom' else 'critère ' + c['libelle']}"
+              f" ← « {c['valeur']} » ({c['source']})" for c in comp["criteres"]]
+    if comp.get("a_la_main"):
+        L += ["", "À faire dans l'atelier (la conversion ne le complète pas) :"]
+        L += [f"  - {x}" for x in comp["a_la_main"]]
+    if verification is not None:
+        L += ["", "Contrôle de validation des séquences touchées"
+              + {"a_faire": " (après conversion, simulé)", "a_completer":
+                 " (après complément, simulé)"}.get(plan["etat"], "") + " :"]
+        if not verification:
+            L.append("  - aucune séquence à contrôler")
+        for v in verification:
+            L.append(f"  - {v['sequence']} : " + ("validable" if v["ok"] else
+                     "NON validable — " + " ; ".join(v["raisons"]))
+                     + (" (déjà validée)" if v["etat"] == "valide" else ""))
+    return L
+
+
+def rapport_texte(plan: dict, resultat: dict | None = None,
+                  verification: list | None = None) -> str:
     """Rapport précis de chaque déplacement (essai à blanc ou --apply)."""
-    L = ["Conversion des mises en route de 6e (v0.62.3)", ""]
+    L = ["Conversion des mises en route de 6e (v0.62.3.1)", ""]
     if plan["etat"] == "rien_a_faire":
         L += ["Rien à faire."] + [f"  - {x}" for x in plan["infos"]]
+        L += _rapport_complements(plan, verification)
+        return "\n".join(L) + "\n"
+    if plan["etat"] == "a_completer":
+        L += ["Déjà convertie : compléments à faire."] + [f"  - {x}" for x in plan["infos"]]
+        te = plan.get("tests", [])
+        if te:
+            L += ["", f"Tests courts à rattacher ({len(te)}) :"]
+            L += [f"  - EV{t['numero']:02d} « {t['titre']} » → {t['objectif']}" for t in te]
+        L += _rapport_complements(plan, verification)
+        if resultat:
+            L += ["", "Appliqué : " + json.dumps({k: v for k, v in resultat.items()
+                                                   if k != "resume"}, ensure_ascii=False)]
         return "\n".join(L) + "\n"
     if plan["refus"]:
         L.append("REFUS (rien n'est écrit) :")
@@ -631,6 +858,7 @@ def rapport_texte(plan: dict, resultat: dict | None = None) -> str:
     if plan["archives"]:
         L += ["", "Archive (rien n'est supprimé) : "
               + ", ".join(f"{m} → {x}" for m, x in plan["archives"].items())]
+    L += _rapport_complements(plan, verification)
     L += ["", "Non touchés : référentiels figés (instantanés, publications, PDF figés), "
           "M2026_N09, X2026_N09, base de classe."]
     if resultat:
