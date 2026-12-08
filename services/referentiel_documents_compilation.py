@@ -492,6 +492,13 @@ def _lister_cibles(conn: sqlite3.Connection, doc_id: str,
             })
         return cibles
 
+    if type_document == 'plan_mise_en_route_6e':          # v0.62.4 (PM1)
+        from services.objectifs_mer import objectifs_traites_en_mer
+        if not [d for d in objectifs_traites_en_mer(conn, ref_id) if d['present']]:
+            return []                                     # rien sans objectif en MER
+        return [{'cible_id': 'unique', 'libelle': "Plan de mise en route", 'niveau': niveau,
+                 **noms_cible(type_document, niveau_fichier(conn, niveau))}]
+
     if type_document == 'vue_ensemble':                   # v0.59.2 (V1)
         return [{'cible_id': 'unique', 'libelle': "Vue d'ensemble",
                  'nom_fichier': 'vue_ensemble.pdf', 'niveau': niveau}]

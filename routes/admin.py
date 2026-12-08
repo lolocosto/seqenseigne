@@ -253,7 +253,10 @@ def _filtre_depuis_query():
             return None, f"niveau invalide : {niveau!r}"
     if sequence and not sequence_valide(sequence):
         return None, f"séquence invalide : {sequence!r}"
-    return Filtre(type=type_, niveau=niveau, sequence=sequence), None
+    # v0.62.4 (MA4) — préférence « Masquer ce qui est archivé » (et bascule de session).
+    from services import masquage_archives
+    return Filtre(type=type_, niveau=niveau, sequence=sequence,
+                  masquer_archives=masquage_archives.actif()), None
 
 
 @bp.route("/api/admin/compilation-atomes/preview", methods=["GET"])

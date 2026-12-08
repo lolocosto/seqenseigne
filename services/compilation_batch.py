@@ -130,6 +130,15 @@ class Filtre:
     type: str = ''       # '' | 'notion' | 'methode' | 'exercice'
     niveau: str = ''     # '' | 'N10' | 'N11' | 'N12'
     sequence: str = ''   # '' | 'S01' | … | 'S14'
+    # v0.62.4 (MA4) — Préférence « Masquer ce qui est archivé » active : les
+    # atomes des séquences d'archive Xnn sont écartés, sauf si le filtre nomme
+    # lui-même une séquence Xnn (MA5, demande explicite).
+    masquer_archives: bool = False
+
+    def ecarte_archive(self, sequence: str) -> bool:
+        from services.codes_sequence import est_code_archive
+        return (self.masquer_archives and not est_code_archive(self.sequence)
+                and est_code_archive(sequence))
 
     def correspond(self, atome: Atome) -> bool:
         if self.type and atome.type != self.type:
@@ -137,6 +146,8 @@ class Filtre:
         if self.niveau and atome.niveau != self.niveau:
             return False
         if self.sequence and atome.sequence != self.sequence:
+            return False
+        if self.ecarte_archive(atome.sequence):
             return False
         return True
 
@@ -416,6 +427,8 @@ def recenser_atomes(store, filtre: Filtre | None = None) -> list[Atome]:
             num = 99
         return (niv, seq, ordre_type, 0, num)
 
+    if f.masquer_archives:                                  # v0.62.4 (MA4)
+        atomes = [a for a in atomes if not f.ecarte_archive(a.sequence)]
     atomes.sort(key=cle)
     return atomes
 
@@ -826,6 +839,8 @@ def ecrire_rapport_md(evenements: list[dict], chemin: Path,
     lignes.append(f"- Type : `{f.type or 'tous'}`")
     lignes.append(f"- Niveau : `{f.niveau or 'tous'}`")
     lignes.append(f"- Séquence : `{f.sequence or 'toutes'}`")
+    if f.masquer_archives:                                  # v0.62.4 (MA4)
+        lignes.append("- Séquences d'archive (Xnn) : masquées (préférence)")
     lignes.append("")
 
     if final is not None:

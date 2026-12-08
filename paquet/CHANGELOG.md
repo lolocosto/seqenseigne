@@ -21,6 +21,31 @@ Versionnement : [Semantic Versioning](https://semver.org/lang/fr/)
 
 ---
 
+## Appli v0.62.4 — 2026-12-08 : préférence « Masquer ce qui est archivé », « Plan de mise en route » (paquet inchangé)
+
+- Aucun changement du paquet LaTeX, du format d'échange (1.9) ni de la base.
+- Demande du 8 décembre : **Système › Préférences › Ateliers d'édition › Éléments archivés ›
+  « Masquer ce qui est archivé »**, décochée par défaut (clé `masquer_archives` de
+  `configuration.json`) : tant qu'elle n'est pas cochée, rien ne change.
+- Archivé : séquences d'archive `Xnn` (structures de 2025 du cycle 4, anciennes séquences de
+  6e, anciennes mises en route X21–X27) et ce qu'elles portent (atomes, évaluations à séquence
+  majoritaire `Xnn`), référentiels annulés ; les référentiels figés restent.
+- Cochée : retirés des listes, filtres, sélecteurs et arbres de tous les ateliers (atomiques,
+  Séquence, Séquence du cycle, Référentiel), de la Recherche et du rendu par lot, par un seul
+  filtre serveur (`services/masquage_archives.py`, registre des routes de liste) ;
+  indicateur « Éléments archivés masqués · Afficher » dans la barre des ateliers (affichage le
+  temps de la session) ; route `GET/PUT /api/masquage-archives`.
+- Demande explicite (`sequence=Xnn`, lien direct vers un élément) jamais filtrée ; documents,
+  compilations, imports, exports, publication, appli de classe, tableau de bord et outils
+  inchangés.
+- Ajout validé le 8 décembre : document **« Plan de mise en route »** (`plan_mise_en_route_6e`,
+  `services/plan_mise_en_route.py`), un par référentiel en mode « objectifs traités en MER »,
+  dans « Documents à publier » à côté de la vue d'ensemble ; côté élève seulement ; mise en
+  forme du plan de travail de 6e : principe, tableau par séquence d'accueil (objectif, fiche
+  de cours, exercices de séance MR, une case par séance prévue, test court sur le nombre de
+  questions), total des séances, règle des tests courts. Rien pour un référentiel sans
+  objectif en MER.
+
 ## Appli v0.62.3.1 — 2026-12-07 : correctif, validation des séquences de 6e converties (paquet inchangé)
 
 - Aucun changement du paquet LaTeX, du format d'échange (1.9) ni de la base.

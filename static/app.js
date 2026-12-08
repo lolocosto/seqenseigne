@@ -924,6 +924,8 @@ function _prefInitialiser() {
   // v0.9 — Recharger les chemins de configuration à chaque entrée dans les
   // Préférences (ils peuvent avoir été modifiés ailleurs).
   if (typeof prefCheminsCharger === 'function') prefCheminsCharger();
+  // v0.62.4 — Masquer ce qui est archivé
+  if (typeof masquageArchivesCharger === 'function') masquageArchivesCharger();
   // v0.9.3 — Hauteur des textareas LaTeX
   if (typeof prefChargerHauteurLatex === 'function') prefChargerHauteurLatex();
   // v0.10.1 — Critères pré-remplis de l'objectif Connaître
@@ -2845,6 +2847,12 @@ function atelCyclePourNiveau(niveau) {
 // changement de niveau dans le sélecteur.
 const _ATL_SEQS_PAR_CYCLE_CACHE = {};
 
+// v0.62.4 — Vidé quand la préférence « Masquer ce qui est archivé » (ou la bascule
+// de session) change : le serveur filtre les séquences Xnn de /api/cycles/<c>/sequences.
+function atelViderCacheSequences() {
+  Object.keys(_ATL_SEQS_PAR_CYCLE_CACHE).forEach(k => { delete _ATL_SEQS_PAR_CYCLE_CACHE[k]; });
+}
+
 async function atelChargerSequencesPourCycle(cycle) {
   if (_ATL_SEQS_PAR_CYCLE_CACHE[cycle]) {
     return _ATL_SEQS_PAR_CYCLE_CACHE[cycle];
@@ -2930,6 +2938,9 @@ async function atelInitFiltres() {
     // Re-rendre les sélecteurs si on est en portée Cycle
     if (ATL_PORTEE_ACTIVE === 'cycle') atelRenderSelecteursPortee();
   }
+
+  // v0.62.4 — Indicateur « Éléments archivés masqués » de la barre des ateliers.
+  if (typeof masquageArchivesCharger === 'function') masquageArchivesCharger();
 
   // Activer la portée mémorisée et appliquer ses sélections aux variables
   // globales et à l'UI.

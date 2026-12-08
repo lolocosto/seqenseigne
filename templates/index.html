@@ -823,6 +823,9 @@
       <button class="vbtn"        id="atl-btn-portee-generaux" onclick="atelPorteeSwitch('generaux')">Outils généraux</button>
     </div>
     <div id="atl-portee-selecteurs" style="display:flex;gap:10px;align-items:center;margin-left:auto"></div>
+    <!-- v0.62.4 — Indicateur discret « Éléments archivés masqués · Afficher »
+         (préférence « Masquer ce qui est archivé », static/masquage_archives.js). -->
+    <span id="atl-archives-indicateur" style="display:none;font-size:11px;color:var(--text-muted);white-space:nowrap"></span>
   </div>
 
   <!-- Ligne 2 : ateliers de la portée sélectionnée -->
@@ -3999,6 +4002,28 @@
 
     <div class="pref-categorie" data-profils="atelier">
       <div class="pref-categorie-titre">Ateliers d'édition</div>
+      <!-- v0.62.4 — Masquer ce qui est archivé (services/masquage_archives.py) -->
+      <div class="pref-cat" data-pref-cat="edition-archives">
+        <div class="pref-cat-head" onclick="prefCatBasculer(this)">Éléments archivés</div>
+        <div class="pref-cat-body">
+      <label class="preferences-toggle">
+        <input type="checkbox" id="pref-masquer-archives" onchange="masquageArchivesPreference(this.checked)">
+        <span class="preferences-toggle-texte">
+          <div class="preferences-toggle-titre">Masquer ce qui est archivé</div>
+          <div class="preferences-toggle-desc">
+            Retire des listes, filtres, sélecteurs et arbres de tous les ateliers
+            (atomiques et d'assemblage), de la Recherche et du rendu par lot :
+            les séquences d'archive (Xnn : structures de 2025, anciennes mises en
+            route…) et tout ce qu'elles portent (atomes, évaluations), ainsi que
+            les référentiels annulés. Un indicateur « Éléments archivés masqués »
+            dans la barre des ateliers permet de les afficher le temps de la
+            session. Documents, compilations, imports, exports, publication,
+            référentiels figés et appli de classe ne changent pas.
+          </div>
+        </span>
+      </label>
+        </div>
+      </div>
       <div class="pref-cat" data-pref-cat="edition-rendu-pdf">
         <div class="pref-cat-head" onclick="prefCatBasculer(this)">Rendu PDF</div>
         <div class="pref-cat-body">
@@ -4545,6 +4570,7 @@
 <script src="/static/progression_mer.js"></script>
 <script src="/static/referentiel_pe.js"></script>
 <script src="/static/referentiel_unifie.js"></script>
+<script src="/static/masquage_archives.js"></script>
 
 <!-- v0.13.6.16 — Modale de choix de série pour la création d'exercice.
      Affichée par AtelierExercice.nouvelItem (qui surcharge le pattern

@@ -132,3 +132,34 @@ def api_definir_valeur(type_: str):
     with _store_conn() as conn:
         item = definir_valeur_unique(conn, type_, payload["valeur"])
     return jsonify(item)
+
+
+# ── v0.62.4 — Masquer ce qui est archivé (services/masquage_archives.py) ─────
+#   GET /api/masquage-archives  → {preference, affiche_session, actif}
+#   PUT /api/masquage-archives  body: {"preference"?: bool, "affiche_session"?: bool}
+#       preference      : la préférence enregistrée (configuration.json, MA2) ;
+#       affiche_session : afficher les archives le temps de la session (MA3).
+
+
+@bp_preferences.route("/api/masquage-archives", methods=["GET"])
+def api_masquage_archives_lire():
+    from services import masquage_archives as ma
+    return jsonify(ma.etat(current_app._get_current_object()))
+
+
+@bp_preferences.route("/api/masquage-archives", methods=["PUT"])
+def api_masquage_archives_definir():
+    from services import masquage_archives as ma
+    app = current_app._get_current_object()
+    payload = request.get_json(silent=True) or {}
+    for cle in ("preference", "affiche_session"):
+        if cle in payload and not isinstance(payload[cle], bool):
+            return jsonify({"error": f"Champ '{cle}' : booléen attendu.",
+                            "code": "valeur_invalide"}), 400
+    if "preference" in payload:
+        ma.definir_preference(app, payload["preference"])
+        if payload["preference"]:
+            ma.definir_affiche_session(app, False)   # cocher la case : on masque tout de suite
+    if "affiche_session" in payload:
+        ma.definir_affiche_session(app, payload["affiche_session"])
+    return jsonify(ma.etat(app))

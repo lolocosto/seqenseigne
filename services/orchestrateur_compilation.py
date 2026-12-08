@@ -875,6 +875,24 @@ def _produire_objectifs_mer_test(conn, cible, options, tikz, tblr):
                                      tblr_libraries=tblr)
 
 
+# ── v0.62.4 (PM1) — Plan de mise en route d'un référentiel (objectifs traités en MER) ──
+
+
+@enregistrer_producteur('plan_mise_en_route_6e')
+def _produire_plan_mise_en_route(conn, cible, options, tikz, tblr):
+    """Plan de mise en route : une cible unique, le référentiel du document."""
+    from services.plan_mise_en_route import PlanMiseEnRouteErreur, generer_plan_mise_en_route
+    ref_id = cible.get('referentiel_id')
+    if not ref_id:
+        raise ProducteurErreur(f"plan_mise_en_route_6e requiert referentiel_id : reçu {cible!r}",
+                               code='cible_invalide')
+    try:
+        return generer_plan_mise_en_route(conn, ref_id, tikz_libraries=tikz,
+                                          tblr_libraries=tblr)
+    except PlanMiseEnRouteErreur as e:
+        raise ProducteurErreur(str(e), code=e.code) from e
+
+
 # ── v0.59.2 (V1) — Vue d'ensemble du référentiel (tous les catalogues) ──────
 
 

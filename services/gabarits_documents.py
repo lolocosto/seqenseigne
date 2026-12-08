@@ -520,6 +520,22 @@ _CATALOGUE_OBJECTIFS_MER = (
 )
 TYPES_OBJECTIFS_MER = tuple(t.cle for t in _CATALOGUE_OBJECTIFS_MER)
 
+# v0.62.4 (PM1) — « Plan de mise en route » : les objectifs traités en MER d'un
+# référentiel forment une pseudo-séquence ; un document par référentiel, à côté de la
+# vue d'ensemble (ordre 0), côté élève seulement (services/plan_mise_en_route.py,
+# décision du 8 décembre). Même condition que le document de MER.
+TYPE_PLAN_MER = TypeDocument(
+    cle="plan_mise_en_route_6e",
+    libelle="Plan de mise en route",
+    description=("Pour l'élève, l'équivalent du plan de travail des objectifs traités en "
+                 "mise en route : principe, par séquence d'accueil chaque objectif avec sa "
+                 "fiche de cours, ses exercices de séance, une case par séance prévue et son "
+                 "test court ; total des séances."),
+    options={"actif": False},
+    generateur="services.plan_mise_en_route.generer_plan_mise_en_route",
+)
+ORDRE_PLAN_MER = 0
+
 
 def catalogue_type(gabarit: str, type_ref: str | None, cartes: bool = False,
                    objectifs_mer: bool = False) -> tuple:
@@ -535,13 +551,16 @@ def catalogue_type(gabarit: str, type_ref: str | None, cartes: bool = False,
         return _avec_vue(_CATALOGUE_MER_FICHES)                      # v0.59.2
     mer = (_CATALOGUE_OBJECTIFS_MER if objectifs_mer and tr == "principal"
            and normaliser(gabarit) == "sixieme" else ())
+    plan = (TYPE_PLAN_MER,) if mer else ()                          # v0.62.4 (PM1)
     if cartes and tr == "principal" and normaliser(gabarit) == "sixieme":
-        return _avec_vue(_CATALOGUE_SIXIEME + _types_cartes()        # v0.59.2
-                         + (TYPE_TESTS_COURTS,)                      # v0.60.1 (D17a)
-                         + (TYPE_PLANCHES_PARTIES,)                  # v0.61.1 (P1)
-                         + mer)                                      # v0.62.2
+        cat = _avec_vue(_CATALOGUE_SIXIEME + _types_cartes()         # v0.59.2
+                        + (TYPE_TESTS_COURTS,)                       # v0.60.1 (D17a)
+                        + (TYPE_PLANCHES_PARTIES,)                   # v0.61.1 (P1)
+                        + mer)                                       # v0.62.2
+        return cat[:1] + plan + cat[1:]
     if mer:
-        return catalogue(gabarit) + mer
+        cat = catalogue(gabarit)
+        return cat[:1] + plan + cat[1:] + mer
     return catalogue(gabarit)
 
 
@@ -560,6 +579,7 @@ def tous_les_types() -> dict:
         out[t.cle] = t
     for t in _CATALOGUE_OBJECTIFS_MER:                              # v0.62.2
         out[t.cle] = t
+    out[TYPE_PLAN_MER.cle] = TYPE_PLAN_MER                          # v0.62.4 (PM1)
     out[TYPE_TESTS_COURTS.cle] = TYPE_TESTS_COURTS                  # v0.60.1
     out[TYPE_PLANCHES_PARTIES.cle] = TYPE_PLANCHES_PARTIES          # v0.61.1 (P1)
     return out

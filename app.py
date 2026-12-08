@@ -174,6 +174,11 @@ def create_app(data_dir: Path | None = None, profil: str | None = None) -> Flask
     # v0.51.0 — Garde de profil sur les routes restantes (no-op en complet).
     profils.installer_garde(app, profil)
 
+    # v0.62.4 (MA4) — Préférence « Masquer ce qui est archivé » : un seul filtre,
+    # sur les réponses des routes de liste des ateliers (services/masquage_archives.py).
+    from services import masquage_archives
+    masquage_archives.installer(app)
+
     # ── v0.61.0 (P1) — PDF servis : toujours revalidés par le navigateur ──────
     # Signalement du 19 novembre (livret de 6e du référentiel sans les filets
     # noirs du même livret compilé dans l'atelier) : la même URL sert un PDF qui

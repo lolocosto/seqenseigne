@@ -170,6 +170,12 @@ CLES_DEFAUT = {
         'critere_A': 'A complété les fiches de cours.',
         'critere_E': "Sait résumer le cours à l'oral.",
     },
+    # v0.62.4 (MA2) — Masquer ce qui est archivé (séquences Xnn et ce qu'elles
+    # portent, référentiels annulés) dans les listes des ateliers, la Recherche
+    # et le rendu par lot. Désactivé par défaut : rien ne change tant que la case
+    # n'est pas cochée (Préférences › Ateliers d'édition › Éléments archivés).
+    # Filtre central : services/masquage_archives.py.
+    'masquer_archives': False,
 }
 
 

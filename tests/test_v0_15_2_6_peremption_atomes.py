@@ -98,6 +98,7 @@ def test_mapping_decisions_laurent_v0_15_2_6():
         'objectifs_mer_fiches_6e':       ['fiches_resume'],
         'objectifs_mer_seances_6e':      ['exercices'],
         'objectifs_mer_tests_courts_6e': ['exercices', 'evaluations'],
+        'plan_mise_en_route_6e':  ['fiches_resume', 'exercices', 'evaluations'],   # v0.62.4
         'vue_ensemble':           [],   # v0.59.2 (V1) : structure, tables sans mtime
     }
     assert ATOMES_PAR_TYPE_DOCUMENT == attendu

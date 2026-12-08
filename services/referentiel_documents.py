@@ -264,9 +264,11 @@ def _types_mer_manquants(conn, referentiel_id: str, types_gabarit, rows) -> bool
     coche des objectifs traités en MER) sans ligne en base, et que le
     référentiel est encore modifiable : les lignes manquantes sont posées en fin
     de liste (INSERT OR IGNORE : rien d'autre ne change)."""
-    from services.gabarits_documents import ETATS_MODIFIABLES, TYPES_OBJECTIFS_MER
+    from services.gabarits_documents import ETATS_MODIFIABLES, TYPES_OBJECTIFS_MER, TYPE_PLAN_MER
     presents = {r['type_document'] for r in rows}
-    if not any(t in types_gabarit and t not in presents for t in TYPES_OBJECTIFS_MER):
+    # v0.62.4 (PM1) — et le plan de mise en route.
+    if not any(t in types_gabarit and t not in presents
+               for t in TYPES_OBJECTIFS_MER + (TYPE_PLAN_MER.cle,)):
         return False
     r = conn.execute("SELECT etat FROM referentiel_niveaux WHERE id = ?",
                      (referentiel_id,)).fetchone()
@@ -307,6 +309,10 @@ def initialiser_documents_defaut(conn: sqlite3.Connection,
             if fige:
                 continue
             ordre = gd.ORDRE_VUE_ENSEMBLE
+        elif t.cle == gd.TYPE_PLAN_MER.cle:                 # v0.62.4 (PM1) : à côté de la vue
+            if fige:
+                continue
+            ordre = gd.ORDRE_PLAN_MER
         else:
             i += 1
             ordre = i
